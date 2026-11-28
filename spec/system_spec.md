@@ -1,0 +1,53 @@
+# System specification (baseline v1)
+
+Every task follows this file. Changes to the specification require the owner's approval and must be recorded in the "Change history" section.
+
+## 1. Image data
+- Image 32x32, 3 RGB channels, each channel uint8 (0-255).
+- Byte order on the wire: rows from top to bottom, within a row from left to right, each pixel is 3 bytes R, G, B. Total 3,072 bytes. Byte k: row = k / 96, column = (k % 96) / 3, channel = k % 3.
+- Labels: 0 = cat, 1 = dog, 2 = deer, 3 = horse.
+
+## 2. Baseline network (may be replaced in M8)
+| Layer | Operation | Output size |
+|---|---|---|
+| conv1 | 3x3, 3→8 channels, stride 1, no padding, ReLU | 30x30x8 |
+| pool1 | max 2x2, stride 2 | 15x15x8 |
+| conv2 | 3x3, 8→16, ReLU | 13x13x16 |
+| pool2 | max 2x2, stride 2 (last row/column dropped) | 6x6x16 |
+| conv3 | 3x3, 16→32, ReLU | 4x4x32 |
+| pool3 | max 2x2, stride 2 | 2x2x32 |
+| fc | 128 → 4 | 4 logits |
+| argmax | | label 0-3 |
+Number of weights: 216 + 1,152 + 4,608 + 512 = 6,488 (biases not included). If M1 does not reach the accuracy target, the channel counts may be doubled (16/32/64) as long as the total number of weights is ≤ 60,000.
+
+## 3. Number format (quantization)
+- Input: uint8 x, input scale 1/255, zero-point 0. Normalization (mean subtraction) is folded into the conv1 bias.
+- Weights: symmetric int8 per output channel (zero-point 0), range [-127, 127].
+- Bias: int32 at scale (s_in × s_w).
+- Accumulation: signed int32.
+- Output of each layer after ReLU: uint8. Scale change (requantization): y = clamp( (acc × M) >> n , 0, 255 ) where M is an unsigned 16-bit integer and n is a right shift of 0-31, rounding by adding 2^(n−1) before the shift (round-half-up). M and n are computed per output channel and exported to files.
+- fc layer: no ReLU, the output is an int32 logit; argmax picks the smallest index on ties.
+- The NumPy golden model (`python/golden.py`) implements exactly these operations with integers; it is the bit-exact reference for the RTL.
+
+## 4. Internal RTL interface (data streaming)
+- Streaming bus: `valid`, `ready`, `data`; a transfer happens when `valid && ready` on the rising edge of `clk_sys`.
+- Pixels enter the conv block one pixel (all C_IN channels, 8 bits each) per transfer, in row order.
+
+## 5. Clock and reset
+- `clk_20m` (pin B13) → MMCM → `clk_sys`. Initial target 100 MHz; lower it if timing is not met.
+- `rst` is synchronous in the `clk_sys` domain, held for at least 16 cycles after the MMCM locks (`locked`).
+
+## 6. Raspberry Pi ↔ FPGA protocol (SPI)
+- The Pi is the master, the FPGA is the slave. SPI mode 0 (CPOL = 0, CPHA = 0), MSB first, 8 bits per byte.
+- Pins: SCLK = GPIO11 (A8), MOSI = GPIO10 (A6), MISO = GPIO9 (A7), CE0 = GPIO8 (D9, active low). The completion signal `done` = GPIO25 (C9), FPGA → Pi, active high.
+- The FPGA samples SCLK/MOSI/CS with `clk_sys` through 2-stage synchronizers (oversampling); maximum SCLK rate = clk_sys / 4.
+- Transaction 1 (send image): CE0 falls → 3,072 image bytes → CE0 rises. The FPGA starts inference once all bytes have been received; `done` = 0 while computing.
+- Transaction 2 (read result, after `done` = 1): CE0 falls → the Pi sends 6 bytes of 0x00 and receives [0x5A, label, cycles[31:24], cycles[23:16], cycles[15:8], cycles[7:0]] → CE0 rises → `done` returns to 0.
+- `cycles` = number of `clk_sys` cycles from the first image byte until the label is available.
+- If CE0 rises before 3,072 bytes have been received: the frame is dropped and the FPGA waits for a new frame.
+
+## 7. Board display
+- LEDs by label: cat = D8 red (GPIO19/B11), dog = D9 green (GPIO13/B10), deer = D3 blue (GPIO6/A10), horse = all three. These pins are driven by the FPGA only when the Pi does NOT configure them as outputs.
+
+## Change history
+- v1 (28/11/2026): first version.

@@ -1,0 +1,10 @@
+torch
+torchvision
+brevitas
+numpy
+cocotb
+cocotbext-spi
+vcdvcd
+pyvcd
+matplotlib
+scikit-learn

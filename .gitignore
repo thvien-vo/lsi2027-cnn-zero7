@@ -1,0 +1,10 @@
+reports/
+python/out/
+*.jou
+*.log
+.Xil/
+__pycache__/
+sim_build/
+*.vcd
+*.fst
+tb/results.xml
