@@ -2,7 +2,8 @@
 
 BatchNorm and the input normalization are folded into the conv layers first (so the QAT
 network is exactly what the integer hardware computes), then trained with per-channel int8
-weights and per-tensor uint8 post-ReLU activations. Input pixels are the uint8 grid k/255.
+conv weights, one shared per-tensor int8 scale for fc (so the int32 logits are comparable) and
+per-tensor uint8 post-ReLU activations. Input pixels are the uint8 grid k/255.
 Usage: python python/qat.py --float-ckpt python/out/float_best_w2.pt --epochs 20
 """
 
@@ -17,7 +18,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from brevitas.nn import QuantConv2d, QuantLinear, QuantReLU
-from brevitas.quant import Int8WeightPerChannelFloat, Uint8ActPerTensorFloat
+from brevitas.quant import Int8WeightPerChannelFloat, Int8WeightPerTensorFloat, Uint8ActPerTensorFloat
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from data import SEED, load_splits  # noqa: E402
@@ -41,7 +42,7 @@ class QuantCnn(nn.Module):
         self.conv3 = QuantConv2d(c2, c3, 3, bias=True, weight_quant=wq)
         self.act3 = QuantReLU(act_quant=Uint8ActPerTensorFloat, return_quant_tensor=False)
         self.pool = nn.MaxPool2d(2, 2)
-        self.fc = QuantLinear(c3 * 4, 4, bias=True, weight_quant=wq)
+        self.fc = QuantLinear(c3 * 4, 4, bias=True, weight_quant=Int8WeightPerTensorFloat)
 
     def forward(self, x):
         x = self.pool(self.act1(self.conv1(x)))

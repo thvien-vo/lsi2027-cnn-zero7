@@ -26,7 +26,7 @@ Number of weights: 216 + 1,152 + 4,608 + 512 = 6,488 (biases not included). If M
 - Bias: int32 at scale (s_in × s_w).
 - Accumulation: signed int32.
 - Output of each layer after ReLU: uint8. Scale change (requantization): y = clamp( (acc × M) >> n , 0, 255 ) where M is an unsigned 16-bit integer and n is a right shift of 0-31, rounding by adding 2^(n−1) before the shift (round-half-up). M and n are computed per output channel and exported to files.
-- fc layer: no ReLU, the output is an int32 logit; argmax picks the smallest index on ties.
+- fc layer: no ReLU, the output is an int32 logit; argmax picks the smallest index on ties. The fc weights use ONE per-tensor scale shared by all 4 outputs (conv layers stay per output channel), so the int32 logits of the 4 classes are in the same unit and can be compared directly.
 - The NumPy golden model (`python/golden.py`) implements exactly these operations with integers; it is the bit-exact reference for the RTL.
 
 ## 4. Internal RTL interface (data streaming)
@@ -52,3 +52,4 @@ Number of weights: 216 + 1,152 + 4,608 + 512 = 6,488 (biases not included). If M
 ## Change history
 - v1 (28/11/2026): first version.
 - v2 (29/11/2026): baseline network changed to width_mult = 2 (channels 16/32/64, fc 256 -> 4, 24,496 weights, within the 60,000 limit of section 2) for accuracy: float test accuracy 81.40% vs 76.15% for width_mult = 1. The layer table in section 2 describes width_mult = 1; for the baseline, multiply every channel count by 2.
+- v3 (29/11/2026): fc layer weights use a single per-tensor scale shared by the 4 outputs (conv layers remain per output channel). Reason: with per-channel fc scales (spread max/min = 1.317 in the v2 QAT checkpoint) the int32 logits were in different units, so argmax over them would not match the fake-quant network.
