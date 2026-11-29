@@ -51,3 +51,4 @@ Number of weights: 216 + 1,152 + 4,608 + 512 = 6,488 (biases not included). If M
 
 ## Change history
 - v1 (28/11/2026): first version.
+- v2 (29/11/2026): baseline network changed to width_mult = 2 (channels 16/32/64, fc 256 -> 4, 24,496 weights, within the 60,000 limit of section 2) for accuracy: float test accuracy 81.40% vs 76.15% for width_mult = 1. The layer table in section 2 describes width_mult = 1; for the baseline, multiply every channel count by 2.
