@@ -36,7 +36,7 @@ python/       Dataset, model, training and evaluation (PyTorch); integer golden 
 rtl/          Synthesizable Verilog-2001
 tb/           cocotb testbenches
 scripts/      Vivado Tcl, simulation and helper scripts
-results/      Published results, one folder per module (results/M01, ...)
+results/      Published results, one folder per module (results/M01, results/M02, ...)
 spec/         System specification (data format, number format, SPI protocol)
 reports/      Generated reports and logs (not tracked)
 ```
@@ -88,6 +88,25 @@ The most confused pair is cat/dog (331 test images for width_mult = 1).
 |---|---|
 | ![confusion matrix, width 1](results/M01/M01_confusion_w1.png) | ![confusion matrix, width 2](results/M01/M01_confusion_w2.png) |
 | ![loss, width 1](results/M01/M01_loss_w1.png) | ![loss, width 2](results/M01/M01_loss_w2.png) |
+
+## Experiment: M02.2 W4A8 QAT (int4 weights, uint8 activations)
+
+Fake-quantization only (float arithmetic on rounded values); no int4 golden model, `.mem` export or spec change yet. Script: `python/qat_w4a8.py`. Source: [`results/M02/M02_w4a8_qat.md`](results/M02/M02_w4a8_qat.md), per-run reports and JSON logs in [`results/M02/w4a8/`](results/M02/w4a8/).
+
+```
+python python/qat_w4a8.py --float-ckpt python/out/float_best_w2.pt --epochs 20                   # E1
+python python/qat_w4a8.py --float-ckpt python/out/float_best_w2.pt --epochs 20 --scale learned   # E2
+```
+
+Test set, 4,000 images, width_mult = 2 (single seed, CPU run of 01/12/2026):
+
+| Model | Weight storage | Test accuracy |
+|---|---|---|
+| INT8 baseline (W8A8) | 195,968 bits | 81.40% |
+| W4A8, same recipe (E1) | 97,984 bits | 81.03% |
+| W4A8, learned scale, selected by validation (E2) | 97,984 bits | 80.92% |
+
+Halving the weight bits costs about 0.1 to 1.0 points here, which is within the roughly 0.6-point standard error of a 4,000-image test set.
 
 ## Roadmap
 

@@ -4,6 +4,7 @@ python/out/
 *.log
 .Xil/
 __pycache__/
+.venv/
 sim_build/
 *.vcd
 *.fst

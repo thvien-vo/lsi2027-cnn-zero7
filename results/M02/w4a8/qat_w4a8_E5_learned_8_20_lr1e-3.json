@@ -1,0 +1,315 @@
+{
+ "config": {
+  "weight": "int4 signed, conv per-channel, fc per-tensor, range [-8, 7], zero-point 0",
+  "activation": "uint8, per-tensor, learned scale (as INT8), zero-point 0",
+  "narrow_range": false,
+  "weight_scale": "learned (LSQ-style)",
+  "init": "float",
+  "epochs": 20,
+  "batch_size": 128,
+  "lr": 0.001,
+  "optimizer": "Adam, weight_decay 0, cosine LR per step",
+  "augmentation": "train_float.augment + to_grid (same as INT8 QAT)",
+  "seed": 2027,
+  "device": "cpu",
+  "torch": "2.15.0+cu132",
+  "width_mult": 2,
+  "ckpt": "python/out/qat_w4a8_E5_learned_8_20_lr1e-3.pt",
+  "eval_only": false
+ },
+ "params": {
+  "weights": 24496,
+  "biases": 116,
+  "weight_storage_bits_w4": 97984,
+  "weight_storage_bits_w8": 195968
+ },
+ "best_epoch": 20,
+ "best_val_acc": 0.817,
+ "log": [
+  {
+   "epoch": 1,
+   "train_loss": 0.5379497533374362,
+   "val_loss": 0.5752766723632813,
+   "val_acc": 0.777
+  },
+  {
+   "epoch": 2,
+   "train_loss": 0.5186185856925116,
+   "val_loss": 0.5291990585327149,
+   "val_acc": 0.7935
+  },
+  {
+   "epoch": 3,
+   "train_loss": 0.5072714528242747,
+   "val_loss": 0.5164812316894531,
+   "val_acc": 0.8045
+  },
+  {
+   "epoch": 4,
+   "train_loss": 0.5208662166595459,
+   "val_loss": 0.49463719177246096,
+   "val_acc": 0.81
+  },
+  {
+   "epoch": 5,
+   "train_loss": 0.5013760103119744,
+   "val_loss": 0.5220460968017578,
+   "val_acc": 0.797
+  },
+  {
+   "epoch": 6,
+   "train_loss": 0.5078779740333557,
+   "val_loss": 0.5307303924560547,
+   "val_acc": 0.8
+  },
+  {
+   "epoch": 7,
+   "train_loss": 0.49754777420891655,
+   "val_loss": 0.6099761962890625,
+   "val_acc": 0.7715
+  },
+  {
+   "epoch": 8,
+   "train_loss": 0.5082670034832425,
+   "val_loss": 0.547177017211914,
+   "val_acc": 0.7865
+  },
+  {
+   "epoch": 9,
+   "train_loss": 0.4967580060429043,
+   "val_loss": 0.5048588256835937,
+   "val_acc": 0.8005
+  },
+  {
+   "epoch": 10,
+   "train_loss": 0.4933911916679806,
+   "val_loss": 0.5172230377197266,
+   "val_acc": 0.805
+  },
+  {
+   "epoch": 11,
+   "train_loss": 0.4903342662387424,
+   "val_loss": 0.49392112731933596,
+   "val_acc": 0.81
+  },
+  {
+   "epoch": 12,
+   "train_loss": 0.497274836063385,
+   "val_loss": 0.5013770751953125,
+   "val_acc": 0.8075
+  },
+  {
+   "epoch": 13,
+   "train_loss": 0.48177031188540986,
+   "val_loss": 0.5042289505004883,
+   "val_acc": 0.812
+  },
+  {
+   "epoch": 14,
+   "train_loss": 0.4744727308485243,
+   "val_loss": 0.4824656982421875,
+   "val_acc": 0.807
+  },
+  {
+   "epoch": 15,
+   "train_loss": 0.46914259208573234,
+   "val_loss": 0.4952017822265625,
+   "val_acc": 0.81
+  },
+  {
+   "epoch": 16,
+   "train_loss": 0.4657107738653819,
+   "val_loss": 0.48648777008056643,
+   "val_acc": 0.8115
+  },
+  {
+   "epoch": 17,
+   "train_loss": 0.4533022746774885,
+   "val_loss": 0.4807174072265625,
+   "val_acc": 0.814
+  },
+  {
+   "epoch": 18,
+   "train_loss": 0.45900990210639103,
+   "val_loss": 0.48832242584228513,
+   "val_acc": 0.812
+  },
+  {
+   "epoch": 19,
+   "train_loss": 0.45811349675390456,
+   "val_loss": 0.48277178955078126,
+   "val_acc": 0.8145
+  },
+  {
+   "epoch": 20,
+   "train_loss": 0.44468885389963786,
+   "val_loss": 0.4743045425415039,
+   "val_acc": 0.817
+  }
+ ],
+ "test_w4a8": {
+  "loss": 0.48583082962036134,
+  "acc": 0.81325,
+  "per_class": {
+   "cat": 0.734,
+   "dog": 0.779,
+   "deer": 0.89,
+   "horse": 0.85
+  },
+  "confusion": [
+   [
+    734,
+    159,
+    76,
+    31
+   ],
+   [
+    140,
+    779,
+    48,
+    33
+   ],
+   [
+    47,
+    24,
+    890,
+    39
+   ],
+   [
+    33,
+    59,
+    58,
+    850
+   ]
+  ]
+ },
+ "test_int8": {
+  "loss": 0.47660487365722654,
+  "acc": 0.814,
+  "per_class": {
+   "cat": 0.776,
+   "dog": 0.728,
+   "deer": 0.881,
+   "horse": 0.871
+  },
+  "confusion": [
+   [
+    776,
+    121,
+    71,
+    32
+   ],
+   [
+    178,
+    728,
+    45,
+    49
+   ],
+   [
+    57,
+    18,
+    881,
+    44
+   ],
+   [
+    41,
+    41,
+    47,
+    871
+   ]
+  ]
+ },
+ "quantizer_check": {
+  "weights": {
+   "conv1": {
+    "bit_width": 4,
+    "signed": true,
+    "scaling": "per-channel",
+    "n_scales": 16,
+    "int_min": -8,
+    "int_max": 7,
+    "frac_at_min": 0.027777777777777776,
+    "frac_at_max": 0.03935185185185185,
+    "distinct_levels": 16,
+    "zero_point": 0,
+    "scale_min": 0.1462031751871109,
+    "scale_max": 0.6349915266036987
+   },
+   "conv2": {
+    "bit_width": 4,
+    "signed": true,
+    "scaling": "per-channel",
+    "n_scales": 32,
+    "int_min": -8,
+    "int_max": 7,
+    "frac_at_min": 0.022135416666666668,
+    "frac_at_max": 0.018880208333333332,
+    "distinct_levels": 16,
+    "zero_point": 0,
+    "scale_min": 0.018582360818982124,
+    "scale_max": 0.03845996782183647
+   },
+   "conv3": {
+    "bit_width": 4,
+    "signed": true,
+    "scaling": "per-channel",
+    "n_scales": 64,
+    "int_min": -8,
+    "int_max": 7,
+    "frac_at_min": 0.010796440972222222,
+    "frac_at_max": 0.013075086805555556,
+    "distinct_levels": 16,
+    "zero_point": 0,
+    "scale_min": 0.022955648601055145,
+    "scale_max": 0.04327133297920227
+   },
+   "fc": {
+    "bit_width": 4,
+    "signed": true,
+    "scaling": "per-tensor",
+    "n_scales": 1,
+    "int_min": -8,
+    "int_max": 7,
+    "frac_at_min": 0.0087890625,
+    "frac_at_max": 0.03515625,
+    "distinct_levels": 16,
+    "zero_point": 0,
+    "scale_min": 0.04133012890815735,
+    "scale_max": 0.04133012890815735
+   }
+  },
+  "activations": {
+   "act1": {
+    "bit_width": 8,
+    "signed": false,
+    "scaling": "per-tensor",
+    "scale": 0.032971613109111786,
+    "zero_point": 0,
+    "code_min": 0,
+    "code_max": 255,
+    "max_grid_error": 1.4010112124651641e-05
+   },
+   "act2": {
+    "bit_width": 8,
+    "signed": false,
+    "scaling": "per-tensor",
+    "scale": 0.021091079339385033,
+    "zero_point": 0,
+    "code_min": 0,
+    "code_max": 255,
+    "max_grid_error": 1.0156151262208368e-05
+   },
+   "act3": {
+    "bit_width": 8,
+    "signed": false,
+    "scaling": "per-tensor",
+    "scale": 0.019295709207654,
+    "zero_point": 0,
+    "code_min": 0,
+    "code_max": 255,
+    "max_grid_error": 1.2066446544167775e-05
+   }
+  }
+ },
+ "n_test": 4000
+}
