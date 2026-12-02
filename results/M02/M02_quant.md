@@ -73,4 +73,4 @@ Spec note (no change made): spec section 3 says to add 2^(n-1) before the shift;
 | 2 | Label agreement golden vs fake-quant | >= 99.5% | PASS (run 29/11): 99.90%. Re-run pending: needs CIFAR-10 + checkpoint |
 | 3 | Golden uses integer operations only | no float in inference path | PASS: dtype asserts in `golden.infer` + static scan in `verify_m02.py` |
 | 4 | 50 test vectors with every layer output | yes | PASS: 451 files, 50/50 re-derived from `rtl/mem` and checked against an independent reference (01/12) |
-| 5 | One conv1 point checked by hand against golden | owner confirms | PASS: vector 000, channel 3, row 12, col 10: hand 75 = golden 75 = `conv1_000.hex` 75, see [`M02_conv1_hand_check.md`](M02_conv1_hand_check.md). Owner sign-off pending |
+| 5 | One conv1 point checked by hand against golden | owner confirms | PENDING: vector 000, channel 3, row 12, col 10: hand 75 = golden 75 = `conv1_000.hex` 75, see [`M02_conv1_hand_check.md`](M02_conv1_hand_check.md). Owner sign-off pending |

@@ -46,6 +46,29 @@ def check(name, ok, detail=""):
     return ok
 
 
+SIGNOFF_PREFIX = "Owner sign-off:"
+SIGNOFF_TEMPLATE = "Owner sign-off: [ ] confirmed by hand  (name, date)"
+
+
+def existing_signoff(path):
+    """Return the owner's sign-off line if the report already has one that is
+    filled in (anything other than the empty template), else None."""
+    if not os.path.exists(path):
+        return None
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            s = line.rstrip("\r\n")
+            if s.startswith(SIGNOFF_PREFIX) and s.strip() != SIGNOFF_TEMPLATE:
+                return s
+    return None
+
+
+def strip_signoff(text):
+    """Report text without the sign-off line, to detect content changes."""
+    return "\n".join(l for l in text.splitlines()
+                     if not l.startswith(SIGNOFF_PREFIX)).strip()
+
+
 def to_signed(v, bits):
     return v - (1 << bits) if v >= 1 << (bits - 1) else v
 
@@ -420,10 +443,19 @@ def hand_check(p):
     L.append(f"| Float check: acc * s_in * s_w[o] / s_out | {real:.4f} (rounds to {round(real)}) |\n")
     L.append(f"Result: **{'MATCH' if ok else 'MISMATCH'}**. The value is inside 1..254, so neither "
              "the ReLU clamp nor the 255 saturation hides an error.\n")
-    L.append("Owner sign-off: [ ] confirmed by hand  (name, date)\n")
+    signed = existing_signoff(HAND_MD)
+    L.append((signed or SIGNOFF_TEMPLATE) + "\n")
+    text = "\n".join(L)
+    if signed is not None:
+        with open(HAND_MD, encoding="utf-8") as f:
+            old = f.read()
+        if strip_signoff(old) != strip_signoff(text):
+            print("   WARNING: hand-check content changed since the owner signed it; "
+                  "the sign-off line was kept, please re-check and sign again")
     with open(HAND_MD, "w", encoding="utf-8", newline="\n") as f:
-        f.write("\n".join(L))
-    print(f"   written {os.path.relpath(HAND_MD, ROOT)}")
+        f.write(text)
+    print(f"   written {os.path.relpath(HAND_MD, ROOT)}"
+          + (" (existing owner sign-off kept)" if signed is not None else ""))
 
 
 def main():
