@@ -46,3 +46,6 @@ The differences come from the fixed-point multiplier M/2^n versus the float scal
 | 3 | Golden uses integer operations only | no float in inference path | PASS: dtype asserts in `golden.infer` |
 | 4 | 50 test vectors with every layer output | yes | PASS: 451 files |
 | 5 | One conv1 point checked by hand against golden | owner confirms | PENDING owner confirmation |
+
+## Follow-up experiment
+A W4A8 (int4 weights) fake-quantization experiment is in [`M02_w4a8_qat.md`](M02_w4a8_qat.md). It does not change the INT8 files, `rtl/mem/` or the spec.

@@ -1,0 +1,319 @@
+{
+ "config": {
+  "weight": "int4 signed, conv per-channel, fc per-tensor, range [-8, 7], zero-point 0",
+  "activation": "uint8, per-tensor, learned scale (as INT8), zero-point 0",
+  "narrow_range": false,
+  "weight_scale": "learned (LSQ-style)",
+  "init": "float",
+  "epochs": 20,
+  "batch_size": 128,
+  "lr": 0.0003,
+  "optimizer": "Adam, weight_decay 0, cosine LR per step",
+  "augmentation": "train_float.augment + to_grid (same as INT8 QAT)",
+  "seed": 2027,
+  "device": "cpu",
+  "torch": "2.15.0+cu132",
+  "width_mult": 2,
+  "ckpt": "python/out/qat_w4a8_E2_learned_8_20.pt",
+  "eval_only": false,
+  "re_evaluated_with": {
+   "ckpt": "python/out/qat_w4a8_E2_learned_8_20.pt",
+   "device": "cpu"
+  }
+ },
+ "params": {
+  "weights": 24496,
+  "biases": 116,
+  "weight_storage_bits_w4": 97984,
+  "weight_storage_bits_w8": 195968
+ },
+ "best_epoch": 20,
+ "best_val_acc": 0.821,
+ "log": [
+  {
+   "epoch": 1,
+   "train_loss": 0.5178939825163947,
+   "val_loss": 0.48948995208740237,
+   "val_acc": 0.8185
+  },
+  {
+   "epoch": 2,
+   "train_loss": 0.4838593134350247,
+   "val_loss": 0.4922891616821289,
+   "val_acc": 0.8055
+  },
+  {
+   "epoch": 3,
+   "train_loss": 0.48760404404004415,
+   "val_loss": 0.4927470092773438,
+   "val_acc": 0.8195
+  },
+  {
+   "epoch": 4,
+   "train_loss": 0.4778562318748898,
+   "val_loss": 0.48808387756347654,
+   "val_acc": 0.8125
+  },
+  {
+   "epoch": 5,
+   "train_loss": 0.4820706537564596,
+   "val_loss": 0.49247528076171876,
+   "val_acc": 0.81
+  },
+  {
+   "epoch": 6,
+   "train_loss": 0.49015015888214114,
+   "val_loss": 0.5128923110961914,
+   "val_acc": 0.8045
+  },
+  {
+   "epoch": 7,
+   "train_loss": 0.48401513285107084,
+   "val_loss": 0.5055982894897461,
+   "val_acc": 0.809
+  },
+  {
+   "epoch": 8,
+   "train_loss": 0.4819761871761746,
+   "val_loss": 0.5018216705322266,
+   "val_acc": 0.806
+  },
+  {
+   "epoch": 9,
+   "train_loss": 0.47844969873958165,
+   "val_loss": 0.4780692825317383,
+   "val_acc": 0.81
+  },
+  {
+   "epoch": 10,
+   "train_loss": 0.4781425338321262,
+   "val_loss": 0.47761534118652343,
+   "val_acc": 0.811
+  },
+  {
+   "epoch": 11,
+   "train_loss": 0.47634921746783787,
+   "val_loss": 0.49459482574462893,
+   "val_acc": 0.806
+  },
+  {
+   "epoch": 12,
+   "train_loss": 0.47445002155833776,
+   "val_loss": 0.4749900131225586,
+   "val_acc": 0.8125
+  },
+  {
+   "epoch": 13,
+   "train_loss": 0.47679242589738635,
+   "val_loss": 0.4876427001953125,
+   "val_acc": 0.8125
+  },
+  {
+   "epoch": 14,
+   "train_loss": 0.4726764866511027,
+   "val_loss": 0.4835437927246094,
+   "val_acc": 0.8085
+  },
+  {
+   "epoch": 15,
+   "train_loss": 0.4677047765254974,
+   "val_loss": 0.4790097885131836,
+   "val_acc": 0.818
+  },
+  {
+   "epoch": 16,
+   "train_loss": 0.4659798147943285,
+   "val_loss": 0.48097090911865237,
+   "val_acc": 0.812
+  },
+  {
+   "epoch": 17,
+   "train_loss": 0.4575465271472931,
+   "val_loss": 0.49294859313964845,
+   "val_acc": 0.8075
+  },
+  {
+   "epoch": 18,
+   "train_loss": 0.4619323983192444,
+   "val_loss": 0.4771646194458008,
+   "val_acc": 0.8165
+  },
+  {
+   "epoch": 19,
+   "train_loss": 0.46189524920781455,
+   "val_loss": 0.4981298065185547,
+   "val_acc": 0.8085
+  },
+  {
+   "epoch": 20,
+   "train_loss": 0.451270647154914,
+   "val_loss": 0.4733928985595703,
+   "val_acc": 0.821
+  }
+ ],
+ "test_w4a8": {
+  "loss": 0.48730330657958987,
+  "acc": 0.80925,
+  "per_class": {
+   "cat": 0.705,
+   "dog": 0.807,
+   "deer": 0.871,
+   "horse": 0.854
+  },
+  "confusion": [
+   [
+    705,
+    199,
+    68,
+    28
+   ],
+   [
+    121,
+    807,
+    34,
+    38
+   ],
+   [
+    48,
+    38,
+    871,
+    43
+   ],
+   [
+    29,
+    66,
+    51,
+    854
+   ]
+  ]
+ },
+ "test_int8": {
+  "loss": 0.47660487365722654,
+  "acc": 0.814,
+  "per_class": {
+   "cat": 0.776,
+   "dog": 0.728,
+   "deer": 0.881,
+   "horse": 0.871
+  },
+  "confusion": [
+   [
+    776,
+    121,
+    71,
+    32
+   ],
+   [
+    178,
+    728,
+    45,
+    49
+   ],
+   [
+    57,
+    18,
+    881,
+    44
+   ],
+   [
+    41,
+    41,
+    47,
+    871
+   ]
+  ]
+ },
+ "quantizer_check": {
+  "weights": {
+   "conv1": {
+    "bit_width": 4,
+    "signed": true,
+    "scaling": "per-channel",
+    "n_scales": 16,
+    "int_min": -8,
+    "int_max": 7,
+    "frac_at_min": 0.027777777777777776,
+    "frac_at_max": 0.037037037037037035,
+    "distinct_levels": 16,
+    "zero_point": 0,
+    "scale_min": 0.14681991934776306,
+    "scale_max": 0.6594904065132141
+   },
+   "conv2": {
+    "bit_width": 4,
+    "signed": true,
+    "scaling": "per-channel",
+    "n_scales": 32,
+    "int_min": -8,
+    "int_max": 7,
+    "frac_at_min": 0.013454861111111112,
+    "frac_at_max": 0.013237847222222222,
+    "distinct_levels": 16,
+    "zero_point": 0,
+    "scale_min": 0.016960619017481804,
+    "scale_max": 0.0420370027422905
+   },
+   "conv3": {
+    "bit_width": 4,
+    "signed": true,
+    "scaling": "per-channel",
+    "n_scales": 64,
+    "int_min": -8,
+    "int_max": 7,
+    "frac_at_min": 0.005805121527777778,
+    "frac_at_max": 0.00830078125,
+    "distinct_levels": 16,
+    "zero_point": 0,
+    "scale_min": 0.021226463839411736,
+    "scale_max": 0.05020980164408684
+   },
+   "fc": {
+    "bit_width": 4,
+    "signed": true,
+    "scaling": "per-tensor",
+    "n_scales": 1,
+    "int_min": -8,
+    "int_max": 7,
+    "frac_at_min": 0.00390625,
+    "frac_at_max": 0.0244140625,
+    "distinct_levels": 16,
+    "zero_point": 0,
+    "scale_min": 0.04513083025813103,
+    "scale_max": 0.04513083025813103
+   }
+  },
+  "activations": {
+   "act1": {
+    "bit_width": 8,
+    "signed": false,
+    "scaling": "per-tensor",
+    "scale": 0.03305157274007797,
+    "zero_point": 0,
+    "code_min": 0,
+    "code_max": 255,
+    "max_grid_error": 1.2398258206758328e-05
+   },
+   "act2": {
+    "bit_width": 8,
+    "signed": false,
+    "scaling": "per-tensor",
+    "scale": 0.020826315507292747,
+    "zero_point": 0,
+    "code_min": 0,
+    "code_max": 255,
+    "max_grid_error": 1.117963682872869e-05
+   },
+   "act3": {
+    "bit_width": 8,
+    "signed": false,
+    "scaling": "per-tensor",
+    "scale": 0.019181447103619576,
+    "zero_point": 0,
+    "code_min": 0,
+    "code_max": 255,
+    "max_grid_error": 1.2138325246269233e-05
+   }
+  }
+ },
+ "n_test": 4000
+}
