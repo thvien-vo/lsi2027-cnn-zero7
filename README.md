@@ -89,6 +89,24 @@ The most confused pair is cat/dog (331 test images for width_mult = 1).
 | ![confusion matrix, width 1](results/M01/M01_confusion_w1.png) | ![confusion matrix, width 2](results/M01/M01_confusion_w2.png) |
 | ![loss, width 1](results/M01/M01_loss_w1.png) | ![loss, width 2](results/M01/M01_loss_w2.png) |
 
+## Results: M01+/M02+ (KD and 4-bit weight formats)
+
+Integer golden model on the 4,000 test images, width_mult = 2, mean of 2 seeds. Details,
+ablations and paper links: [`results/M02/M02_plus.md`](results/M02/M02_plus.md).
+
+| Pipeline | Weights | Test accuracy |
+|---|---|---|
+| Current M02 (`rtl/mem`) | INT8 | 81.65% |
+| KD float (width_mult = 4 teacher) + KD QAT | INT8 | 82.49% |
+| KD float + KD QAT | INT4 | 82.27% (half the weight memory) |
+| KD float + KD QAT | APoT4 (2 shifts + 1 add) | 82.10% |
+| KD float + KD QAT + oscillation dampening | PoT4 (1 shift) | 80.60% |
+
+```
+bash scripts/run_m01m02_plus.sh 2     # teacher + M01/M02 sweep (python/train_kd.py, python/qat_plus.py)
+python python/summarize_plus.py       # tables -> python/out/plus/summary.md
+```
+
 ## Roadmap
 
 - M00 – Environment and board bring-up
