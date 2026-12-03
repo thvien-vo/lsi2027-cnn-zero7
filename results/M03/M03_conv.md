@@ -46,7 +46,20 @@ Run: `python scripts/run_conv_layer.py` (about 15 minutes) or `python scripts/ru
 | conv3 | 19 | about 1,660 | 75 | 2,985 | 4 |
 | Total | 66 of 80 | about 3,550 of 14,600 | 120 | about 5,300 of 29,200 | 6 of 45 |
 
-DSP count = multipliers + 1 requant DSP per layer. These are estimates; the Vivado numbers come from `scripts/conv_layer_ooc.tcl` (out-of-context synthesis + placement on xc7s25csga225-1, 100 MHz clock):
+DSP count = multipliers + 1 requant DSP per layer in the Yosys estimate.
+
+## Vivado results (out-of-context synthesis + placement, xc7s25csga225-1, 100 MHz)
+| Layer | LUT | of which LUTRAM | FF | RAMB36 | DSP48E1 | WNS (setup) | Status |
+|---|---|---|---|---|---|---|---|
+| conv2 | 2,201 (15.1%) | 256 | 2,144 (7.3%) | 2 | 1 | +2.436 ns | timing met |
+| conv1 | - | - | - | - | - | - | not run yet |
+| conv3 | - | - | - | - | - | - | not run yet |
+
+Vivado 2022.2, `reports/M03_ooc_conv2_*.rpt`. Notes on conv2:
+- Vivado builds the 18 small 9x8-bit multipliers in LUTs; only the requant multiply uses a DSP48E1. This costs LUTs instead of DSPs (the Yosys estimate put them in DSPs).
+- Worst setup path: weight ROM (RAMB36 read) -> multiplier in LUTs -> product register, 7.54 ns, 9 logic levels (5 CARRY4). Slack +2.44 ns, so conv2 would run up to about 130 MHz.
+
+Commands (from the repository root):
 
 ```
 python python/pack_weights.py
@@ -65,4 +78,5 @@ vivado -mode batch -nojournal -nolog -source scripts/conv_layer_ooc.tcl -tclargs
 |---|---|---|---|
 | 1 | conv1, conv2, conv3 bit-exact with the golden model | all 50 vectors | PASS |
 | 2 | Correct with input gaps and output backpressure | yes | PASS |
-| 3 | Fits xc7s25 with room for pool, fc and SPI (M04) | DSP <= 80, LUT < 50% | PASS on the Yosys estimate (66 DSP, about 25% LUT); Vivado check pending |
+| 3 | Fits xc7s25 with room for pool, fc and SPI (M04) | DSP <= 80, LUT < 50% | PASS on the Yosys estimate (66 DSP, about 25% LUT); Vivado: conv2 done (15% LUT, 1 DSP), conv1 and conv3 pending |
+| 4 | Timing at 100 MHz | WNS >= 0 | conv2 PASS (+2.436 ns); conv1 and conv3 pending |

@@ -109,7 +109,7 @@ python scripts/run_conv_layer.py        # cocotb, all vectors (about 15 min); --
 - M00 – Environment and board bring-up
 - M01 – Dataset and float network (done)
 - M02 – Quantization and integer golden model
-- M03 – Convolution RTL (done in simulation; Vivado OOC run pending)
+- M03 – Convolution RTL (done in simulation; Vivado OOC: conv2 meets 100 MHz, conv1/conv3 pending)
 - M04 – Pooling, fully connected layer, SPI and top level
 - M05 – Running on the board
 - M06 – Place-and-route sweep
