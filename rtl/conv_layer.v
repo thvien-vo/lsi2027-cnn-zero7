@@ -15,7 +15,8 @@
 //
 // Pipeline of one step: s0 ROM read + window slice -> s1 9*CP products -> s2 per-tap sums ->
 // s3 window sum -> s4 accumulator -> requant (4 cycles) -> out_data.
-// Cycles per window = C_OUT * G + 9 (fill/drain). Multipliers: 9*CP (uint8 x int8).
+// Cycles per window = C_OUT * G + 9 (fill/drain). Multipliers: 9*CP (uint8 x int8),
+// in DSP48E1 slices when USE_DSP = 1.
 module conv_layer #(
     parameter W      = 32,
     parameter H      = 32,
@@ -25,7 +26,8 @@ module conv_layer #(
     parameter WFILE  = "conv1_wp3.mem",   // packed weights, python/pack_weights.py
     parameter BFILE  = "conv1_b.mem",     // int32 bias per output channel
     parameter MFILE  = "conv1_m.mem",     // uint16 M per output channel
-    parameter NFILE  = "conv1_n.mem"      // shift n per output channel
+    parameter NFILE  = "conv1_n.mem",     // shift n per output channel
+    parameter USE_DSP = 1                 // 1: multipliers in DSP48E1, 0: synthesis tool decides
 ) (
     input  wire                 clk_sys,
     input  wire                 rst,
@@ -165,7 +167,15 @@ module conv_layer #(
         for (k = 0; k < NK; k = k + 1) begin : g_mul
             wire signed [8:0]    a = {1'b0, slice_q[k*8 +: 8]};
             wire signed [7:0]    b = rom_q[k*8 +: 8];
-            wire signed [PW-1:0] p = a * b;
+            wire signed [PW-1:0] p;
+            if (USE_DSP) begin : g_dsp
+                // Vivado builds a 9x8 multiply in LUTs by default (about 30-40 LUTs each);
+                // the DSP48E1 keeps the LUTs for M04 (rom_q/slice_q -> A/B reg, prod_q -> M reg)
+                (* use_dsp = "yes" *) wire signed [PW-1:0] pm = a * b;
+                assign p = pm;
+            end else begin : g_lut
+                assign p = a * b;
+            end
             always @(posedge clk_sys) prod_q[k*PW +: PW] <= p;
         end
     endgenerate

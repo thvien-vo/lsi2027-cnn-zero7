@@ -49,23 +49,27 @@ Run: `python scripts/run_conv_layer.py` (about 15 minutes) or `python scripts/ru
 DSP count = multipliers + 1 requant DSP per layer in the Yosys estimate.
 
 ## Vivado results (out-of-context synthesis + placement, xc7s25csga225-1, 100 MHz)
-| Layer | LUT | of which LUTRAM | FF | RAMB36 | DSP48E1 | WNS (setup) | Status |
-|---|---|---|---|---|---|---|---|
-| conv2 | 2,201 (15.1%) | 256 | 2,144 (7.3%) | 2 | 1 | +2.436 ns | timing met |
-| conv1 | - | - | - | - | - | - | not run yet |
-| conv3 | - | - | - | - | - | - | not run yet |
+Run with the first RTL version, where Vivado chooses how to build the multipliers (same as `USE_DSP = 0`). Vivado 2022.2, `reports/M03_ooc_convK_*.rpt`.
 
-Vivado 2022.2, `reports/M03_ooc_conv2_*.rpt`. Notes on conv2:
-- Vivado builds the 18 small 9x8-bit multipliers in LUTs; only the requant multiply uses a DSP48E1. This costs LUTs instead of DSPs (the Yosys estimate put them in DSPs).
-- Worst setup path: weight ROM (RAMB36 read) -> multiplier in LUTs -> product register, 7.54 ns, 9 logic levels (5 CARRY4). Slack +2.44 ns, so conv2 would run up to about 130 MHz.
+| Layer | LUT | of which LUTRAM | FF | Block RAM tiles | DSP48E1 | WNS (setup) | Status |
+|---|---|---|---|---|---|---|---|
+| conv1 | 2,330 (16.0%) | 48 | 1,491 (5.1%) | 0 | 1 | +2.703 ns | timing met |
+| conv2 | 2,201 (15.1%) | 256 | 2,144 (7.3%) | 2 | 1 | +2.436 ns | timing met |
+| conv3 | 2,714 (18.6%) | 512 | 3,565 (12.2%) | 4.5 (4 RAMB36 + 1 RAMB18) | 1 | +1.998 ns | timing met |
+| Total | 7,245 (49.6%) | 816 | 7,200 (24.7%) | 6.5 of 45 | 3 of 80 | min +1.998 ns | about 125 MHz possible |
+
+- All three layers meet 100 MHz. Worst paths: conv1 and conv2 go through a multiplier built in LUTs (about 7.3-7.5 ns, 9 logic levels); conv3 goes from the step counter to the address of the weight BRAM (7.1 ns, 86% routing).
+- Vivado builds the 63 small 9x8-bit multipliers in LUTs; only the 3 requant multiplies use DSP48E1. The conv layers then use half of the LUTs while 77 DSP48E1 stay unused, which leaves little room for pool, fc, SPI and the top level (M04).
+- Change: `conv_layer` now has `USE_DSP` (default 1), which puts `(* use_dsp = "yes" *)` on the multipliers: 63 + 3 = 66 of 80 DSP48E1, and should free most of the multiplier LUTs. Vivado numbers with `USE_DSP = 1` are pending (same script, see below).
 
 Commands (from the repository root):
 
 ```
 python python/pack_weights.py
-vivado -mode batch -nojournal -nolog -source scripts/conv_layer_ooc.tcl -tclargs conv1
-vivado -mode batch -nojournal -nolog -source scripts/conv_layer_ooc.tcl -tclargs conv2
-vivado -mode batch -nojournal -nolog -source scripts/conv_layer_ooc.tcl -tclargs conv3
+for L in conv1 conv2 conv3; do
+  vivado -mode batch -nojournal -nolog -source scripts/conv_layer_ooc.tcl -tclargs $L 1   # USE_DSP = 1
+done
+# -tclargs <layer> 0 gives the LUT-multiplier version (table above)
 ```
 
 ## Known limits (for M06/M08)
@@ -78,5 +82,5 @@ vivado -mode batch -nojournal -nolog -source scripts/conv_layer_ooc.tcl -tclargs
 |---|---|---|---|
 | 1 | conv1, conv2, conv3 bit-exact with the golden model | all 50 vectors | PASS |
 | 2 | Correct with input gaps and output backpressure | yes | PASS |
-| 3 | Fits xc7s25 with room for pool, fc and SPI (M04) | DSP <= 80, LUT < 50% | PASS on the Yosys estimate (66 DSP, about 25% LUT); Vivado: conv2 done (15% LUT, 1 DSP), conv1 and conv3 pending |
-| 4 | Timing at 100 MHz | WNS >= 0 | conv2 PASS (+2.436 ns); conv1 and conv3 pending |
+| 3 | Fits xc7s25 with room for pool, fc and SPI (M04) | DSP <= 80, LUT < 50% | Vivado, multipliers in LUTs: 49.6% LUT, 3 DSP (just inside, little room left); `USE_DSP = 1` run pending |
+| 4 | Timing at 100 MHz | WNS >= 0 | PASS for all three layers (min +1.998 ns) |
