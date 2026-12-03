@@ -93,11 +93,11 @@ The most confused pair is cat/dog (331 test images for width_mult = 1).
 
 `rtl/conv_layer.v` computes one 3x3 conv layer (window, MAC engine, bias, requantization, ReLU) on a valid/ready pixel stream. conv1, conv2 and conv3 are bit-exact with the integer golden model on all 50 test vectors, also with random input gaps and output stalls. Source: [`results/M03/M03_conv.md`](results/M03/M03_conv.md).
 
-| Layer | Multipliers (CP) | Cycles per image | DSP48E1 (Yosys estimate) |
+| Layer | Multipliers (CP) | Cycles per image | Vivado OOC: LUT / FF / DSP48E1 / WNS at 100 MHz |
 |---|---|---|---|
-| conv1 | 27 (CP=3) | 24,424 | 28 |
-| conv2 | 18 (CP=2) | 45,179 | 19 |
-| conv3 | 18 (CP=2) | 16,580 | 19 |
+| conv1 | 27 (CP=3) | 24,424 | 412 / 363 / 28 / +2.166 ns |
+| conv2 | 18 (CP=2) | 45,179 | 793 / 1,511 / 23 / +0.760 ns |
+| conv3 | 18 (CP=2) | 16,580 | 1,306 / 2,935 / 23 / +1.299 ns |
 
 ```
 python python/pack_weights.py           # packed weight ROMs rtl/mem/convK_wpCP.mem

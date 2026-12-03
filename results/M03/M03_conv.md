@@ -60,7 +60,17 @@ Run with the first RTL version, where Vivado chooses how to build the multiplier
 
 - All three layers meet 100 MHz. Worst paths: conv1 and conv2 go through a multiplier built in LUTs (about 7.3-7.5 ns, 9 logic levels); conv3 goes from the step counter to the address of the weight BRAM (7.1 ns, 86% routing).
 - Vivado builds the 63 small 9x8-bit multipliers in LUTs; only the 3 requant multiplies use DSP48E1. The conv layers then use half of the LUTs while 77 DSP48E1 stay unused, which leaves little room for pool, fc, SPI and the top level (M04).
-- Change: `conv_layer` now has `USE_DSP` (default 1), which puts `(* use_dsp = "yes" *)` on the multipliers: 63 + 3 = 66 of 80 DSP48E1, and should free most of the multiplier LUTs. Vivado numbers with `USE_DSP = 1` are pending (same script, see below).
+### With `USE_DSP = 1` (default, multipliers in DSP48E1)
+| Layer | LUT | of which LUTRAM | FF | Block RAM tiles | DSP48E1 | WNS (setup) | Status |
+|---|---|---|---|---|---|---|---|
+| conv1 | 412 (2.8%) | 48 | 363 (1.2%) | 0 | 28 | +2.166 ns | timing met |
+| conv2 | 793 (5.4%) | 256 | 1,511 (5.2%) | 2 | 23 | +0.760 ns | timing met |
+| conv3 | 1,306 (8.9%) | 512 | 2,935 (10.1%) | 4.5 | 23 | +1.299 ns | timing met |
+| Total | 2,511 (17.2%) | 816 | 4,809 (16.5%) | 6.5 of 45 | 74 of 80 (92.5%) | min +0.760 ns | about 108 MHz possible |
+
+- Compared with LUT multipliers: LUT 7,245 -> 2,511 (-65%), FF 7,200 -> 4,809 (-33%), DSP 3 -> 74. All layers still meet 100 MHz.
+- Vivado also moves part of the 9-tap window sum of conv2 and conv3 into DSP48E1 (cascade through PCIN): 23 DSP each instead of 19. That path is now the worst one (conv2: 7.76 ns, 3 DSP48E1 in cascade, +0.76 ns).
+- Only 6 DSP48E1 remain for M04. The fc layer (4 x 256 MACs) should run sequentially on 1-2 DSP or in LUTs; if more DSP are needed, set `USE_DSP = 0` for conv1 (frees 27 DSP for about 1,900 LUT).
 
 Commands (from the repository root):
 
@@ -82,5 +92,5 @@ done
 |---|---|---|---|
 | 1 | conv1, conv2, conv3 bit-exact with the golden model | all 50 vectors | PASS |
 | 2 | Correct with input gaps and output backpressure | yes | PASS |
-| 3 | Fits xc7s25 with room for pool, fc and SPI (M04) | DSP <= 80, LUT < 50% | Vivado, multipliers in LUTs: 49.6% LUT, 3 DSP (just inside, little room left); `USE_DSP = 1` run pending |
-| 4 | Timing at 100 MHz | WNS >= 0 | PASS for all three layers (min +1.998 ns) |
+| 3 | Fits xc7s25 with room for pool, fc and SPI (M04) | DSP <= 80, LUT < 50% | PASS with `USE_DSP = 1`: 17.2% LUT, 74 of 80 DSP (DSP is the tight resource for M04) |
+| 4 | Timing at 100 MHz | WNS >= 0 | PASS for all three layers (min +0.760 ns with `USE_DSP = 1`, +1.998 ns with LUT multipliers) |
