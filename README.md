@@ -89,12 +89,27 @@ The most confused pair is cat/dog (331 test images for width_mult = 1).
 | ![confusion matrix, width 1](results/M01/M01_confusion_w1.png) | ![confusion matrix, width 2](results/M01/M01_confusion_w2.png) |
 | ![loss, width 1](results/M01/M01_loss_w1.png) | ![loss, width 2](results/M01/M01_loss_w2.png) |
 
+## Results: M03 convolution RTL
+
+`rtl/conv_layer.v` computes one 3x3 conv layer (window, MAC engine, bias, requantization, ReLU) on a valid/ready pixel stream. conv1, conv2 and conv3 are bit-exact with the integer golden model on all 50 test vectors, also with random input gaps and output stalls. Source: [`results/M03/M03_conv.md`](results/M03/M03_conv.md).
+
+| Layer | Multipliers (CP) | Cycles per image | Vivado OOC: LUT / FF / DSP48E1 / WNS at 100 MHz |
+|---|---|---|---|
+| conv1 | 27 (CP=3) | 24,424 | 412 / 363 / 28 / +2.166 ns |
+| conv2 | 18 (CP=2) | 45,179 | 793 / 1,511 / 23 / +0.760 ns |
+| conv3 | 18 (CP=2) | 16,580 | 1,306 / 2,935 / 23 / +1.299 ns |
+
+```
+python python/pack_weights.py           # packed weight ROMs rtl/mem/convK_wpCP.mem
+python scripts/run_conv_layer.py        # cocotb, all vectors (about 15 min); --quick for 4 vectors
+```
+
 ## Roadmap
 
 - M00 – Environment and board bring-up
 - M01 – Dataset and float network (done)
 - M02 – Quantization and integer golden model
-- M03 – Convolution RTL
+- M03 – Convolution RTL (done; bit-exact in simulation, all three layers meet 100 MHz in Vivado OOC)
 - M04 – Pooling, fully connected layer, SPI and top level
 - M05 – Running on the board
 - M06 – Place-and-route sweep
