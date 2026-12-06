@@ -12,9 +12,9 @@ from cocotb_tools.runner import get_runner
 root = Path(__file__).resolve().parent.parent
 mem = root / "rtl" / "mem"
 nvec = 4 if "--quick" in sys.argv else 50
-files = {"C1_W": "conv1_wp3.mem", "C1_B": "conv1_b.mem", "C1_M": "conv1_m.mem", "C1_N": "conv1_n.mem",
+files = {"C1_W": "conv1_wp1.mem", "C1_B": "conv1_b.mem", "C1_M": "conv1_m.mem", "C1_N": "conv1_n.mem",
          "C2_W": "conv2_wp2.mem", "C2_B": "conv2_b.mem", "C2_M": "conv2_m.mem", "C2_N": "conv2_n.mem",
-         "C3_W": "conv3_wp2.mem", "C3_B": "conv3_b.mem", "C3_M": "conv3_m.mem", "C3_N": "conv3_n.mem",
+         "C3_W": "conv3_wp1.mem", "C3_B": "conv3_b.mem", "C3_M": "conv3_m.mem", "C3_N": "conv3_n.mem",
          "FC_W": "fc_w.mem", "FC_B": "fc_b.mem"}
 for f in files.values():
     assert (mem / f).exists(), f"missing rtl/mem/{f}: run python python/pack_weights.py"

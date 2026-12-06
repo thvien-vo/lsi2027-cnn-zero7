@@ -5,12 +5,12 @@
 // Output: one label and the 4 int32 logits per image, bit-exact with golden.infer.
 // Memory file names are bare names: Vivado finds them with read_mem, simulation passes paths.
 module cnn_core #(
-    parameter USE_DSP = 1,
-    parameter C1_W = "conv1_wp3.mem", parameter C1_B = "conv1_b.mem",
+    parameter USE_DSP = 0,
+    parameter C1_W = "conv1_wp1.mem", parameter C1_B = "conv1_b.mem",
     parameter C1_M = "conv1_m.mem",   parameter C1_N = "conv1_n.mem",
     parameter C2_W = "conv2_wp2.mem", parameter C2_B = "conv2_b.mem",
     parameter C2_M = "conv2_m.mem",   parameter C2_N = "conv2_n.mem",
-    parameter C3_W = "conv3_wp2.mem", parameter C3_B = "conv3_b.mem",
+    parameter C3_W = "conv3_wp1.mem", parameter C3_B = "conv3_b.mem",
     parameter C3_M = "conv3_m.mem",   parameter C3_N = "conv3_n.mem",
     parameter FC_W = "fc_w.mem",      parameter FC_B = "fc_b.mem"
 ) (
@@ -29,7 +29,7 @@ module cnn_core #(
     wire [255:0] c2_d, p2_d;
     wire [511:0] c3_d, p3_d;
 
-    conv_layer #(.W(32), .H(32), .C_IN(3), .C_OUT(16), .CP(3), .USE_DSP(USE_DSP),
+    conv_layer #(.W(32), .H(32), .C_IN(3), .C_OUT(16), .CP(1), .USE_DSP(USE_DSP),
                  .WFILE(C1_W), .BFILE(C1_B), .MFILE(C1_M), .NFILE(C1_N)) u_conv1 (
         .clk_sys(clk_sys), .rst(rst),
         .in_valid(in_valid), .in_ready(in_ready), .in_data(in_data),
@@ -51,7 +51,7 @@ module cnn_core #(
         .in_valid(c2_v), .in_ready(c2_r), .in_data(c2_d),
         .out_valid(p2_v), .out_ready(p2_r), .out_data(p2_d));
 
-    conv_layer #(.W(6), .H(6), .C_IN(32), .C_OUT(64), .CP(2), .USE_DSP(USE_DSP),
+    conv_layer #(.W(6), .H(6), .C_IN(32), .C_OUT(64), .CP(1), .USE_DSP(USE_DSP),
                  .WFILE(C3_W), .BFILE(C3_B), .MFILE(C3_M), .NFILE(C3_N)) u_conv3 (
         .clk_sys(clk_sys), .rst(rst),
         .in_valid(p2_v), .in_ready(p2_r), .in_data(p2_d),
