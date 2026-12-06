@@ -7,7 +7,9 @@ Usage (from the repository root):
   python scripts/sweep_conv_ooc.py                    # all 17 configurations, one after another
   python scripts/sweep_conv_ooc.py --only conv1:8     # selected configurations (layer:P, repeatable)
   python scripts/sweep_conv_ooc.py --parse-only       # only rebuild the summary from existing reports
-One Vivado log per configuration: reports/M03_ooc_<layer>_p<P>.log.
+One Vivado log per configuration: reports/M03_ooc_<layer>_p<P>.log. Each Vivado run has its own
+working directory reports/vivado_run/<layer>_p<P>_a<attempt>/ (its own .Xil); a run without
+M03_OOC_DONE is retried once in a new process (first log kept as M03_ooc_<layer>_p<P>_try1.log).
 """
 
 import argparse
@@ -88,6 +90,26 @@ def append_summary(row):
         w.writerow(row)
 
 
+def done_line(log):
+    """The M03_OOC_DONE line of a Vivado log, or '' if the run did not finish."""
+    lines = [l for l in log.read_text(errors="replace").splitlines() if "M03_OOC_DONE" in l]
+    return lines[-1] if lines else ""
+
+
+def run_vivado(vivado, layer, p, log, attempt=1):
+    """One Vivado batch run in its own working directory (own .Xil), output to `log`."""
+    run_dir = REP / "vivado_run" / f"{layer}_p{p}_a{attempt}"
+    shutil.rmtree(run_dir, ignore_errors=True)
+    run_dir.mkdir(parents=True, exist_ok=True)
+    with open(log, "w", encoding="utf-8") as fh:
+        r = subprocess.run([vivado, "-mode", "batch", "-nojournal", "-nolog", "-source",
+                            str(ROOT / "scripts" / "synth_ooc.tcl"), "-tclargs", layer, str(p)],
+                           cwd=run_dir, stdout=fh, stderr=subprocess.STDOUT)
+    if done_line(log):
+        shutil.rmtree(run_dir, ignore_errors=True)    # keep the directory only after a failure
+    return r
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", action="append", default=[], help="layer:P, e.g. conv2:8")
@@ -123,14 +145,21 @@ def main():
             old.unlink()                      # no stale report can be mistaken for this run
         log = REP / f"M03_ooc_{tag}.log"
         t0 = time.time()
-        with open(log, "w", encoding="utf-8") as fh:
-            r = subprocess.run([vivado, "-mode", "batch", "-nojournal", "-nolog", "-source",
-                                "scripts/synth_ooc.tcl", "-tclargs", layer, str(p)],
-                               cwd=ROOT, stdout=fh, stderr=subprocess.STDOUT)
+        r = run_vivado(vivado, layer, p, log)
+        if not done_line(log):
+            # Vivado on Windows sometimes cannot read or delete its own .Xil/<pid>/realtime
+            # files at the start of synth_design; the directory stays locked for the whole
+            # process, so retry once in a new process with a new working directory.
+            shutil.copyfile(log, REP / f"M03_ooc_{tag}_try1.log")
+            print(f"{layer} P={p}: no M03_OOC_DONE, first log kept as M03_ooc_{tag}_try1.log, "
+                  f"retrying once", flush=True)
+            for old in REP.glob(f"M03_ooc_{tag}_*.rpt"):
+                old.unlink()
+            r = run_vivado(vivado, layer, p, log, attempt=2)
         row = parse(layer, p)
         append_summary(row)
-        done = [l for l in log.read_text(errors="replace").splitlines() if "M03_OOC_DONE" in l]
-        print(f"{layer} P={p}: exit={r.returncode} {done[-1] if done else 'NOT DONE'} "
+        done = done_line(log)
+        print(f"{layer} P={p}: exit={r.returncode} {done or 'NOT DONE'} "
               f"({time.time() - t0:.0f} s) -> " + ",".join(str(row[c]) for c in COLS), flush=True)
     print(f"written {summary.relative_to(ROOT)}")
 
