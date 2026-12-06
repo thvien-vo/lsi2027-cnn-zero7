@@ -15,6 +15,14 @@ This repository is an entry for the **30th LSI Design Contest**. Work is in prog
 | Board / host | ZERO7 + Raspberry Pi 5, SPI link (mode 0), 20 MHz board clock |
 | Design flow | Python (training, integer golden model) → Verilog-2001 RTL → Vivado → Raspberry Pi test |
 
+### System architecture
+
+<p align="center">
+  <img src="results/figures/architecture.png" alt="Block diagram: Raspberry Pi 5 and the streaming CNN on the ZERO7 Spartan-7 XC7S25" width="900">
+</p>
+
+Source: [`figures/architecture.tex`](figures/architecture.tex) (TikZ, built with pdflatex and pdftocairo; build commands at the top of the file).
+
 ### Baseline network
 
 | Layer | Operation | Output |
