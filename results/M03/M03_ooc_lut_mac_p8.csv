@@ -1,0 +1,4 @@
+layer,P,LUT,FF,BRAM36,DSP,WNS_ns,latch
+conv1,8,1070,849,1,1,1.077,no
+conv2,8,1543,1803,2,1,0.999,no
+conv3,8,2119,3066,8,1,0.887,no
