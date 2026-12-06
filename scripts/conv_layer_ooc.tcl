@@ -1,7 +1,7 @@
 # M03.3: out-of-context synthesis + placement of one conv layer on xc7s25; reports go to reports/
 # Usage (from the repository root, after python python/pack_weights.py):
 #   vivado -mode batch -nojournal -nolog -source scripts/conv_layer_ooc.tcl -tclargs <conv1|conv2|conv3> [USE_DSP]
-# USE_DSP = 1 (default) puts the multipliers in DSP48E1, 0 lets Vivado choose (LUTs).
+# USE_DSP = 0 (default) builds the multipliers in LUTs, 1 puts them in DSP48E1.
 # Layer configuration (W=H, C_IN, C_OUT, CP) is the deployed one, see results/M03/M03_conv.md.
 if {[llength $argv] < 1} {
     puts "Usage: -tclargs <conv1|conv2|conv3>"
@@ -9,16 +9,16 @@ if {[llength $argv] < 1} {
 }
 set layer [lindex $argv 0]
 array set cfg {
-    conv1 {32 3 16 3}
+    conv1 {32 3 16 1}
     conv2 {15 16 32 2}
-    conv3 {6 32 64 2}
+    conv3 {6 32 64 1}
 }
 if {![info exists cfg($layer)]} {
     puts "Unknown layer $layer"
     exit 1
 }
 lassign $cfg($layer) hw cin cout cp
-set use_dsp [expr {[llength $argv] > 1 ? [lindex $argv 1] : 1}]
+set use_dsp [expr {[llength $argv] > 1 ? [lindex $argv 1] : 0}]
 set tag ${layer}_dsp${use_dsp}
 set root [file normalize [file join [file dirname [info script]] ..]]
 set part xc7s25csga225-1

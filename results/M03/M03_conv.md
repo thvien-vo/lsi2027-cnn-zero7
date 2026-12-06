@@ -20,25 +20,38 @@ Network: baseline width_mult = 2 (spec v2), int8 weights, uint8 activations, per
 ## Deployed configuration
 | Layer | Input | Output | CP | Multipliers | ROM | Cycles per image (measured) | Time at 100 MHz |
 |---|---|---|---|---|---|---|---|
-| conv1 | 32x32x3 | 30x30x16 | 3 | 27 | 16 x 216 bit | 24,424 | 0.24 ms |
+| conv1 | 32x32x3 | 30x30x16 | 1 | 9 | 48 x 72 bit | 53,224 | 0.53 ms |
 | conv2 | 15x15x16 | 13x13x32 | 2 | 18 | 256 x 144 bit | 45,179 | 0.45 ms |
-| conv3 | 6x6x32 | 4x4x64 | 2 | 18 | 1,024 x 144 bit | 16,580 | 0.17 ms |
+| conv3 | 6x6x32 | 4x4x64 | 1 | 9 | 2,048 x 72 bit | 32,964 | 0.33 ms |
 
-Cycles are counted in simulation from the first input pixel to the last output pixel of one frame at full rate. When the three layers run as a pipeline (M04), conv2 sets the throughput: about 45k cycles per image, about 2,200 images per second at 100 MHz.
+Multipliers are built in LUTs (`USE_DSP = 0`, default; the LUT branch carries `use_dsp = "no"` so Vivado never moves them into DSP48E1). Each layer uses one DSP48E1 (requant).
+
+Cycles are counted in simulation from the first input pixel to the last output pixel of one frame at full rate. In the whole network (`cnn_core`, M04, images back to back) one result comes every 86,743 cycles: about 1,150 images per second at 100 MHz (latency 85,712 cycles, 0.86 ms).
+
+### Why this configuration (fit on the ZERO7 chip)
+The first deployed configuration (CP = 3/2/2, `USE_DSP = 1`) used 74 of the 80 DSP48E1 of the XC7S25, which leaves no DSP for the rest of the network and was flagged by the team. The contest requires the design to fit the XC7S25CSGA225-1 (synthesis report required), so the conv layers now use LUT multipliers. With CP = 3/2/2 that costs 7,245 LUT (Vivado OOC, table below, 49.6% of the chip) for the conv layers alone; pool + fc (M04, Yosys estimate scaled the same way) add about 3,000-4,000, so about 70-75% of the chip before SPI and top level. CP = 1 for conv1 and conv3 removes 36 of the 63 multipliers:
+
+| CP (conv1/conv2/conv3) | Multipliers | Yosys LUT estimate, conv layers (`-nodsp`) | Scaled to Vivado (x 0.50, from the CP 3/2/2 row) | cnn_core cycles per image (simulation) | Images/s at 100 MHz |
+|---|---|---|---|---|---|
+| 3/2/2 | 63 | 14,391 | 7,245 (measured) | 60,151 | about 1,660 |
+| 1/2/2 | 45 | 11,835 | about 5,950 | 78,551 | about 1,270 |
+| 1/2/1 (deployed) | 36 | 11,297 | about 5,700 | 86,743 | about 1,150 |
+
+CP = 1/2/1 frees about 1,550 LUT (whole network about 60-65% LUT, 4 DSP48E1) for about 30% less throughput. That is still faster than sending one 32x32x3 image over SPI (3,072 bytes, about 1.2 ms at 20 MHz) and far above camera rate. If the Vivado run of the whole network shows enough free LUT, CP = 3/2/2 can come back with `python python/pack_weights.py conv1:3 conv2:2 conv3:2` and the CP and file parameters of `cnn_core` (no RTL change). The scaled numbers are estimates: rerun `scripts/conv_layer_ooc.tcl` (default `USE_DSP = 0`, deployed CP) in Vivado to replace them.
 
 ## Verification (cocotb + Icarus Verilog)
 | Configuration | Vectors | Tests | Result |
 |---|---|---|---|
-| conv1 CP=3 (deployed) | 50, back to back | streaming + random input gaps and out_ready stalls | PASS, 45,000 output pixels bit-exact |
+| conv1 CP=1 (deployed) | 50, back to back | streaming + random input gaps and out_ready stalls | PASS, 45,000 output pixels bit-exact |
 | conv2 CP=2 (deployed) | 50 | same | PASS, 8,450 output pixels bit-exact |
-| conv3 CP=2 (deployed) | 50 | same | PASS, 800 output pixels bit-exact |
-| conv1 CP=1, conv2 CP=16, conv3 CP=4, conv3 CP=32 | 4 each | same | PASS |
+| conv3 CP=1 (deployed) | 50 | same | PASS, 800 output pixels bit-exact |
+| conv1 CP=3, conv2 CP=16, conv3 CP=2, conv3 CP=32 | 4 each | same | PASS |
 
-Every output byte of every channel is compared with the golden layer output (`convK_XXX.hex`); the input of conv2 and conv3 is the golden pool output (`pool1`, `pool2`). Mutation check: flipping one bit of one weight of conv1 makes the test fail at the first affected pixel (row 2, column 28, channel 5).
+Every output byte of every channel is compared with the golden layer output (`convK_XXX.hex`); the input of conv2 and conv3 is the golden pool output (`pool1`, `pool2`). Mutation check: flipping one bit of one weight of conv1 makes the test fail at the first affected pixel (frame 0, row 0, column 2, channel 3).
 
 Run: `python scripts/run_conv_layer.py` (about 15 minutes) or `python scripts/run_conv_layer.py --quick` (deployed CP, 4 vectors, about 2 minutes).
 
-## Resource estimate (Yosys `synth_xilinx -family xc7`, before Vivado)
+## Resource estimate of the first configuration (CP = 3/2/2, Yosys `synth_xilinx -family xc7`, before Vivado)
 | Layer | DSP48E1 | LUT (logic) | LUTRAM (RAM32M) | FF | RAMB36 |
 |---|---|---|---|---|---|
 | conv1 | 28 | about 800 | 7 | 733 | 0 |
@@ -48,7 +61,7 @@ Run: `python scripts/run_conv_layer.py` (about 15 minutes) or `python scripts/ru
 
 DSP count = multipliers + 1 requant DSP per layer in the Yosys estimate.
 
-## Vivado results (out-of-context synthesis + placement, xc7s25csga225-1, 100 MHz)
+## Vivado results of the first configuration (CP = 3/2/2, out-of-context synthesis + placement, xc7s25csga225-1, 100 MHz)
 Run with the first RTL version, where Vivado chooses how to build the multipliers (same as `USE_DSP = 0`). Vivado 2022.2, `reports/M03_ooc_convK_*.rpt`.
 
 | Layer | LUT | of which LUTRAM | FF | Block RAM tiles | DSP48E1 | WNS (setup) | Status |
@@ -60,7 +73,7 @@ Run with the first RTL version, where Vivado chooses how to build the multiplier
 
 - All three layers meet 100 MHz. Worst paths: conv1 and conv2 go through a multiplier built in LUTs (about 7.3-7.5 ns, 9 logic levels); conv3 goes from the step counter to the address of the weight BRAM (7.1 ns, 86% routing).
 - Vivado builds the 63 small 9x8-bit multipliers in LUTs; only the 3 requant multiplies use DSP48E1. The conv layers then use half of the LUTs while 77 DSP48E1 stay unused, which leaves little room for pool, fc, SPI and the top level (M04).
-### With `USE_DSP = 1` (default, multipliers in DSP48E1)
+### With `USE_DSP = 1` (multipliers in DSP48E1, no longer the default)
 | Layer | LUT | of which LUTRAM | FF | Block RAM tiles | DSP48E1 | WNS (setup) | Status |
 |---|---|---|---|---|---|---|---|
 | conv1 | 412 (2.8%) | 48 | 363 (1.2%) | 0 | 28 | +2.166 ns | timing met |
@@ -77,9 +90,9 @@ Commands (from the repository root):
 ```
 python python/pack_weights.py
 for L in conv1 conv2 conv3; do
-  vivado -mode batch -nojournal -nolog -source scripts/conv_layer_ooc.tcl -tclargs $L 1   # USE_DSP = 1
+  vivado -mode batch -nojournal -nolog -source scripts/conv_layer_ooc.tcl -tclargs $L     # USE_DSP = 0 (default)
 done
-# -tclargs <layer> 0 gives the LUT-multiplier version (table above)
+# -tclargs <layer> 1 gives the DSP48E1 version
 ```
 
 ## Known limits (for M06/M08)
@@ -92,5 +105,5 @@ done
 |---|---|---|---|
 | 1 | conv1, conv2, conv3 bit-exact with the golden model | all 50 vectors | PASS |
 | 2 | Correct with input gaps and output backpressure | yes | PASS |
-| 3 | Fits xc7s25 with room for pool, fc and SPI (M04) | DSP <= 80, LUT < 50% | PASS with `USE_DSP = 1`: 17.2% LUT, 74 of 80 DSP (DSP is the tight resource for M04) |
-| 4 | Timing at 100 MHz | WNS >= 0 | PASS for all three layers (min +0.760 ns with `USE_DSP = 1`, +1.998 ns with LUT multipliers) |
+| 3 | Fits xc7s25 with room for pool, fc and SPI (M04) | DSP <= 80, LUT < 50% | PASS (estimate): 3 DSP48E1, about 5,700 LUT (39%) with CP = 1/2/1 and LUT multipliers; to confirm with Vivado OOC |
+| 4 | Timing at 100 MHz | WNS >= 0 | PASS with LUT multipliers and CP = 3/2/2 (min +1.998 ns); CP = 1 makes the adder trees shorter, to confirm with Vivado OOC |

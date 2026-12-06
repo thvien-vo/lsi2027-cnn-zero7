@@ -16,18 +16,18 @@
 // Pipeline of one step: s0 ROM read + window slice -> s1 9*CP products -> s2 per-tap sums ->
 // s3 window sum -> s4 accumulator -> requant (4 cycles) -> out_data.
 // Cycles per window = C_OUT * G + 9 (fill/drain). Multipliers: 9*CP (uint8 x int8),
-// in DSP48E1 slices when USE_DSP = 1.
+// built in LUTs (USE_DSP = 0, default) or in DSP48E1 slices (USE_DSP = 1).
 module conv_layer #(
     parameter W      = 32,
     parameter H      = 32,
     parameter C_IN   = 3,
     parameter C_OUT  = 16,
-    parameter CP     = 3,                 // input channels per step, must divide C_IN
-    parameter WFILE  = "conv1_wp3.mem",   // packed weights, python/pack_weights.py
+    parameter CP     = 1,                 // input channels per step, must divide C_IN
+    parameter WFILE  = "conv1_wp1.mem",   // packed weights, python/pack_weights.py
     parameter BFILE  = "conv1_b.mem",     // int32 bias per output channel
     parameter MFILE  = "conv1_m.mem",     // uint16 M per output channel
     parameter NFILE  = "conv1_n.mem",     // shift n per output channel
-    parameter USE_DSP = 1                 // 1: multipliers in DSP48E1, 0: synthesis tool decides
+    parameter USE_DSP = 0                 // 0: multipliers in LUTs (default), 1: in DSP48E1
 ) (
     input  wire                 clk_sys,
     input  wire                 rst,
@@ -174,7 +174,9 @@ module conv_layer #(
                 (* use_dsp = "yes" *) wire signed [PW-1:0] pm = a * b;
                 assign p = pm;
             end else begin : g_lut
-                assign p = a * b;
+                // keep the DSP48E1 free for the rest of the design (M04: 74 of 80 DSP with USE_DSP = 1)
+                (* use_dsp = "no" *) wire signed [PW-1:0] pl = a * b;
+                assign p = pl;
             end
             always @(posedge clk_sys) prod_q[k*PW +: PW] <= p;
         end

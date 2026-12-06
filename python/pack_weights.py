@@ -9,7 +9,7 @@ w[o][g*CP + j][ky][kx]. This is the same order rtl/conv_layer.v uses to slice th
 Reads rtl/mem/<layer>_w.mem (golden.load_params) and writes <layer>_wp<CP>.mem, one word per
 line, 9*CP*2 hex digits. A self-check unpacks the words and recomputes golden.conv3x3 on random
 inputs.
-Usage: python python/pack_weights.py [--out rtl/mem] [conv1:3 conv2:2 conv3:2]
+Usage: python python/pack_weights.py [--out rtl/mem] [conv1:1 conv2:2 conv3:1]
 """
 
 import argparse
@@ -22,7 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import golden  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DEFAULT = ["conv1:3", "conv2:2", "conv3:2"]   # deployed configuration (DSP budget, see results/M03)
+DEFAULT = ["conv1:1", "conv2:2", "conv3:1"]   # deployed configuration (LUT budget, see results/M03)
 
 
 def pack(w, cp):

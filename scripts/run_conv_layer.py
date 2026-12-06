@@ -18,8 +18,8 @@ mem = root / "rtl" / "mem"
 quick = "--quick" in sys.argv
 SHAPE = {"conv1": (32, 3, 16), "conv2": (15, 16, 32), "conv3": (6, 32, 64)}
 # (layer, CP, number of vectors); the first three are the deployed configuration
-configs = [("conv1", 3, 50), ("conv2", 2, 50), ("conv3", 2, 50),
-           ("conv1", 1, 4), ("conv2", 16, 4), ("conv3", 4, 4), ("conv3", 32, 4)]
+configs = [("conv1", 1, 50), ("conv2", 2, 50), ("conv3", 1, 50),
+           ("conv1", 3, 4), ("conv2", 16, 4), ("conv3", 2, 4), ("conv3", 32, 4)]
 if quick:
     configs = [(l, cp, 4) for l, cp, _ in configs[:3]]
 
