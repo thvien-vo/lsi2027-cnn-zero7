@@ -151,7 +151,9 @@ The three conv layers, three pooling layers, channel gathering and the fully con
 | `cnn_core`, routed OOC at 100 MHz | 6,618 LUT (45.33 %) / 7,606 FF / 11 BRAM36 / 29 DSP48E1, WNS +1.201 ns | `results/M04/M04_resources_timing.csv` |
 | `top_zero7`, routed at 100 MHz | 6,749 LUT (46.23 %) / 7,761 FF / 12 BRAM36 / 29 DSP48E1, WNS +0.576 ns | `results/M04/M04_resources_timing.csv` |
 
-![Predictions of the RTL on 16 test vectors](results/figures/predictions_grid.png)
+<p align="center">
+  <img src="results/figures/predictions_grid.png" alt="RTL predictions on 16 test vectors: true / predicted labels" width="634">
+</p>
 
 The grid shows 16 of the 50 test vectors (four per true class), each labelled "true / predicted" with the label that the RTL returns through SPI in the top-level simulation (it equals the golden model label for all 16); a red border marks a wrong prediction (2 of 16, images 10 and 11), and the selection is made to show every class and some errors, so it is not an accuracy measurement.
 
