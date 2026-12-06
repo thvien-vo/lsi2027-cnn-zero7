@@ -1,0 +1,105 @@
+# L02 - Convolutional logic gate network (no int8, no MAC, no DSP)
+
+L02 follows the L01 feasibility study with a trained network, a bit-exact golden model and generated RTL for the whole network core. There are no weights, no int8 and no multipliers. Every node is one of the 16 two-input Boolean functions, learned through a differentiable relaxation.
+
+References:
+- Petersen et al., *Convolutional Differentiable Logic Gate Networks*, NeurIPS 2024, arXiv 2411.04732: logic tree kernels, OR pooling, residual initialization.
+- Petersen et al., *Deep Differentiable Logic Gate Networks*, NeurIPS 2022, arXiv 2210.08277: gate relaxation (Table 1) and group-sum head.
+- Gerlach et al., arXiv 2511.01908: CLGN on FPGA with 0 DSP.
+- Wormald et al., arXiv 2605.04109: a narrow last layer reduces LUTs and latency.
+- Bührer et al., *BitLogic*, arXiv 2602.07400: design-space comparison of LUT networks.
+
+## Network
+| Stage | Shape | Logic |
+|---|---|---|
+| Input | 32x32x3 uint8 | thermometer, T = 7 thresholds per colour (32, 64, ..., 224) -> 21 bits per pixel |
+| Block 1 | 32x32x21 -> 30x30x64 -> OR pool -> 15x15x64 | 64 trees, depth 3 (7 gates, 8 leaves from a 3x3 window of 2 channels) |
+| Block 2 | 15x15x64 -> 13x13x128 -> OR pool -> 6x6x128 | 128 trees (last row/column dropped by the pool, as in M04) |
+| Block 3 | 6x6x128 -> 4x4x256 -> OR pool -> 2x2x256 | 256 trees |
+| Head | 1,024 -> 2,048 -> 1,024 bits | 2 layers of random 2-input gates |
+| Output | 4 x 256 bits | popcount per class, argmax (smallest index on ties) |
+
+Differences from the paper (LogicTreeNet, CIFAR-10):
+- No padding and 3 blocks, so the stream sizes match the M04 CNN and `rtl/window3x3.v` can be reused.
+- Smaller widths and a smaller head, sized for the XC7S25.
+- Thermometer input without edge detectors.
+- No teacher network.
+
+Residual initialization (z_A = 5) and AdamW (lr 0.02, weight decay 0.002, batch 128) follow the paper. Training uses random flips and crops.
+
+## Training (`python/l02_lgn.py`)
+- Run: 30 epochs on the CPU of the build sandbox (2 cores, about 2 minutes per epoch, about 61 minutes in total).
+- Model selection: best hard (discretized) validation accuracy, reached at epoch 25.
+- Training history: `results/L02/L02_train_hist.json`.
+
+| Set | Accuracy (hard network = the hardware) |
+|---|---|
+| Validation (2,000 images) | 57.70% |
+| Test (4,000 images, 1,000 per class) | **57.05%** (2,282 / 4,000) |
+
+Reference: the int8 CNN of M02 reaches 81.65% on the same test set.
+
+Most gates are still the pass-through gate "a" from the residual initialization: 328 of 448 gates in block 1 and 1,452 of 2,048 in head layer 1. That is expected after only 30 epochs. It also lowers the LUT count, because synthesis removes those gates.
+
+Accuracy is limited by the training budget, not by the hardware:
+- The paper trains for hundreds of epochs on a GPU.
+- The core uses about a third of the LUTs, so wider blocks still fit.
+
+Command for a GPU run, which regenerates every downstream file:
+```
+python python/l02_lgn.py train --device cuda --epochs 200 --k 64 128 256 --head 2048 1024
+python python/l02_lgn.py export && python python/l02_golden.py && python python/l02_gen_rtl.py
+python scripts/run_lgn_core.py
+```
+
+## Hardware (`python/l02_gen_rtl.py` -> `rtl/l02/lgn_core.v`)
+The core is a streaming ("folded") design.
+- Each block builds its K trees once and evaluates them on one window per accepted pixel. A tree is depth-3 logic with 8 inputs, about 2 LUT6.
+- The OR pool (`rtl/l02/orpool2.v`) keeps one row of bits.
+- The 2x2x256 bits are collected; then each head layer is registered.
+- The popcount is pipelined in two stages, followed by the argmax and a 2-entry output FIFO.
+- The interface is the same as `cnn_core` (M04.3): 24-bit pixel stream in, label plus 4 class counts out, valid/ready on both sides.
+
+| Item | Value |
+|---|---|
+| Cycles per image (back to back, simulation) | **1,025** (the CNN core needs 86,743) |
+| Latency, first pixel to result | 972 cycles (9.7 us at 100 MHz). Rows 30-31 of the image do not influence the result, so the result comes before the last pixel. |
+| Throughput at 100 MHz | about 97,500 images/s |
+| Multipliers / DSP48E1 / int8 | 0 / 0 / none |
+
+### Resource estimate (Yosys `synth_xilinx -family xc7`, before Vivado)
+| LUT (logic) | LUTRAM | LUT total | FF | DSP48E1 | RAMB |
+|---|---|---|---|---|---|
+| 4,052 | 548 | 4,600 (31.5% of 14,600) | 6,258 (21.4%) | 0 | 0 |
+
+For comparison, Yosys overestimated the M03 conv layers by about 1.4x against Vivado.
+
+Real numbers come from the Vivado out-of-context run:
+```
+vivado -mode batch -nojournal -nolog -source scripts/lgn_core_ooc.tcl     # reports/L02_ooc_lgn_core_*.rpt
+```
+
+## Verification (cocotb + Icarus Verilog)
+| Test | Result |
+|---|---|
+| `python/l02_golden.py`: NumPy golden == PyTorch hard model, every class count of 500 test images | PASS |
+| `scripts/run_lgn_core.py`: 50 images (`tb/vectors/img_XXX.hex`) back to back, label + 4 counts == golden | PASS, 50/50 bit-exact |
+| Same core, random input gaps (30%) and a slow reader (out_ready low 90%), 4 images | PASS |
+| Mutation: one gate of block 1 changed (`--mutate 1:0:6`) | FAIL as expected: image 0 counts (138, 153, 141, 155) vs golden (132, 150, 142, 156) |
+| `iverilog -Wall -g2001` | clean |
+
+## Files
+| File | Role |
+|---|---|
+| `python/l02_lgn.py` | PyTorch model, training, export to `rtl/mem/l02/lgn.json` |
+| `python/l02_golden.py` | bit-exact NumPy model of the hard network |
+| `python/l02_gen_rtl.py` | generates `rtl/l02/lgn_core.v` (and mutated copies for the test) |
+| `rtl/l02/orpool2.v` | 2x2 OR pooling on a bit stream |
+| `rtl/l02/lgn_core.v` | generated core; regenerate after every new export |
+| `tb/test_lgn_core.py`, `scripts/run_lgn_core.py` | cocotb test |
+| `scripts/lgn_core_ooc.tcl` | Vivado OOC synthesis + placement on xc7s25 |
+
+## Next steps
+1. Run Vivado OOC to get real LUT/FF counts and WNS at 100 MHz.
+2. Train on GPU (more epochs, wider blocks within the LUT budget) to close the accuracy gap.
+3. Optionally use the paper's 4 blocks with padding.

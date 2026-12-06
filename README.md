@@ -127,6 +127,25 @@ python scripts/sweep_conv_ooc.py        # Vivado OOC, 17 configurations -> repor
 python scripts/cycles_conv3x3.py        # cycle table from the simulation logs -> reports/M03_cycles.csv
 ```
 
+## L02: convolutional logic gate network (no int8, no DSP)
+
+A second track next to the int8 CNN: a convolutional differentiable logic gate network (Petersen et al., NeurIPS 2024). Every node is a learned 2-input Boolean gate, so the hardware has no multipliers and no DSP48E1. Details: [`results/L02/L02_lgn.md`](results/L02/L02_lgn.md).
+
+| Item | Value |
+|---|---|
+| Test accuracy (hard network, 4 classes) | 57.05% (30 epochs on CPU; GPU training planned) |
+| Cycles per image | 1,025 (97,500 images/s at 100 MHz) |
+| Resources (Yosys estimate) | about 4,600 LUT, 6,300 FF, 0 DSP48E1, 0 BRAM |
+| Verification | 50 images bit-exact (label + 4 class counts), gaps/stalls, mutation check |
+
+```
+python python/l02_lgn.py train [--device cuda]   # train, best hard validation checkpoint
+python python/l02_lgn.py export                  # rtl/mem/l02/lgn.json
+python python/l02_golden.py                      # test accuracy, golden == PyTorch hard model
+python python/l02_gen_rtl.py                     # rtl/l02/lgn_core.v
+python scripts/run_lgn_core.py                   # cocotb, 50 images (--quick: 4)
+```
+
 ## Roadmap
 
 - M00 – Environment and board bring-up
@@ -140,6 +159,7 @@ python scripts/cycles_conv3x3.py        # cycle table from the simulation logs -
 - M08 – Architecture co-search
 - M09 – Real images and camera
 - M10 – Report and demo
+- L01 – Logic gate network feasibility (done); L02 – trained logic gate network core, bit-exact RTL (done, Vivado pending)
 
 ## License
 
