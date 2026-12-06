@@ -1,0 +1,259 @@
+% Architecture figure: (a) system overview (Raspberry Pi 5 + ZERO7), (b) one conv3x3 layer.
+% Widths and types follow rtl/cnn_core.v, rtl/conv3x3.v, rtl/line_buffer.v, rtl/requant.v.
+% Build from the repository root (MiKTeX or TeX Live; build/ is a scratch folder):
+%   pdflatex -interaction=nonstopmode -halt-on-error -output-directory=build figures/architecture.tex
+%   pdftocairo -svg build/architecture.pdf results/figures/architecture.svg
+%   pdftocairo -png -r 300 -singlefile build/architecture.pdf results/figures/architecture
+\documentclass[tikz,border=10pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage[scaled=0.95]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usetikzlibrary{shadows,positioning,fit,backgrounds,arrows.meta,calc,decorations.markings}
+
+% ---- colours (one meaning each) ----
+\definecolor{dsp}{HTML}{1F4FA3}     % compute in DSP48E1
+\definecolor{lut}{HTML}{0E8A8A}     % logic in LUTs (gather, pool, fc)
+\definecolor{mem}{HTML}{E8820C}     % memory
+\definecolor{rdp}{HTML}{1E9E45}     % read port
+\definecolor{wrp}{HTML}{D32F2F}     % write port
+\definecolor{bus}{HTML}{F5C518}     % router / broadcast
+\definecolor{rq}{HTML}{6B3FA0}      % requantization
+\definecolor{corebg}{HTML}{DCEBFB}  % background of the cnn_core and conv3x3 frames
+\definecolor{rpi}{HTML}{C51A4A}     % host blocks (Raspberry Pi)
+\definecolor{rpibg}{HTML}{F4C6D4}   % background of the Raspberry Pi frame
+\definecolor{fpgabg}{HTML}{FCEBB6}  % background of the ZERO7 / FPGA frame
+\definecolor{itf}{HTML}{A0207A}     % interface blocks (SPI frame, result)
+\definecolor{clkc}{HTML}{7B4A12}    % clock and reset
+\definecolor{ledr}{HTML}{C62828}
+\definecolor{ledg}{HTML}{1E8E3E}
+\definecolor{ledb}{HTML}{1F4FA3}
+
+\pgfdeclarelayer{fpgabg}
+\pgfdeclarelayer{frames}
+\pgfdeclarelayer{zoom}
+\pgfsetlayers{fpgabg,frames,zoom,background,main}
+
+\tikzset{
+  shad/.style={drop shadow={shadow xshift=0.7mm, shadow yshift=-0.7mm, opacity=0.3, fill=black}},
+  blk/.style={draw=black, line width=1.1pt, rounded corners=1.5pt, align=center, shad,
+              inner sep=2pt, font=\small},
+  bdsp/.style={blk, fill=dsp, text=white},
+  blut/.style={blk, fill=lut, text=white},
+  bmem/.style={blk, fill=mem, text=black},
+  brq/.style={blk, fill=rq, text=white},
+  bio/.style={blk, fill=white, text=black},
+  bpi/.style={blk, fill=rpi, text=white},
+  bitf/.style={blk, fill=itf, text=white},
+  bclk/.style={blk, fill=clkc, text=white},
+  port/.style={draw=black, line width=0.8pt, font=\scriptsize\bfseries, text=white,
+               inner sep=1.5pt, minimum height=0.48cm, minimum width=1.05cm},
+  rd/.style={port, fill=rdp},
+  wr/.style={port, fill=wrp},
+  cell/.style={draw=black, line width=0.9pt, fill=mem, minimum size=0.32cm, inner sep=0pt},
+  wire/.style={line width=1.3pt, draw=black, -{Stealth[length=3mm,width=2.4mm]}},
+  line/.style={line width=1.3pt, draw=black},
+  bl/.style={font=\scriptsize\bfseries, text=black, inner sep=1pt},
+  wl/.style={font=\scriptsize\bfseries, text=white, inner sep=1pt},
+  op/.style={circle, draw=black, line width=1.1pt, fill=bus, minimum size=0.85cm, inner sep=0pt,
+             font=\Large\bfseries, shad},
+  frame/.style={draw=black, line width=1.3pt, rounded corners=3pt, fill=corebg, shad},
+  % bus width: upright slash on the wire at a fraction of the path, number above or right
+  bmark/.style n args={3}{postaction={decorate, decoration={markings, mark=at position #1 with
+      {\pgftransformresetnontranslations \draw[-, line width=1pt] (-0.09,-0.15) -- (0.09,0.15);
+       \node[bl, #2] {#3};}}}},
+  bh/.style={bmark={0.5}{above=3.5pt}{#1}},
+  bv/.style={bmark={0.5}{right=4pt}{#1}},
+}
+\newcommand{\nm}[2]{\textbf{#1}\\[-1pt]{\scriptsize #2}}
+% n copies of a block behind it, shifted up-right (parallel units)
+\newcommand{\stack}[4]{%
+  \begin{pgfonlayer}{background}
+    \foreach \k in {#2,...,1}
+      \draw[draw=black, line width=1pt, rounded corners=1.5pt, fill=#3, shad]
+        ($(#1.south west)+(\k*#4,\k*#4)$) rectangle ($(#1.north east)+(\k*#4,\k*#4)$);
+  \end{pgfonlayer}}
+
+\begin{document}
+\begin{tikzpicture}
+% =========================================================================================
+% (a) system overview
+% =========================================================================================
+\def\yS{4.2}     % SPI / result row
+\def\yI{2.0}     % image buffer
+\def\yC{-1.6}    % cnn_core chain
+\def\yL{-4.9}    % LED
+\def\hc{1.5}     % height of the chain blocks
+
+% ---- Raspberry Pi 5 ----
+\node[font=\bfseries] (pititle) at (-3.9, \yS+5.1) {Raspberry Pi 5};
+\node[bpi, minimum width=2.8cm, minimum height=1.1cm] (cam)  at (-3.9, \yS+4.0) {\nm{Webcam}{USB camera}};
+\node[bpi, minimum width=2.8cm, minimum height=1.1cm] (cv)   at (-3.9, \yS+2.0) {\nm{OpenCV}{resize 32$\times$32 RGB}};
+\node[bpi, minimum width=2.8cm, minimum height=1.1cm] (spim) at (-3.9, \yS)     {\nm{SPI0 master}{SCLK $\le$ clk\_sys/4}};
+\draw[wire] (cam.south) -- (cv.north);
+\draw[wire] (cv.south) -- node[bl, right=4pt] {3,072 B} (spim.north);
+\begin{pgfonlayer}{frames}
+  \node[draw=black, line width=1.3pt, rounded corners=3pt, fill=rpibg, shad, inner sep=0.3cm,
+        fit=(pititle)(cam)(spim)] (pi) {};
+\end{pgfonlayer}
+
+% ---- FPGA: interface row ----
+\node[bitf, minimum width=2.6cm, minimum height=1.1cm] (spi) at (1.9, \yS) {\nm{spi\_frame}{2-FF sync, mode 0}};
+\node[bitf, minimum width=2.7cm, minimum height=1.1cm] (res) at (6.6, \yS) {\nm{result}{+ cycle counter}};
+\node[bclk, minimum width=3.0cm, minimum height=1.0cm, inner xsep=6pt, font=\scriptsize] (clk) at (13.6, \yS+2.0)
+     {\nm{clk\_rst}{MMCM 20$\rightarrow$100 MHz}};
+% image buffer drawn as a row of cells
+\foreach \i in {0,...,7} \node[cell] (ib\i) at (0.78+\i*0.32, \yI) {};
+\node[fit=(ib0)(ib7), inner sep=0pt] (img) {};
+\node[anchor=west, align=left, font=\small] at (3.35, \yI) {\textbf{img\_buffer}\\[-1pt]{\scriptsize 3,072 B BRAM}};
+
+\draw[wire] ($(spim.east)+(0,0.22)$) -- node[bl, above=1pt, pos=0.42] {SCLK, MOSI, CE0} ($(spi.west)+(0,0.22)$);
+\draw[wire] ($(spi.west)+(0,-0.22)$) -- node[bl, below=1pt, pos=0.58] {MISO, done} ($(spim.east)+(0,-0.22)$);
+\draw[wire, bv=8] (spi.south) -- (img.north);
+\draw[wire] (res.west) -- node[bl, above=2pt] {6 B frame} (spi.east);
+\draw[wire] ($(clk.north)+(0,1.5)$) -- node[bl, right=3pt, pos=0.25] {20 MHz, pin B13} (clk.north);
+\node[bl, anchor=west] at ($(clk.east)+(0.12,0)$) {clk\_sys, rst $\rightarrow$ all blocks};
+
+% ---- cnn_core chain (one row) ----
+\node[bdsp, minimum width=1.3cm, minimum height=\hc cm] (c1) at (1.90,  \yC) {\nm{conv1}{P=8}};
+\node[blut, minimum width=0.6cm, minimum height=\hc cm] (g1) at (3.85,  \yC) {\textbf{G}};
+\node[blut, minimum width=1.1cm, minimum height=\hc cm] (p1) at (5.40,  \yC) {\nm{pool1}{2$\times$2}};
+\node[bdsp, minimum width=1.3cm, minimum height=\hc cm] (c2) at (7.30,  \yC) {\nm{conv2}{P=8}};
+\node[blut, minimum width=0.6cm, minimum height=\hc cm] (g2) at (9.25,  \yC) {\textbf{G}};
+\node[blut, minimum width=1.1cm, minimum height=\hc cm] (p2) at (10.80, \yC) {\nm{pool2}{2$\times$2}};
+\node[bdsp, minimum width=1.3cm, minimum height=\hc cm] (c3) at (12.70, \yC) {\nm{conv3}{P=8}};
+\node[blut, minimum width=0.6cm, minimum height=\hc cm] (g3) at (14.65, \yC) {\textbf{G}};
+\node[blut, minimum width=1.1cm, minimum height=\hc cm] (p3) at (16.20, \yC) {\nm{pool3}{2$\times$2}};
+\node[blut, minimum width=1.7cm, minimum height=\hc cm] (fc) at (18.35, \yC) {\nm{fc\_argmax}{256$\rightarrow$4}};
+\stack{c1}{2}{dsp}{0.12}
+\stack{c2}{2}{dsp}{0.12}
+\stack{c3}{2}{dsp}{0.12}
+
+\draw[wire, bmark={0.3}{right=4pt}{24}]  (img.south) -- (c1.north);
+\draw[wire, bh=8]   ($(c1.east)+(0.24,0)$) -- (g1.west);
+\draw[wire, bh=128] (g1.east) -- (p1.west);
+\draw[wire, bh=128] (p1.east) -- (c2.west);
+\draw[wire, bh=8]   ($(c2.east)+(0.24,0)$) -- (g2.west);
+\draw[wire, bh=256] (g2.east) -- (p2.west);
+\draw[wire, bh=256] (p2.east) -- (c3.west);
+\draw[wire, bh=8]   ($(c3.east)+(0.24,0)$) -- (g3.west);
+\draw[wire, bh=512] (g3.east) -- (p3.west);
+\draw[wire, bh=512] (p3.east) -- (fc.west);
+
+\node[bio, minimum width=1.7cm, minimum height=0.9cm] (led) at (18.35, \yL) {\textbf{LED}\\[-1pt]{\scriptsize\strut}};
+\foreach \dx/\c in {-0.42/ledr, 0/ledg, 0.42/ledb}
+  \draw[fill=\c, draw=black, line width=0.8pt] ($(led.center)+(\dx,-0.2)$) circle (0.13);
+\draw[wire, bv=2] (fc.south) -- (led.north);
+\coordinate (fcup) at (18.35, \yS);
+\draw[wire, bmark={0.62}{above=3.5pt}{2}] (fc.north) -- (fcup) -- (res.east);
+\node[bl, above=3.5pt] at (11.0, \yS) {label, valid};
+
+\begin{pgfonlayer}{frames}
+  \node[frame, inner xsep=0.3cm, inner ysep=0.35cm, fit={(c1)(fc)($(c3.north)+(0,0.95)$)}] (core) {};
+\end{pgfonlayer}
+\node[anchor=north west, font=\small\bfseries] at ($(core.north west)+(1.25,-0.12)$)
+     {cnn\_core \normalfont(valid/ready streaming)};
+\begin{pgfonlayer}{fpgabg}
+  \node[draw=black, dashed, line width=1.4pt, rounded corners=4pt, fill=fpgabg, inner xsep=0.4cm, inner ysep=0.45cm,
+        fit=(spi)(img)(core)(led)(clk)] (fpga) {};
+\end{pgfonlayer}
+\node[anchor=north west, font=\bfseries] at ($(fpga.north west)+(0.3,-0.2)$)
+     {ZERO7 -- Spartan-7 XC7S25 @ 100 MHz};
+
+\node[anchor=south west, font=\large\bfseries] at ($(pi.north west)+(0,0.25)$) {(a) System overview};
+
+% =========================================================================================
+% (b) conv3x3 layer, zoomed in
+% =========================================================================================
+\begin{scope}[shift={(21.6,-6.5)}]
+  \def\yA{13.3}  % line buffer / window
+  \def\yB{10.6}  % broadcast bar
+  \def\yM{7.0}   % MAC lanes
+  \def\yR{2.6}   % requant / FIFO
+
+  \node[bmem, minimum width=4.5cm, minimum height=1.35cm] (lb)  at (3.35, \yA) {\nm{line buffer}{2 rows, LUTRAM}};
+  \node[wr, anchor=west] at ($(lb.west)+(0.06,0)$) (lbwr) {WR Port};
+  \node[rd, anchor=east] at ($(lb.east)+(-0.06,0)$) (lbrd) {RD Port};
+  \node[bmem, minimum width=4.5cm, minimum height=1.35cm] (win) at (8.85, \yA) {\nm{window3x3}{3$\times$3$\times$C regs}};
+  \node[wr, anchor=west] at ($(win.west)+(0.06,0)$) (wnwr) {WR Port};
+  \node[rd, anchor=east] at ($(win.east)+(-0.06,0)$) (wnrd) {RD Port};
+  \draw[wire, bmark={0.75}{above=3.5pt}{8C}] (-0.2, \yA) -- (lbwr.west);
+  \node[bl, anchor=north west] at (-0.25, \yA-0.15) {pixel,};
+  \node[bl, anchor=north west] at (-0.25, \yA-0.47) {uint8};
+  \draw[wire, bh=16C] (lbrd.east) -- (wnwr.west);
+  \draw[line] (0.15, \yA) -- (0.15, \yA+1.15);
+  \draw[wire] (0.15, \yA+1.15) -| (win.north);
+  \fill (0.15, \yA) circle (0.07);
+  \node[bl, above=1pt] at (5.6, \yA+1.15) {current pixel};
+
+  % broadcast bar
+  \node[blk, fill=bus, text=black, minimum width=8.4cm, minimum height=0.55cm, font=\small\bfseries]
+       (bc) at (6.95, \yB) {Broadcast \normalfont x[k] to all P lanes};
+  \draw[wire, bmark={0.35}{right=4pt}{8}] (wnrd.east) -- ++(0.9,0) |- (bc.east);
+  \node[bl, anchor=west] at ($(wnrd.east)+(1.05,-1.75)$) {uint8};
+
+  % weight ROM
+  \node[bmem, minimum width=2.2cm, minimum height=3.0cm] (rom) at (1.05, \yM) {};
+  \node[anchor=north, align=center, font=\small] at ($(rom.north)+(0,-0.12)$) {\textbf{Weight ROM}\\[-1pt]{\scriptsize BRAM}};
+  \node[anchor=south, align=center, font=\scriptsize] at ($(rom.south)+(0,0.1)$) {P$\times$int8\\[-2pt]per word};
+  \node[rd, anchor=east] at ($(rom.east)+(-0.06,-0.2)$) (romrd) {RD Port};
+
+  % MAC lanes: front lane + 7 copies behind
+  \node[bdsp, minimum width=8.4cm, minimum height=3.0cm] (lane) at (6.95, \yM) {};
+  \stack{lane}{7}{dsp}{0.13}
+  \node[op] (mul) at (4.4, \yM-0.2) {$\times$};
+  \node[op] (add) at (7.4, \yM-0.2) {$+$};
+  \node[wl, below=3pt] at (mul.south) {DSP48E1};
+  \node[wl, anchor=north west] at ($(add.south)+(0.3,-0.05)$) {acc 25b};
+  \node[font=\bfseries, text=white, anchor=south east] at ($(lane.south east)+(-0.25,0.2)$) {$\times$8 (P lanes)};
+  \draw[wire] (bc.south -| mul) -- node[bl, right=3pt, pos=0.15] {uint8} (mul.north);
+  \draw[wire, bmark={0.16}{above=3.5pt}{64}] (romrd.east) -- (mul.west);
+  \node[wl, above=2pt] at ($(mul.west)+(-0.6,0)$) {int8};
+  \draw[wire] (mul.east) -- node[wl, above=2pt] {int16} (add.west);
+  \draw[wire] (add.east) -- ++(0.8,0) |- ($(add.north)+(0,0.55)$) -- (add.north);
+  \node[wl, anchor=south west] at ($(add.north)+(0.15,0.55)$) {bias at k = 0};
+
+  % requant and output FIFO
+  \node[brq, minimum width=2.6cm, minimum height=1.3cm] (rq) at (7.4, \yR) {\nm{requant}{(acc$\cdot$M) $\gg$ n, 1 DSP}};
+  \draw[wire] (add.south) -- node[bl, right=3pt, pos=0.62] {int25, shadow reg} (rq.north);
+  \foreach \i in {0,...,7} \node[cell] (ff\i) at (9.55+\i*0.32, \yR) {};
+  \node[fit=(ff0)(ff7), inner sep=0pt] (fifo) {};
+  \node[bl, anchor=north] at ($(fifo.south)+(0,-0.05)$) {2P = 16 entries};
+  \node[font=\small\bfseries, anchor=south] at ($(fifo.north)+(0,0.05)$) {out FIFO};
+  \draw[wire] (rq.east) -- (fifo.west);
+  \draw[wire, bh=8] (fifo.east) -- ++(1.0,0) node[bl, right=2pt] {uint8};
+
+  \begin{pgfonlayer}{frames}
+    \node[frame, inner xsep=0.35cm, inner ysep=0.35cm,
+          fit={(lb)(win)(rom)(fifo)($(lane.north east)+(0.95,0.95)$)($(fifo.east)+(1.95,0)$)
+              ($(lb.north)+(0,1.6)$)($(rq.south)+(0,-0.3)$)}] (zb) {};
+  \end{pgfonlayer}
+  \node[anchor=south west, font=\large\bfseries] at ($(zb.north west)+(0,0.25)$) {(b) conv3x3 layer, P = 8};
+\end{scope}
+
+% ---- zoom-in lines from conv3 to (b) ----
+\begin{pgfonlayer}{zoom}
+  \draw[dashed, line width=1pt] ($(c3.north west)+(-0.04,0.42)$) rectangle ($(c3.south east)+(0.4,-0.12)$);
+  \draw[dashed, line width=1pt] ($(c3.north east)+(0.4,0.42)$) -- (zb.north west);
+  \draw[dashed, line width=1pt] ($(c3.south east)+(0.4,-0.12)$) -- (zb.south west);
+\end{pgfonlayer}
+
+% ---- legend (one row) ----
+\begin{scope}[shift={(-5.2,-7.7)},
+              sw/.style={draw=black, line width=1pt, minimum width=0.75cm, minimum height=0.42cm, inner sep=0pt},
+              lt/.style={font=\small, inner sep=1pt}]
+  \node[sw, fill=dsp] (s1) at (0,0) {};   \node[lt, right=0.12cm of s1] (t1) {compute, DSP48E1};
+  \node[sw, fill=lut,  right=0.55cm of t1] (s2) {};  \node[lt, right=0.12cm of s2] (t2) {logic, LUT};
+  \node[sw, fill=mem,  right=0.55cm of t2] (s3) {};  \node[lt, right=0.12cm of s3] (t3) {memory};
+  \node[sw, fill=rdp,  right=0.55cm of t3] (s4) {};  \node[lt, right=0.12cm of s4] (t4) {read port};
+  \node[sw, fill=wrp,  right=0.55cm of t4] (s5) {};  \node[lt, right=0.12cm of s5] (t5) {write port};
+  \node[sw, fill=bus,  right=0.55cm of t5] (s6) {};  \node[lt, right=0.12cm of s6] (t6) {broadcast};
+  \node[sw, fill=rq,   right=0.55cm of t6] (s7) {};  \node[lt, right=0.12cm of s7] (t7) {requantization};
+  \node[sw, fill=rpi,  right=0.55cm of t7] (s8) {};  \node[lt, right=0.12cm of s8] (t8) {host (Raspberry Pi)};
+  \node[sw, fill=itf,  right=0.55cm of t8] (s9) {};  \node[lt, right=0.12cm of s9] (t9) {interface};
+  \node[sw, fill=clkc, right=0.55cm of t9] (s10) {}; \node[lt, right=0.12cm of s10] (t10) {clock / reset};
+  \coordinate (b0) at ($(t10.east)+(0.55,0)$);
+  \draw[line] (b0) -- ++(1.2,0); \draw[line width=1pt] ($(b0)+(0.51,-0.15)$) -- ($(b0)+(0.69,0.15)$);
+  \node[lt, anchor=west] at ($(b0)+(1.32,0)$) {/n = bus width in bits};
+\end{scope}
+\end{tikzpicture}
+\end{document}
