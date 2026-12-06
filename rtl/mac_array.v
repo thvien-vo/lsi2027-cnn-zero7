@@ -1,10 +1,13 @@
 // P parallel multiply-accumulate lanes: acc[p] += w[p] * x (int8 weight x uint8 pixel).
-// Each lane is one DSP48E1: multiplier register (stage 1) and accumulator register (stage 2).
-// When in_first is set the lane loads bias + w*x instead of acc + w*x.
+// Each lane is one DSP48E1: multiplier register (stage 1, M) and accumulator register
+// (stage 2, P). When in_first is set the lane loads bias + w*x instead of acc + w*x: the
+// bias register maps to the C input and the DSP Z multiplexer selects C or P (dynamic OPMODE).
+// use_dsp = "yes": without it Vivado builds these small 8x9-bit products in LUTs.
 // The accumulator has int32 semantics (spec section 3); the worst case of the baseline
 // network is below 2^22, so it never overflows.
 // Timing: inputs sampled at edge 1; out_acc is updated at edge 2. out_last is high during the
 // cycle after the edge that accumulated the last term (in_last), while out_acc holds the sums.
+(* use_dsp = "yes" *)
 module mac_array #(
     parameter P = 8
 ) (
