@@ -1,0 +1,11 @@
+quantity,cycles,us_at_100MHz,source
+compute predicted (pipe_model with fc),123688,1236.88,reports/M04_pipe_prediction.log
+compute measured (cnn_core; 50 images; min = max),123702,1237.02,reports/sim_cnn_core.log
+compute deviation measured - predicted,14,0.14,+0.011 % (limit 2 %)
+fc_argmax per frame,1035,10.35,reports/sim_fc.log
+top A: write of image byte 0 -> img_ok,98278,982.78,reports/sim_top.log
+top B: img_ok -> first pixel accepted by conv1,3,0.03,reports/sim_top.log
+top C: first pixel accepted -> fc out_valid,123702,1237.02,reports/sim_top.log
+top cycles (spec v7) = A + B + C,221983,2219.83,reports/sim_top.log (10/10 images)
+reference: 3072 x 8 x 4 SPI cycles + compute,222006,2220.06,spec section 6 (delta -23: byte 0 is not counted)
+sequential layers (M03: conv1 + conv2 + conv3 only),185226,1852.26,results/M03/M03_conv.md

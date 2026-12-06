@@ -8,3 +8,6 @@ sim_build/
 *.vcd
 *.fst
 tb/results.xml
+
+# Result logs that are published
+!results/**/*.log
