@@ -24,6 +24,12 @@ BLOCKS = {
     "sync2ff": (["rtl/sync2ff.v"], "sync2ff", [{"W": 3, "RST_VAL": "3'b100"}]),
     "spi_slave": (["rtl/spi_slave.v", "rtl/sync2ff.v"], "spi_slave", [{}]),
     "spi_frame": (["rtl/spi_frame.v", "rtl/spi_slave.v", "rtl/sync2ff.v"], "spi_frame", [{"NBYTES": 3072}]),
+    "chan_gather": (["rtl/chan_gather.v"], "chan_gather", [{"C": 16}, {"C": 32}, {"C": 64}]),
+    "stream_stall": (["rtl/stream_stall.v"], "stream_stall", [{}]),
+    "cnn_core": (["rtl/cnn_core.v", "rtl/stream_stall.v", "rtl/chan_gather.v", "rtl/maxpool2x2.v",
+                  "rtl/fc_argmax.v", "rtl/conv3x3.v", "rtl/window3x3.v", "rtl/line_buffer.v", "rtl/mac_array.v",
+                  "rtl/requant.v"],
+                 "cnn_core", [{"MEM_DIR": f'"{MEM}/"', "STALL_TEST": 0}, {"MEM_DIR": f'"{MEM}/"', "STALL_TEST": 1}]),
 }
 
 # On Windows the OSS CAD Suite "verilator" is a wrapper script; the binary is verilator_bin.exe
