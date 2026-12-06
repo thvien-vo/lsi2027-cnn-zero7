@@ -50,7 +50,7 @@ cycles = MAC/P + H x W + (H - 2)(W - 2) + P + 8
 | conv2 | 779,154 / 779,155 | 389,780 / 389,780 | 195,094 / 195,094 | 97,754 / 97,754 | 49,089 / 49,090 | 24,770 / 24,770 |
 | conv3 | 294,973 / 294,973 | 147,518 / 147,518 | 73,792 / 73,792 | 36,932 / 36,932 | 18,508 / 18,508 | 9,308 / 9,308 |
 
-15 of 17 configurations match to the cycle; conv2 P=1 and P=16 measure one cycle less than the formula (-0.0001% and -0.0020%). That one cycle is not explained yet.
+15 of 17 configurations match to the cycle; conv2 P=1 and P=16 measure one cycle less than the formula (-0.0001% and -0.0020%, see open issue 1). Data: [`M03_cycles.csv`](M03_cycles.csv) (copy of `reports/M03_cycles.csv`).
 
 | P = 8 | Cycles |
 |---|---|
@@ -80,11 +80,13 @@ cycles = MAC/P + H x W + (H - 2)(W - 2) + P + 8
 | conv3 | 16 | 1,372 | 2,813 | 8 | 17 | +0.394 | no |
 | conv3 | 32 | 1,506 | 3,223 | 8 | 33 | +1.464 | no |
 
+Data: [`M03_ooc_summary.csv`](M03_ooc_summary.csv) (copy of `reports/M03_ooc_summary.csv`).
+
 - All 17 configurations meet 100 MHz after routing (worst WNS +0.394 ns, conv3 P=16); no latch in synthesis or after routing.
 - DSP48E1 = P + 1 in every configuration (P MAC lanes + 1 requant).
 - Deployed P = 8, three layers: 2,490 LUT (17.1% of 14,600), 4,561 FF (15.6%), 11 BRAM36 (24.4% of 45), 27 DSP48E1 (33.8% of 80).
 - Worst path of conv3 P=8: `u_conv/ci_q_reg[3]` (issue counter) -> window byte selection -> `u_conv/u_mac/g_lane[5].acc_q_reg/A[5]` (DSP48E1 input), 8.313 ns, 79% routing (`reports/M03_ooc_conv3_p8_route_timing.rpt`).
-- conv3 uses 8 BRAM36 for every P: its ROM always holds 18,432 weights (147,456 bits, G x K lines of P x 8 bits).
+- conv3 uses 8 BRAM36 for every P, also P = 1 (open issue 2).
 
 ### MAC lanes in LUTs vs in DSP48E1 (P = 8)
 Without `use_dsp`, Vivado builds the 8x9-bit products in LUTs and only the requant multiply uses a DSP48E1. Same RTL otherwise (`reports/M03_ooc_lut_mac_p8.csv`, reports in `reports/M03_ooc_lut_mac/`):
@@ -96,6 +98,8 @@ Without `use_dsp`, Vivado builds the 8x9-bit products in LUTs and only the requa
 | conv3 | 2,119 -> 1,366 | 3,066 -> 2,615 | 1 -> 9 | +0.887 -> +1.241 |
 | Total | 4,732 -> 2,490 (-47%) | 5,718 -> 4,561 | 3 -> 27 | |
 
+Data: [`M03_ooc_lut_mac_p8.csv`](M03_ooc_lut_mac_p8.csv) (LUT MAC, copy of `reports/M03_ooc_lut_mac_p8.csv`) and the P = 8 rows of [`M03_ooc_summary.csv`](M03_ooc_summary.csv) (DSP MAC).
+
 ## Success criteria
 | # | Criterion | Target | Result |
 |---|---|---|---|
@@ -106,15 +110,43 @@ Without `use_dsp`, Vivado builds the 8x9-bit products in LUTs and only the requa
 | 5 | Cycle formula matches simulation | deviation <= 2% | PASS: 15/17 exact, 2/17 differ by 1 cycle (max 0.0020%) |
 | 6 | conv1-conv3 compute cycles at P = 8 (SPI excluded) | <= 200,000, simulated | PASS: 185,226 |
 
-## Commands (from the repository root)
+## Re-verifying M03 (from the repository root)
+Tools: Icarus Verilog and Verilator from OSS CAD Suite, Verible, cocotb 2, Vivado 2022.2 (found on PATH or at `C:\Xilinx\Vivado\2022.2\bin\vivado.bat`). Shell: bash (Git Bash on Windows). Logs and reports go to `reports/` (not tracked).
+
 ```
-python python/pack_weights.py                                   # packed weight ROMs (after every export)
-python scripts/run_conv3x3.py --layer conv2 --p 8 --nvec 50     # cocotb test of one layer and one P
-python scripts/lint_conv3x3.py                                  # verible + verilator, 18 runs
-python scripts/sweep_conv_ooc.py                                # Vivado OOC sweep, 17 configurations (about 40 min)
-python scripts/cycles_conv3x3.py                                # cycle table from the simulation logs
+# 1. packed weight ROMs match rtl/mem/convL_w.mem
+python python/pack_weights.py --check
+
+# 2. building blocks
+python scripts/run_window3x3.py                                  # W=5/7/15, expect 3 x "TESTS=2 PASS=2 FAIL=0"
+python scripts/run_requant.py                                    # expect "match 1000/1000", TESTS=2 PASS=2
+
+# 3. deployed layers, all 50 vectors (conv2 takes about 17 min)
+python scripts/run_conv3x3.py --layer conv1 --p 8 --nvec 50 > reports/sim_conv3x3_conv1_p8.log 2>&1
+python scripts/run_conv3x3.py --layer conv2 --p 8 --nvec 50 > reports/sim_conv3x3_conv2_p8.log 2>&1
+python scripts/run_conv3x3.py --layer conv3 --p 8 --nvec 50 > reports/sim_conv3x3_conv3_p8.log 2>&1
+
+# 4. the other 14 configurations of the P sweep, 2 vectors each (also gives their cycle counts)
+for c in conv1:1 conv1:2 conv1:4 conv1:16 conv2:1 conv2:2 conv2:4 conv2:16 conv2:32 \
+         conv3:1 conv3:2 conv3:4 conv3:16 conv3:32; do
+  python scripts/run_conv3x3.py --layer ${c%:*} --p ${c#*:} --nvec 2 > reports/sim_conv3x3_${c%:*}_p${c#*:}.log 2>&1
+done
+# each log ends with "RESULT <layer> P=<P> NVEC=<n>: TESTS=2 PASS=2 FAIL=0"
+
+# 5. lint, expect "RUNS=18 CLEAN=18 ISSUES=0"
+python scripts/lint_conv3x3.py
+
+# 6. cycle table, expect "all deviations <= 2% and P=8 total <= 200,000"
+python scripts/cycles_conv3x3.py
+
+# 7. Vivado OOC sweep, 17 configurations (about 40 min) -> reports/M03_ooc_summary.csv
+python scripts/sweep_conv_ooc.py
 ```
 
 ## Known limits (for M04/M06)
 - The input waits while a window is computed: at P = 8 the layers run one after another in 185,226 cycles; a 3-layer pipeline (M04) would be limited by conv2 (97,754 cycles).
-- The Windows build of Vivado 2022.2 sometimes cannot read its own `.Xil/.../realtime` files at the start of `synth_design`; 4 of 17 runs failed this way in the first sweep. The sweep now runs each configuration in its own directory and retries once; in the rerun of those 4, one (conv3 P=8) needed the retry.
+
+## Open issues
+1. **conv2 P=1 and P=16 are one cycle shorter than the formula** (779,154 vs 779,155 and 49,089 vs 49,090); the other 15 configurations, conv2 P=2/4/8/32 included, match exactly. Not explained yet; inside the 2% criterion, but it means the formula does not describe every case of the control logic exactly.
+2. **conv3 uses 8 BRAM36 for every P, also P = 1.** The ROM holds 18,432 weights (147,456 bits = 4.0 RAMB36 of 36 Kb). Suspected cause, not verified: Vivado rounds the ROM depth up to a power of two. At P = 1 the ROM is 18,432 x 8 bits, rounded to 32,768 x 8 = 262,144 bits = 8 RAMB36 of 32 Kb; at P = 8 (2,304 x 64 -> 4,096 x 64) and P = 32 (576 x 256 -> 1,024 x 256) the rounded size is also 262,144 bits, which matches the constant 8. To be checked in the BRAM section of the utilization report or with a ROM depth that is a power of two.
+3. **Vivado 2022.2 sometimes loses its own temporary files in `.Xil`** at the start of `synth_design` (`couldn't read file ".../.Xil/Vivado-<pid>-.../realtime/conv_ooc_top.tcl"`, then `[Designutils 20-411] ... could not be deleted and may be locked`). 4 of 17 runs failed this way in the first sweep, also once with a separate working directory. Handled by `scripts/sweep_conv_ooc.py`: each run has its own working directory and a failed run is retried once in a new process (the rerun of the 4 needed one retry). Suspected cause, not verified: antivirus scanning of the temporary files.
