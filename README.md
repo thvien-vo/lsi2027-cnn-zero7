@@ -89,6 +89,25 @@ The most confused pair is cat/dog (331 test images for width_mult = 1).
 | ![confusion matrix, width 1](results/M01/M01_confusion_w1.png) | ![confusion matrix, width 2](results/M01/M01_confusion_w2.png) |
 | ![loss, width 1](results/M01/M01_loss_w1.png) | ![loss, width 2](results/M01/M01_loss_w2.png) |
 
+## Running M03 (convolution RTL)
+
+The `conv3x3` block computes P output channels in parallel and reads P weights per cycle from one wide ROM. The packed weight files are derived from the files written by `export.py`; run this after every export:
+
+```
+python python/pack_weights.py           # rtl/mem/convL_w.mem -> rtl/mem/convL_w_p{P}.mem, then unpack and compare
+python python/pack_weights.py --check   # only verify the existing packed files
+```
+
+Packed line `g*K + k` (K = 9 * C_IN) holds the weights of output channels `g*P .. g*P+P-1` at position `k`, lane 0 in the low byte. Generated P values: conv1 1, 2, 4, 8, 16; conv2 and conv3 1, 2, 4, 8, 16, 32.
+
+Simulation of `rtl/conv3x3.v` against the golden vectors (Icarus Verilog, cocotb):
+
+```
+python scripts/run_conv3x3.py --layer conv1 --p 8 --nvec 50
+```
+
+The test streams the vectors with random idle cycles and output back-pressure, compares every output byte with `tb/vectors/convL_XXX.hex` and every accumulator with `golden.conv3x3`, checks that every accumulator fits in 25-bit signed (spec v4), and reports the cycle count of one image.
+
 ## Roadmap
 
 - M00 – Environment and board bring-up

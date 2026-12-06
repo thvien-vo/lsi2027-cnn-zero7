@@ -23,6 +23,16 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "python", "out")
 MEM = os.path.join(ROOT, "rtl", "mem")
 INPUT_SCALE = 1.0 / 255.0
+# spec v4 section 3: the RTL may truncate the accumulator to 25-bit signed, so every
+# layer needs acc_bound < 2^24
+ACC_HW_LIMIT = 2 ** 24
+
+
+def check_acc_bound(name, bound):
+    """Stop the export if the worst-case accumulator does not fit the 25-bit hardware accumulator."""
+    if bound >= ACC_HW_LIMIT:
+        raise SystemExit(f"ERROR {name}: acc_bound {bound:,} >= 2^24 = {ACC_HW_LIMIT:,}; the 25-bit "
+                         f"hardware accumulator (spec v4 section 3) would overflow. Export stopped.")
 
 
 def write_mem(name, values, digits):
@@ -85,6 +95,7 @@ def main():
             wf = w_int.reshape(w_int.shape[0], -1)
             bound = int((np.abs(wf).sum(1) * 255 + np.abs(b_int)).max())
             assert bound < 2 ** 31, (name, bound)
+            check_acc_bound(name, bound)
             entry = {"shape": list(w_int.shape), "s_in": s_in,
                      "s_w": s_w.tolist(), "acc_bound": bound}
             write_mem(f"{name}_w.mem", w_int.reshape(-1), 2)
@@ -104,7 +115,7 @@ def main():
                               "max_rel_err_mn": err, "min_M": min(m_arr)})
                 print(f"{name}: w{tuple(w_int.shape)} s_out={s_out:.5f} "
                       f"M in [{min(m_arr)},{max(m_arr)}] n in [{min(n_arr)},{max(n_arr)}] "
-                      f"max rel err of M/2^n = {err:.2e}  acc bound {bound:,} (< 2^31)")
+                      f"max rel err of M/2^n = {err:.2e}  acc bound {bound:,} (< 2^24)")
                 s_in = s_out
             else:
                 entry["logit_scale"] = float(s_in * s_w[0])
