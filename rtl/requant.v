@@ -41,7 +41,7 @@ module requant (
         rnd2_q <= rnd_q;
         n2_q   <= n1_q;
 
-        sum_q <= prod_q + rnd2_q;
+        sum_q <= {{5{prod_q[42]}}, prod_q} + rnd2_q;   // sign-extend 43 -> 48 bits
         n3_q  <= n2_q;
     end
 

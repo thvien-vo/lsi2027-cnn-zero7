@@ -1,1 +1,14 @@
+# Verible lint rules for the synthesizable RTL (Verilog-2001, .v files).
+# Rules below are disabled because the fix they ask for is SystemVerilog only:
+# always_comb is not Verilog-2001; the RTL uses always @*.
 -always-comb
+# Wants a type on every parameter; Verilog-2001 has no string type, and file-name
+# parameters such as W_FILE = "conv1_w_p8.mem" can only be untyped.
+-explicit-parameter-storage-type
+# Wants unpacked arrays declared as [N]; that form is SystemVerilog, Verilog-2001 needs [0:N-1].
+-unpacked-dimensions-range-ordering
+# Wants "static" or "automatic" on functions; Verilog-2001 functions are static by default and
+# the RTL only uses constant functions (clog2) evaluated at elaboration.
+-explicit-function-lifetime
+# Constants use UPPER_SNAKE_CASE (CI_LAST, RA_LAST_I); the default style only allows CamelCase.
++parameter-name-style=parameter_style:CamelCase|ALL_CAPS;localparam_style:CamelCase|ALL_CAPS

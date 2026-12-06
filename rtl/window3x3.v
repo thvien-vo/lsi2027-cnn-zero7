@@ -52,8 +52,13 @@ module window3x3 #(
     reg [DW-1:0] c1_r2_q, c1_r1_q, c1_r0_q;
     reg [DW-1:0] c2_r2_q, c2_r1_q, c2_r0_q;
 
-    wire col_last = (col_q == W - 1);
-    wire row_last = (row_q == H - 1);
+    localparam integer W_LAST_I = W - 1;
+    localparam integer H_LAST_I = H - 1;
+    localparam [AW-1:0] W_LAST = W_LAST_I[AW-1:0];
+    localparam [RW-1:0] H_LAST = H_LAST_I[RW-1:0];
+
+    wire col_last = (col_q == W_LAST);
+    wire row_last = (row_q == H_LAST);
     wire win_ok   = (row_q >= 2) && (col_q >= 2);
 
     always @(posedge clk_sys) begin

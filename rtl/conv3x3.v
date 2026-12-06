@@ -56,13 +56,21 @@ module conv3x3 #(
     localparam FW   = (clog2(FD) < 1) ? 1 : clog2(FD);
     localparam CRW  = clog2(FD + 1);
 
-    localparam [CW-1:0]  CI_LAST = C_IN - 1;
-    localparam [GW-1:0]  G_LAST  = G - 1;
-    localparam [RAW-1:0] RA_LAST = G * K - 1;
-    localparam [JW-1:0]  J_LAST  = P - 1;
-    localparam [FW-1:0]  F_LAST  = FD - 1;
-    localparam [CRW-1:0] CR_FULL = FD;
-    localparam [CRW-1:0] CR_P    = P;
+    // sized constants: computed as 32-bit integers, then cut to the counter width
+    localparam integer CI_LAST_I = C_IN - 1;
+    localparam integer G_LAST_I  = G - 1;
+    localparam integer RA_LAST_I = G * K - 1;
+    localparam integer J_LAST_I  = P - 1;
+    localparam integer F_LAST_I  = FD - 1;
+    localparam integer CR_FULL_I = FD;
+    localparam integer CR_P_I    = P;
+    localparam [CW-1:0]  CI_LAST = CI_LAST_I[CW-1:0];
+    localparam [GW-1:0]  G_LAST  = G_LAST_I[GW-1:0];
+    localparam [RAW-1:0] RA_LAST = RA_LAST_I[RAW-1:0];
+    localparam [JW-1:0]  J_LAST  = J_LAST_I[JW-1:0];
+    localparam [FW-1:0]  F_LAST  = F_LAST_I[FW-1:0];
+    localparam [CRW-1:0] CR_FULL = CR_FULL_I[CRW-1:0];
+    localparam [CRW-1:0] CR_P    = CR_P_I[CRW-1:0];
 
     // parameter checks: an unknown module stops elaboration in simulation and synthesis
     generate
@@ -161,7 +169,8 @@ module conv3x3 #(
     // ---------------------------------------------------------------- stage 1: operands
     // pixel of term k: window position (ky, kx), channel ci
     wire [3:0]  pos_w = {2'b00, ky_q} * 4'd3 + {2'b00, kx_q};
-    wire [7:0]  x_w   = win_data[(pos_w * C_IN + ci_q) * 8 +: 8];
+    wire [31:0] xi_w  = {28'd0, pos_w} * C_IN + {{(32-CW){1'b0}}, ci_q};   // byte index in window
+    wire [7:0]  x_w   = win_data[xi_w * 8 +: 8];
 
     reg [P*8-1:0] w1_q;
     reg [7:0]     x1_q;
@@ -243,8 +252,13 @@ module conv3x3 #(
         end
     end
 
-    wire [31:0]   drain_acc_w = sh_q[j_q * 32 +: 32];        // full value, observed by the testbench
-    wire [OW-1:0] ch_w        = gsh_q * P + j_q;
+    // Bits not used by the hardware: drain_acc_w[31:25] (the testbench reads them to check that
+    // every accumulator fits in 25 bits, spec v4) and ch_full_w[31:OW] (always 0, ch < C_OUT).
+    /* verilator lint_off UNUSEDSIGNAL */
+    wire [31:0]   drain_acc_w = sh_q[j_q * 32 +: 32];
+    wire [31:0]   ch_full_w   = {{(32-GW){1'b0}}, gsh_q} * P + {{(32-JW){1'b0}}, j_q};
+    /* verilator lint_on UNUSEDSIGNAL */
+    wire [OW-1:0] ch_w        = ch_full_w[OW-1:0];
 
     wire       rq_valid;
     wire [7:0] rq_y;
