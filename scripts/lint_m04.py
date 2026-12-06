@@ -1,0 +1,63 @@
+"""Lint the M04 RTL blocks: verible-verilog-lint on every file and verilator --lint-only -Wall
+for each configuration used in the network. Writes reports/lint_m04.log.
+
+Usage: python scripts/lint_m04.py
+Both tools must be on PATH (OSS CAD Suite for verilator, Verible for verible-verilog-lint).
+Exit code 0 only if every run reports no warning and no error.
+"""
+
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+# block -> (files, top module, list of parameter sets used in the network)
+BLOCKS = {
+    "maxpool2x2": (["rtl/maxpool2x2.v"], "maxpool2x2",
+                   [{"W": 30, "H": 30, "C": 16}, {"W": 13, "H": 13, "C": 32}, {"W": 4, "H": 4, "C": 64}]),
+}
+
+# On Windows the OSS CAD Suite "verilator" is a wrapper script; the binary is verilator_bin.exe
+# (it also sets VERILATOR_ROOT, which the binary needs to find its include files).
+VERILATOR = shutil.which("verilator") or shutil.which("verilator_bin") or "verilator"
+if Path(VERILATOR).stem == "verilator_bin" and "VERILATOR_ROOT" not in os.environ:
+    os.environ["VERILATOR_ROOT"] = str(Path(VERILATOR).resolve().parent.parent / "share" / "verilator")
+
+log_lines = []
+
+
+def run(name, cmd):
+    r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+    out = (r.stdout + r.stderr).strip()
+    # verible prints only findings; verilator also prints a "Verilation Report" summary
+    issues = [l for l in out.splitlines()
+              if l.startswith(("%Warning", "%Error")) or (cmd[0] == "verible-verilog-lint" and l)]
+    ok = r.returncode == 0 and not issues
+    log_lines.append(f"### {name}: exit={r.returncode} warnings/errors={len(issues)} "
+                     f"{'CLEAN' if ok else 'ISSUES'}")
+    if out:
+        log_lines.append(out)
+    return ok
+
+
+results = []
+all_files = sorted({f for files, _, _ in BLOCKS.values() for f in files})
+results.append(run("verible-verilog-lint", ["verible-verilog-lint", "--rules_config",
+                                            ".rules.verible_lint", *all_files]))
+for block, (files, top, configs) in BLOCKS.items():
+    for params in configs:
+        tag = " ".join(f"{k}={v}" for k, v in params.items())
+        cmd = [VERILATOR, "--lint-only", "-Wall", "--top-module", top,
+               *[f"-G{k}={v}" for k, v in params.items()], *files]
+        results.append(run(f"verilator {block} {tag}", cmd))
+
+n_bad = results.count(False)
+summary = f"RESULT lint m04: RUNS={len(results)} CLEAN={len(results) - n_bad} ISSUES={n_bad}"
+log_lines.append(summary)
+(ROOT / "reports").mkdir(exist_ok=True)
+(ROOT / "reports" / "lint_m04.log").write_text("\n".join(log_lines) + "\n", encoding="utf-8")
+print("\n".join(log_lines))
+sys.exit(1 if n_bad else 0)
