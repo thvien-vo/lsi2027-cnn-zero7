@@ -42,6 +42,14 @@ TIE_CASES = [
     ("3-way tie, indices 0, 1, 3, negative", (5, 5, 1, 5), 255, 0),
     ("3-way tie, indices 1, 2, 3, negative", (0, 9, 9, 9), 50, 1),
     ("4-way tie, negative", (7, 7, 7, 7), 100, 0),
+    # acc[3] equal to the max of acc[0..2] (the two-part argmax of fc_argmax compares acc[3] last)
+    ("acc[3] = max(acc[0..2]) at index 1, positive", (10, 50, 20, 50), 0, 1),
+    ("acc[3] = max(acc[0..2]) at index 0, positive", (70, 30, 30, 70), 0, 0),
+    ("acc[3] = max(acc[0..2]) at index 2, positive", (5, 6, 9, 9), 0, 2),
+    ("acc[3] = max(acc[0..2]) at index 1, negative", (3, 8, 1, 8), 200, 1),
+    ("acc[3] = max(acc[0..2]) at index 0, negative", (9, 4, 2, 9), 255, 0),
+    ("acc[3] one above max(acc[0..2]), positive", (50, 50, 50, 51), 0, 3),
+    ("acc[3] one above max(acc[0..2]), negative", (7, 7, 7, 8), 100, 3),
     ("no tie, control", (3, 2, 9, 8), 0, 2),
     ("no tie, negative control", (3, 2, 9, 8), 250, 2),
 ]
