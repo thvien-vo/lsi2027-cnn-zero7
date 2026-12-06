@@ -21,6 +21,9 @@ BLOCKS = {
                    [{"W": 30, "H": 30, "C": 16}, {"W": 13, "H": 13, "C": 32}, {"W": 4, "H": 4, "C": 64}]),
     "fc_argmax": (["rtl/fc_argmax.v"], "fc_argmax",
                   [{"NPIX": 4, "C": 64, "NO": 4, "WFILE": f'"{MEM}/fc_w.mem"', "BFILE": f'"{MEM}/fc_b.mem"'}]),
+    "sync2ff": (["rtl/sync2ff.v"], "sync2ff", [{"W": 3, "RST_VAL": "3'b100"}]),
+    "spi_slave": (["rtl/spi_slave.v", "rtl/sync2ff.v"], "spi_slave", [{}]),
+    "spi_frame": (["rtl/spi_frame.v", "rtl/spi_slave.v", "rtl/sync2ff.v"], "spi_frame", [{"NBYTES": 3072}]),
 }
 
 # On Windows the OSS CAD Suite "verilator" is a wrapper script; the binary is verilator_bin.exe
@@ -52,7 +55,7 @@ results.append(run("verible-verilog-lint", ["verible-verilog-lint", "--rules_con
                                             ".rules.verible_lint", *all_files]))
 for block, (files, top, configs) in BLOCKS.items():
     for params in configs:
-        tag = " ".join(f"{k}={v}" for k, v in params.items())
+        tag = " ".join(f"{k}={v}" for k, v in params.items()) or "default"
         cmd = [VERILATOR, "--lint-only", "-Wall", "--top-module", top,
                *[f"-G{k}={v}" for k, v in params.items()], *files]
         results.append(run(f"verilator {block} {tag}", cmd))
