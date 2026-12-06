@@ -45,6 +45,7 @@ Number of weights: 216 + 1,152 + 4,608 + 512 = 6,488 (biases not included). If M
 - Transaction 1 (send image): CE0 falls → 3,072 image bytes → CE0 rises. The FPGA starts inference once all bytes have been received; `done` = 0 while computing.
 - Transaction 2 (read result, after `done` = 1): CE0 falls → the Pi sends 6 bytes of 0x00 and receives [0x5A, label, cycles[31:24], cycles[23:16], cycles[15:8], cycles[7:0]] → CE0 rises → `done` returns to 0.
 - `cycles` = number of `clk_sys` cycles from the first image byte until the label is available.
+  - Definition (v7): the count starts in the cycle in which image byte 0 of an accepted frame is written to the image buffer (byte 0 fully received) and stops in the cycle in which `fc_argmax` presents the label (`out_valid` = 1); `cycles` = stop - start. Each image frame restarts the count at its byte 0, so a dropped frame does not add to the next one. Byte 0 itself and the time between CE0 falling and the first SCLK edge are not counted; gaps between bytes inserted by the Pi are counted.
 - If CE0 rises before 3,072 bytes have been received: the frame is dropped and the FPGA waits for a new frame.
 - Frame rules (v5):
   - An image frame is accepted only if it holds exactly 3,072 complete bytes when CE0 rises. A frame with more bytes (CE0 still low after byte 3,072), or with extra SCLK pulses that do not complete a byte, is dropped as a whole, like a short frame.
@@ -55,6 +56,7 @@ Number of weights: 216 + 1,152 + 4,608 + 512 = 6,488 (biases not included). If M
 
 ## 7. Board display
 - LEDs by label: cat = D8 red (GPIO19/B11), dog = D9 green (GPIO13/B10), deer = D3 blue (GPIO6/A10), horse = all three. These pins are driven by the FPGA only when the Pi does NOT configure them as outputs.
+- LED behaviour (v7): all LEDs are off after reset; each new result sets the LEDs to its label and they keep it until the next result (also while the next image is received and computed).
 
 ## Change history
 - v1 (28/11/2026): first version.
@@ -63,3 +65,4 @@ Number of weights: 216 + 1,152 + 4,608 + 512 = 6,488 (biases not included). If M
 - v4 (02/12/2026): section 3, accumulator exception: the accumulation keeps int32 semantics, but the hardware may truncate the accumulator to 25-bit signed (the operand width of the requantization DSP48E1) because acc_bound < 2^24 for every layer (max 2,998,729 < 2^22). `python/export.py` checks this bound and stops if it is violated; the testbenches assert that every accumulator fits in 25 bits.
 - v5 (06/12/2026): section 6, frame rules: an image frame needs exactly 3,072 complete bytes (longer frames are dropped); the role of a frame is fixed when CE0 falls (image / ignored while computing / result while `done` = 1); a result frame shorter than 6 bytes keeps `done` = 1 and the next read starts again from 0x5A; MISO = 0 outside result frames (within 3 `clk_sys` cycles after CE0 rises; the FPGA is the only device on SPI0); result frames recommended at SCLK <= clk_sys/8 (MISO margin about 10 ns at clk_sys/4).
 - v6 (06/12/2026): section 4, valid stability: once `valid` is high it stays high with `data` unchanged until the transfer. `fc_argmax` relies on it (it holds the pixel while computing and accepts it without re-checking), and the M04 testbenches check it at every junction.
+- v7 (06/12/2026): section 6, `cycles` counts from the write of image byte 0 to the buffer until `fc_argmax` presents the label; section 7, LEDs off after reset, then hold the label of the latest result.
