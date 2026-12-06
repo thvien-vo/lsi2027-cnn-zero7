@@ -31,6 +31,7 @@ Number of weights: 216 + 1,152 + 4,608 + 512 = 6,488 (biases not included). If M
 
 ## 4. Internal RTL interface (data streaming)
 - Streaming bus: `valid`, `ready`, `data`; a transfer happens when `valid && ready` on the rising edge of `clk_sys`.
+- Valid stability (v6): once `valid` is high it stays high, with `data` unchanged, until the transfer (`valid && ready`). `ready` may change at any time and may depend on `valid`.
 - Pixels enter the conv block one pixel (all C_IN channels, 8 bits each) per transfer, in row order.
 
 ## 5. Clock and reset
@@ -61,3 +62,4 @@ Number of weights: 216 + 1,152 + 4,608 + 512 = 6,488 (biases not included). If M
 - v3 (29/11/2026): fc layer weights use a single per-tensor scale shared by the 4 outputs (conv layers remain per output channel). Reason: with per-channel fc scales (spread max/min = 1.317 in the v2 QAT checkpoint) the int32 logits were in different units, so argmax over them would not match the fake-quant network.
 - v4 (02/12/2026): section 3, accumulator exception: the accumulation keeps int32 semantics, but the hardware may truncate the accumulator to 25-bit signed (the operand width of the requantization DSP48E1) because acc_bound < 2^24 for every layer (max 2,998,729 < 2^22). `python/export.py` checks this bound and stops if it is violated; the testbenches assert that every accumulator fits in 25 bits.
 - v5 (06/12/2026): section 6, frame rules: an image frame needs exactly 3,072 complete bytes (longer frames are dropped); the role of a frame is fixed when CE0 falls (image / ignored while computing / result while `done` = 1); a result frame shorter than 6 bytes keeps `done` = 1 and the next read starts again from 0x5A; MISO = 0 outside result frames (within 3 `clk_sys` cycles after CE0 rises; the FPGA is the only device on SPI0); result frames recommended at SCLK <= clk_sys/8 (MISO margin about 10 ns at clk_sys/4).
+- v6 (06/12/2026): section 4, valid stability: once `valid` is high it stays high with `data` unchanged until the transfer. `fc_argmax` relies on it (it holds the pixel while computing and accepts it without re-checking), and the M04 testbenches check it at every junction.
