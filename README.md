@@ -18,10 +18,18 @@ This repository is an entry for the **30th LSI Design Contest**. Work is in prog
 ### System architecture
 
 <p align="center">
-  <img src="results/figures/architecture.png" alt="Block diagram: Raspberry Pi 5 and the streaming CNN on the ZERO7 Spartan-7 XC7S25" width="900">
+  <img src="results/figures/arch_system.png" alt="System overview: Raspberry Pi 5 and the streaming CNN on the ZERO7 Spartan-7 XC7S25" width="900">
 </p>
 
-Source: [`figures/architecture.tex`](figures/architecture.tex) (TikZ, built with pdflatex and pdftocairo; build commands at the top of the file).
+The Raspberry Pi 5 sends a 32×32 RGB image over SPI; on the FPGA, `cnn_core` streams it through three conv / gather / pool stages and `fc_argmax`, and the label goes back over SPI and to the LEDs.
+
+<p align="center">
+  <img src="results/figures/arch_conv.png" alt="One conv3x3 layer: line buffer, 3x3 window, broadcast to 8 DSP48E1 MAC lanes, requantization and output FIFO" width="900">
+</p>
+
+Each conv3x3 layer broadcasts one window input at a time to P = 8 DSP48E1 MAC lanes, then requantizes the 25-bit sums to uint8 through a 16-entry output FIFO.
+
+Sources: [`figures/arch_system.tex`](figures/arch_system.tex), [`figures/arch_conv.tex`](figures/arch_conv.tex) and the combined [`figures/architecture.tex`](figures/architecture.tex), which share [`figures/arch_style.tex`](figures/arch_style.tex) (TikZ, built with pdflatex and pdftocairo; build commands at the top of each file).
 
 ### Baseline network
 
