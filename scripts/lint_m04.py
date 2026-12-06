@@ -15,6 +15,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 MEM = (ROOT / "rtl" / "mem").as_posix()
 
+STUBS = "scripts/lint_stubs/unisim_stubs.v"
+TOP_SUB = ["rtl/rst_sync.v", "rtl/img_buffer.v", "rtl/spi_frame.v", "rtl/spi_slave.v", "rtl/sync2ff.v",
+           "rtl/cnn_core.v", "rtl/stream_stall.v", "rtl/chan_gather.v", "rtl/maxpool2x2.v", "rtl/fc_argmax.v",
+           "rtl/conv3x3.v", "rtl/window3x3.v", "rtl/line_buffer.v", "rtl/mac_array.v", "rtl/requant.v"]
+
 # block -> (files, top module, list of parameter sets used in the network)
 BLOCKS = {
     "maxpool2x2": (["rtl/maxpool2x2.v"], "maxpool2x2",
@@ -30,6 +35,12 @@ BLOCKS = {
                   "rtl/fc_argmax.v", "rtl/conv3x3.v", "rtl/window3x3.v", "rtl/line_buffer.v", "rtl/mac_array.v",
                   "rtl/requant.v"],
                  "cnn_core", [{"MEM_DIR": f'"{MEM}/"', "STALL_TEST": 0}, {"MEM_DIR": f'"{MEM}/"', "STALL_TEST": 1}]),
+    "rst_sync": (["rtl/rst_sync.v"], "rst_sync", [{}]),
+    "img_buffer": (["rtl/img_buffer.v"], "img_buffer", [{}]),
+    "top_logic": (["rtl/top_logic.v"] + TOP_SUB, "top_logic", [{"MEM_DIR": f'"{MEM}/"'}]),
+    # MMCME2_BASE and BUFG: port-only stubs, for verilator only (not passed to verible)
+    "top_zero7": (["rtl/top_zero7.v", "rtl/clk_rst.v", "rtl/top_logic.v"] + TOP_SUB + [STUBS],
+                  "top_zero7", [{"MEM_DIR": f'"{MEM}/"'}]),
 }
 
 # On Windows the OSS CAD Suite "verilator" is a wrapper script; the binary is verilator_bin.exe
@@ -56,7 +67,7 @@ def run(name, cmd):
 
 
 results = []
-all_files = sorted({f for files, _, _ in BLOCKS.values() for f in files})
+all_files = sorted({f for files, _, _ in BLOCKS.values() for f in files if f != STUBS})
 results.append(run("verible-verilog-lint", ["verible-verilog-lint", "--rules_config",
                                             ".rules.verible_lint", *all_files]))
 for block, (files, top, configs) in BLOCKS.items():
