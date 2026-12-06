@@ -13,7 +13,8 @@ clk_sys = 100 MHz from the testbench (the MMCM of clk_rst is not simulated). For
          B = img_ok -> first pixel accepted by conv1, C = first accept -> out_valid; C must equal
          the 123,702 compute cycles measured in M04 step 4.
 Images: img_000..img_007, img_020, img_021 (all 4 labels). Environment: NIMG (first NIMG of
-that list, default 10).
+that list, default 10); IMAGES (comma-separated image numbers that replace the list, all of
+them are run, e.g. IMAGES=3,5,10).
 """
 
 import os
@@ -27,7 +28,10 @@ from test_spi import Ext, bb_frame
 
 # images 0..19 have no label 1: 20 and 21 are added so that all 4 labels (and LED patterns) occur
 IMAGES = list(range(8)) + [20, 21]
-NIMG = int(os.environ.get("NIMG", "10"))
+CUSTOM = bool(os.environ.get("IMAGES"))
+if CUSTOM:
+    IMAGES = [int(v) for v in os.environ["IMAGES"].split(",")]
+NIMG = len(IMAGES) if CUSTOM else int(os.environ.get("NIMG", "10"))
 SPI_CYCLES = 3072 * 8 * 4                 # 98,304: image at SCLK = clk_sys/4
 COMPUTE = 123_702                         # M04 step 4, reports/sim_cnn_core.log
 TOL = 64
@@ -111,5 +115,5 @@ async def test_ten_images(dut):
         labels_seen.add(label)
     dut._log.info("%d/%d images: 0x5A, label = golden, cycles = observed and within %d of 222,006, "
                   "done and LEDs correct; labels covered %s", ok, NIMG, TOL, sorted(labels_seen))
-    if NIMG >= len(IMAGES):
+    if not CUSTOM and NIMG >= len(IMAGES):
         assert labels_seen == {0, 1, 2, 3}, f"labels covered {sorted(labels_seen)}, need all 4"
