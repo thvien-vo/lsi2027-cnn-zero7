@@ -127,13 +127,37 @@ python scripts/sweep_conv_ooc.py        # Vivado OOC, 17 configurations -> repor
 python scripts/cycles_conv3x3.py        # cycle table from the simulation logs -> reports/M03_cycles.csv
 ```
 
+## Running M04 (pooling, fully connected layer, SPI, top level)
+
+```
+python scripts/pipe_model.py            # cycle prediction of the streaming chain (123,688)
+python scripts/run_maxpool.py           # pool1..pool3, 50 vectors each
+python scripts/run_fc.py                # fc_argmax, 50 vectors and 21 tie cases
+python scripts/run_spi.py               # SPI slave and frame logic
+python scripts/run_cnn_core.py [--quick]  # whole chain, 50 images (about 30 min) or 5 + 3 images
+python scripts/run_top.py               # top_logic, 10 images through SPI
+python scripts/lint_m04.py              # verible + verilator, 18 runs
+vivado -mode batch -nojournal -nolog -source scripts/synth_m04.tcl -tclargs <core|stall1|top>
+```
+
+## Results: M04 streaming network and top level
+
+The three conv layers, three pooling layers, channel gathering and the fully connected layer run as one valid/ready streaming chain (`rtl/cnn_core.v`), bit-exact with the integer golden model at 7 points of the chain. `rtl/top_zero7.v` adds the SPI slave, a 1024 x 24 image buffer, an MMCM (20 -> 100 MHz), the cycle counter and the LEDs; 10/10 images through SPI give the golden label. Source: [`results/M04/M04_top.md`](results/M04/M04_top.md).
+
+| Quantity | Value | Source |
+|---|---|---|
+| Compute cycles (first pixel -> label) | 123,702 = 1,237.02 us at 100 MHz (prediction 123,688; conv layers one after another: 185,226) | `results/M04/M04_cycles.csv` |
+| `cycles` of spec section 6 (SCLK = clk_sys/4) | 221,983 = 2,219.83 us | `results/M04/M04_cycles.csv` |
+| `cnn_core`, routed OOC at 100 MHz | 6,618 LUT (45.33 %) / 7,606 FF / 11 BRAM36 / 29 DSP48E1, WNS +1.201 ns | `results/M04/M04_resources_timing.csv` |
+| `top_zero7`, routed at 100 MHz | 6,749 LUT (46.23 %) / 7,761 FF / 12 BRAM36 / 29 DSP48E1, WNS +0.576 ns | `results/M04/M04_resources_timing.csv` |
+
 ## Roadmap
 
 - M00 – Environment and board bring-up
 - M01 – Dataset and float network (done)
 - M02 – Quantization and integer golden model
 - M03 – Convolution RTL (done: bit-exact in simulation, 100 MHz in Vivado OOC)
-- M04 – Pooling, fully connected layer, SPI and top level
+- M04 – Pooling, fully connected layer, SPI and top level (done: bit-exact in simulation, 100 MHz after place and route)
 - M05 – Running on the board
 - M06 – Place-and-route sweep
 - M07 – Resource predictor
