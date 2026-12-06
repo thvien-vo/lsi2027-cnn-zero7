@@ -108,12 +108,31 @@ python scripts/run_conv3x3.py --layer conv1 --p 8 --nvec 50
 
 The test streams the vectors with random idle cycles and output back-pressure, compares every output byte with `tb/vectors/convL_XXX.hex` and every accumulator with `golden.conv3x3`, checks that every accumulator fits in 25-bit signed (spec v4), and reports the cycle count of one image.
 
+## Results: M03 convolution RTL
+
+`rtl/conv3x3.v` computes one 3x3 conv layer with P output channels in parallel (P MAC lanes in DSP48E1, one requant). conv1, conv2 and conv3 are bit-exact with the integer golden model on all 50 test vectors at P = 8, also with random input gaps and output stalls; lint is clean (verible + verilator `-Wall`). Source: [`results/M03/M03_conv.md`](results/M03/M03_conv.md).
+
+| Layer, P = 8 | Cycles per image (simulated) | Vivado OOC, routed at 100 MHz: LUT / FF / BRAM36 / DSP48E1 / WNS |
+|---|---|---|
+| conv1 | 50,540 | 326 / 502 / 1 / 9 / +3.241 ns |
+| conv2 | 97,754 | 798 / 1,444 / 2 / 9 / +1.425 ns |
+| conv3 | 36,932 | 1,366 / 2,615 / 8 / 9 / +1.241 ns |
+| Total | 185,226 (+ 98,304 for the SPI image transfer) | 2,490 / 4,561 / 11 / 27 |
+
+Cycle formula derived from the RTL: MAC/P + H x W + (H - 2)(W - 2) + P + 8, within 1 cycle of the simulation for all 17 configurations of the P sweep.
+
+```
+python scripts/lint_conv3x3.py          # verible + verilator, 18 runs
+python scripts/sweep_conv_ooc.py        # Vivado OOC, 17 configurations -> reports/M03_ooc_summary.csv
+python scripts/cycles_conv3x3.py        # cycle table from the simulation logs -> reports/M03_cycles.csv
+```
+
 ## Roadmap
 
 - M00 – Environment and board bring-up
 - M01 – Dataset and float network (done)
 - M02 – Quantization and integer golden model
-- M03 – Convolution RTL
+- M03 – Convolution RTL (done: bit-exact in simulation, 100 MHz in Vivado OOC)
 - M04 – Pooling, fully connected layer, SPI and top level
 - M05 – Running on the board
 - M06 – Place-and-route sweep
