@@ -13,11 +13,14 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+MEM = (ROOT / "rtl" / "mem").as_posix()
 
 # block -> (files, top module, list of parameter sets used in the network)
 BLOCKS = {
     "maxpool2x2": (["rtl/maxpool2x2.v"], "maxpool2x2",
                    [{"W": 30, "H": 30, "C": 16}, {"W": 13, "H": 13, "C": 32}, {"W": 4, "H": 4, "C": 64}]),
+    "fc_argmax": (["rtl/fc_argmax.v"], "fc_argmax",
+                  [{"NPIX": 4, "C": 64, "NO": 4, "WFILE": f'"{MEM}/fc_w.mem"', "BFILE": f'"{MEM}/fc_b.mem"'}]),
 }
 
 # On Windows the OSS CAD Suite "verilator" is a wrapper script; the binary is verilator_bin.exe
