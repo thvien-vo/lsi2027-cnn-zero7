@@ -88,6 +88,58 @@ vivado -mode batch -nojournal -nolog -source scripts/lgn_core_ooc.tcl     # repo
 | Mutation: one gate of block 1 changed (`--mutate 1:0:6`) | FAIL as expected: image 0 counts (138, 153, 141, 155) vs golden (132, 150, 142, 156) |
 | `iverilog -Wall -g2001` | clean |
 
+## v2: training for accuracy, time-multiplexed core, top level
+
+### Training options (`python/l02_lgn.py`, all on the PC; the exported network keeps its format)
+| Option | What it does | Source |
+|---|---|---|
+| `--teacher CKPT` | distillation from a float CNN (KL on class scores, `--kd-alpha`, `--kd-t`) | arXiv 2411.04732 app. A.2 |
+| `python/l02_teacher.py` | ResNet-18 teacher for the 4 classes (PC only, never on the FPGA) | He et al. 2016 |
+| `--kd-extra F` | also distil on the 30,000 CIFAR-10 training images of the 6 other classes (teacher scores only; no test images) | |
+| `--param light` | one sigmoid per truth-table entry instead of a softmax over 16 gates | LightLUT, arXiv 2510.03250; BitLogic, arXiv 2602.07400 |
+| `--sampling gumbel/hard` | Gumbel noise + straight-through hard gate / Hard-ST | arXiv 2506.07500, 2603.14157 |
+| `--cand-conv M --cand-head M` | learnable wiring: each gate input picks 1 of M candidate wires | LILogicNet arXiv 2511.12340; torchlogix |
+| `--res Z` | strength of the residual initialization | arXiv 2411.04732 sec. 3.2, fig. 11 |
+| `--share S` | S trees share one wiring (S gate sets), for the time-multiplexed core | this work |
+| `--half bf16`, `--ckpt-blocks` | faster and smaller GPU training | |
+
+`python/l02_selftest.py` checks, for every option, that the NumPy golden equals the PyTorch hard forward on all class counts (PASS).
+
+First check on the build sandbox CPU (small network 32/64/128, head 1024/512, 12 epochs, cosine; hard validation accuracy):
+
+| Run | Val (hard) | Pass-through gates per layer at the end |
+|---|---|---|
+| raw softmax (paper) | 49.25% | 0.86 / 0.90 / 0.94 / 0.91 / 0.82 |
+| LightLUT | 48.80% | |
+| raw + Gumbel, z_A = 5 | 30.45% after 6 epochs (stopped) | 1.00 (nothing learned yet) |
+| LightLUT + distillation (M01 CNN teacher) | 50.05% | 0.55 / 0.65 / 0.71 / 0.70 / 0.76 |
+
+Distillation helps and makes the network use far more of its gates; Gumbel with the strong residual initialization learns too slowly, so the GPU sweep tries it with `--res 1`. These runs are too short and too small to rank the options; `scripts/l02_gpu_sweep.sh` compares them on the GPU (phase 1: 10 recipes at the L02 size, 60 epochs; phase 2: wider and shared-wiring networks, 100 epochs).
+
+### Time-multiplexed blocks (`python/l02_gen_rtl.py --tm S`)
+The image frame takes 98,304 cycles on SPI (spec section 6), while the S=1 core needs about 1,000. With `--tm S` each group of S trees that share one wiring becomes one physical tree whose 7 gates take the phase 0..S-1 as extra LUT inputs; the core takes one pixel every S cycles and evaluates the S trees of a group in S cycles on the same window.
+
+| Item | S = 1 | S = 4 | S = 16 |
+|---|---|---|---|
+| Cycles per image (simulation) | 1,025 | 4,097 | 16,384 |
+| LUT per logical tree (Yosys, 64 trees with non-degenerate random gates) | 2.97 | 0.80 | 0.44 |
+| `cycles` through SPI (top level) | 99,253 | 102,133 | (not run) |
+
+Verification: the generated S = 2 / 4 / 16 cores are bit-exact with the golden on random shared-wiring networks (S = 4: 50 images and the gaps/stalls test; S = 2, 16: 4 images); a mutated gate is detected (`--mutate 1:0:6`: FAIL as expected; a mutation can be masked in a random network, e.g. 2:5:3).
+
+Line buffers, window registers and the head still grow with the logical width; for trained networks (many pass-through gates, which S = 1 removes for free) the real saving must be measured with Vivado on the trained shared-wiring network (`p2_k256_share4` of the sweep).
+
+### Top level (`rtl/l02/top_logic_l02.v`, `rtl/l02/top_zero7_l02.v`)
+`rtl/top_logic.v` / `rtl/top_zero7.v` of M04 with `lgn_core` instead of `cnn_core`: same SPI frames, image buffer, cycle counter and LEDs, so the Pi side is unchanged.
+
+| | CNN top (M04) | L02 top |
+|---|---|---|
+| `cycles` per image (spec section 6, SCLK = clk_sys/4) | 221,983 | **99,253** (2.24x faster) |
+| Compute part (first pixel -> label) | 123,702 | 972 |
+| Resources | 6,749 LUT / 7,761 FF / 12 BRAM36 / 29 DSP48E1 (Vivado, routed) | about 4,170 LUT + 564 LUTRAM + 80 SRL / 5,337 FF / 1 BRAM36 / 0 DSP48E1 (Yosys estimate) |
+
+`python scripts/run_top_l02.py`: 10 images through SPI, label = L02 golden, reported cycles = observed, LEDs correct (PASS). Vivado: `scripts/synth_l02.tcl -tclargs core|top`.
+
 ## Files
 | File | Role |
 |---|---|
@@ -98,6 +150,13 @@ vivado -mode batch -nojournal -nolog -source scripts/lgn_core_ooc.tcl     # repo
 | `rtl/l02/lgn_core.v` | generated core; regenerate after every new export |
 | `tb/test_lgn_core.py`, `scripts/run_lgn_core.py` | cocotb test |
 | `scripts/lgn_core_ooc.tcl` | Vivado OOC synthesis + placement on xc7s25 |
+| `python/l02_selftest.py` | golden == PyTorch hard forward for every training option |
+| `python/l02_teacher.py` | ResNet-18 teacher for distillation (PC only) |
+| `scripts/l02_gpu_sweep.sh` | GPU training sweep (teacher, recipes, wider / shared-wiring networks) |
+| `scripts/l02_yosys_est.py` | Yosys estimate of a generated core (trained or random network) |
+| `rtl/l02/top_logic_l02.v`, `rtl/l02/top_zero7_l02.v` | top level with SPI, image buffer, LEDs |
+| `tb/test_top_l02.py`, `scripts/run_top_l02.py` | SPI test of the top level |
+| `scripts/synth_l02.tcl` | Vivado: core OOC or top_zero7_l02, synth + place + route |
 
 ## Next steps
 1. Run Vivado OOC to get real LUT/FF counts and WNS at 100 MHz.

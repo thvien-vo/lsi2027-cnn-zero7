@@ -188,6 +188,8 @@ A second track next to the int8 CNN: a convolutional differentiable logic gate n
 | Cycles per image | 1,025 (97,500 images/s at 100 MHz) |
 | Resources (Yosys estimate) | about 4,600 LUT, 6,300 FF, 0 DSP48E1, 0 BRAM |
 | Verification | 50 images bit-exact (label + 4 class counts), gaps/stalls, mutation check |
+| Top level through SPI (`rtl/l02/top_zero7_l02.v`) | 10 images = golden; `cycles` 99,253 per image (CNN top: 221,983) |
+| v2 | distillation, LightLUT/Gumbel, learnable and shared wiring (training); time-multiplexed tree blocks (`--tm S`) in the core |
 
 ```
 python python/l02_lgn.py train [--device cuda]   # train, best hard validation checkpoint
@@ -195,6 +197,10 @@ python python/l02_lgn.py export                  # rtl/mem/l02/lgn.json
 python python/l02_golden.py                      # test accuracy, golden == PyTorch hard model
 python python/l02_gen_rtl.py                     # rtl/l02/lgn_core.v
 python scripts/run_lgn_core.py                   # cocotb, 50 images (--quick: 4)
+python python/l02_selftest.py                    # every training option: golden == PyTorch hard model
+bash scripts/l02_gpu_sweep.sh all                # GPU sweep: teacher, recipes, wider networks
+python scripts/run_top_l02.py                    # top level, 10 images through SPI
+vivado -mode batch -nojournal -nolog -source scripts/synth_l02.tcl -tclargs <core|top>
 ```
 
 ## Roadmap
