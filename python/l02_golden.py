@@ -98,8 +98,8 @@ def main():
     # the golden must agree with the PyTorch hard forward on every count
     ck = torch.load(CKPT, map_location="cpu")
     cfg = ck["cfg"]
-    m = LGN(cfg["t"], cfg["ks"], cfg["head"], cfg["tau"], cfg["seed"])
-    m.load_state_dict(ck["state"])
+    m = LGN.from_cfg(cfg)
+    m.load_state(ck["state"])
     m.eval()
     with torch.no_grad():
         ref = m(x[:500], hard=True).numpy().astype(np.int64)
