@@ -2,7 +2,9 @@
 # L02 v2 - training sweep on the PC GPU (RTX 4050, 6 GB). Run from the repo root:
 #   bash scripts/l02_gpu_sweep.sh 0      # stronger teacher: ResNet-18, about 30 min
 #   bash scripts/l02_gpu_sweep.sh 1      # recipe comparison at the current L02 size (10 runs x 60 epochs)
-#   bash scripts/l02_gpu_sweep.sh 2      # wider networks with the KD recipe (5 runs x 100 epochs)
+#   bash scripts/l02_gpu_sweep.sh 2      # wider networks with the KD recipe (6 runs x 100 epochs)
+#                                        # share S: S trees per wiring = 1 physical tree in the
+#                                        # time-multiplexed core (python/l02_gen_rtl.py --tm)
 #   bash scripts/l02_gpu_sweep.sh all    # 0, 1 and 2 one after the other (leave it overnight)
 # Every run writes python/out/sweep/NAME.log and appends one line to python/out/sweep/summary.txt:
 #   NAME RESULT val <hard val %> test <hard test %> ckpt <file> | <options>
@@ -55,6 +57,7 @@ phase2() {
   run p2_k256_share4    $R --k 256 512 1024 --head 2048 1024 --share 4 --ckpt-blocks
   run p2_k128_h4k       $R --k 128 256 512 --head 4096 2048
   run p2_k128_t15       $R --k 128 256 512 --head 2048 1024 --t 15
+  run p2_k512_share8    $R --k 512 1024 2048 --head 2048 1024 --share 8 --ckpt-blocks --bs 64
 }
 
 case "${1:-1}" in
