@@ -5,6 +5,7 @@ network is exactly what the integer hardware computes), then trained with per-ch
 conv weights, one shared per-tensor int8 scale for fc (so the int32 logits are comparable) and
 per-tensor uint8 post-ReLU activations. Input pixels are the uint8 grid k/255.
 Usage: python python/qat.py --float-ckpt python/out/float_best_w2.pt --epochs 20
+Optional distillation during QAT: --teacher python/out/l02_teacher.pt (see train_float.py).
 """
 
 import argparse
@@ -23,7 +24,7 @@ from brevitas.quant import Int8WeightPerChannelFloat, Int8WeightPerTensorFloat, 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from data import SEED, load_splits  # noqa: E402
 from model import Cnn4  # noqa: E402
-from train_float import augment  # noqa: E402
+from train_float import augment, kd_loss  # noqa: E402
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out")
 
@@ -102,6 +103,9 @@ def main():
     ap.add_argument("--bs", type=int, default=128)
     ap.add_argument("--lr", type=float, default=3e-4)
     ap.add_argument("--out", default=os.path.join(OUT, "qat_best_w2.pt"))
+    ap.add_argument("--teacher", default="", help="teacher checkpoint for distillation")
+    ap.add_argument("--kd-alpha", type=float, default=0.9)
+    ap.add_argument("--kd-t", type=float, default=4.0)
     args = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
 
@@ -116,6 +120,11 @@ def main():
     q, fm = build_from_float(args.float_ckpt)
     fm = fm.to(dev)
     q = q.to(dev)
+    teacher = None
+    if args.teacher:
+        from l02_lgn import load_teacher
+        teacher, tva = load_teacher(args.teacher, dev)
+        print(f"teacher {args.teacher} (val {tva:.4f}), alpha {args.kd_alpha}, T {args.kd_t}")
     fa = evaluate(fm, xte, yte)
     print(f"float test accuracy (reference): {fa * 100:.2f}%")
 
@@ -130,7 +139,12 @@ def main():
         for k in range(0, len(xtr), args.bs):
             idx = perm[k:k + args.bs]
             xb = to_grid(augment(xtr[idx].float() / 255.0))
-            loss = F.cross_entropy(q(xb), ytr[idx])
+            if teacher is None:
+                loss = F.cross_entropy(q(xb), ytr[idx])
+            else:
+                with torch.no_grad():
+                    tl_ = teacher(xb)
+                loss = kd_loss(q(xb), tl_, ytr[idx], args.kd_alpha, args.kd_t)
             opt.zero_grad(set_to_none=True)
             loss.backward()
             opt.step()

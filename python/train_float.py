@@ -2,7 +2,10 @@
 
 GPU augmentation: horizontal flip, 32x32 crop with padding 4, mild brightness change.
 Adam + cosine LR; the best model by validation accuracy is saved (no augmentation on val).
+Optional knowledge distillation (--teacher, e.g. the L02 ResNet-18 python/out/l02_teacher.pt):
+loss = (1 - a) * CE + a * T^2 * KL(student/T || teacher/T). The teacher only runs on the PC.
 Usage: python python/train_float.py --width-mult 1 --epochs 60
+       python python/train_float.py --width-mult 2 --epochs 150 --teacher python/out/l02_teacher.pt --tag _w2_kd
 """
 
 import argparse
@@ -19,6 +22,12 @@ import torch.nn.functional as F
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from data import SEED, load_splits  # noqa: E402
 from model import Cnn4  # noqa: E402
+
+
+def kd_loss(out, tl, y, alpha, t):
+    """Cross entropy mixed with the soft-target KL divergence of Hinton et al. (2015)."""
+    kd = F.kl_div(F.log_softmax(out / t, 1), F.softmax(tl / t, 1), reduction="batchmean") * t * t
+    return (1 - alpha) * F.cross_entropy(out, y) + alpha * kd
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out")
 
@@ -61,6 +70,9 @@ def main():
     ap.add_argument("--lr", type=float, default=2e-3)
     ap.add_argument("--wd", type=float, default=1e-4)
     ap.add_argument("--tag", default="")
+    ap.add_argument("--teacher", default="", help="teacher checkpoint for distillation")
+    ap.add_argument("--kd-alpha", type=float, default=0.9)
+    ap.add_argument("--kd-t", type=float, default=4.0)
     args = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
 
@@ -74,6 +86,11 @@ def main():
     mean = (xtr.float() / 255).mean((0, 2, 3)).tolist()
     std = (xtr.float() / 255).std((0, 2, 3)).tolist()
     model = Cnn4(args.width_mult, mean, std).to(dev)
+    teacher = None
+    if args.teacher:
+        from l02_lgn import load_teacher
+        teacher, tva = load_teacher(args.teacher, dev)
+        print(f"teacher {args.teacher} (val {tva:.4f}), alpha {args.kd_alpha}, T {args.kd_t}")
     opt = torch.optim.Adam(model.parameters(), lr=args.lr, weight_decay=args.wd)
     steps_per_ep = math.ceil(len(xtr) / args.bs)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, args.epochs * steps_per_ep)
@@ -92,7 +109,12 @@ def main():
             xb = augment(xtr[idx].float() / 255.0)
             yb = ytr[idx]
             out = model(xb)
-            loss = F.cross_entropy(out, yb)
+            if teacher is None:
+                loss = F.cross_entropy(out, yb)
+            else:
+                with torch.no_grad():
+                    tl_ = teacher(xb)
+                loss = kd_loss(out, tl_, yb, args.kd_alpha, args.kd_t)
             opt.zero_grad(set_to_none=True)
             loss.backward()
             opt.step()
