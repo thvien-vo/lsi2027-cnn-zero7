@@ -8,10 +8,11 @@ Files in tb/vectors/ (one hex value per line):
   fc_XXX.hex     4 int32 logits, 8 hex digits
   label_XXX.txt  line 1: golden label; line 2: true label (-1 for synthetic images)
   manifest.json  category of every vector
-Usage: python python/make_vectors.py
+Usage: python python/make_vectors.py [--ckpt python/out/qat_best_w2.pt]
 """
 
 import json
+import argparse
 import os
 import sys
 
@@ -60,6 +61,10 @@ def hexlines(arr, digits):
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--ckpt", default=os.path.join(ROOT, "python", "out", "qat_best_w2.pt"),
+                    help="the QAT checkpoint that python/export.py exported to rtl/mem")
+    args = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     os.makedirs(VEC, exist_ok=True)
     p = load_params()
@@ -76,7 +81,7 @@ def main():
     lab, logit = np.concatenate(lab), np.concatenate(logit)
     lay = {k: np.concatenate(v) for k, v in lay.items()}
 
-    ck = torch.load(os.path.join(ROOT, "python", "out", "qat_best_w2.pt"), map_location="cpu")
+    ck = torch.load(args.ckpt, map_location="cpu")
     q = QuantCnn(ck["width_mult"]); q.load_state_dict(ck["state_dict"]); q.eval()
     with torch.no_grad():
         fq = np.concatenate([q(torch.from_numpy(x[k:k + 500]).float() / 255.0).argmax(1).numpy()
