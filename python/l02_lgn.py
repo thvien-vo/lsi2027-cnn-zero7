@@ -237,10 +237,17 @@ class TreeConv(nn.Module):
 
 class GateLayer(nn.Module):
     """n_out 2-input gates on n_in inputs. Input a/b of gate i chooses 1 of M candidates;
-    candidate 0 is the fixed random wiring of difflogic (every input used)."""
+    candidate 0 is the fixed random wiring of difflogic (every input used).
 
-    def __init__(self, n_in, n_out, rng, gfn, cand=1):
+    phases = P > 1 (head sharing): the layer has P x n_out logical gates; gate (p, i) of every
+    phase p uses the same wires a_i, b_i and its own gate type. The first head layer reads the
+    flattened features (same for all phases), a later layer reads the outputs of its own phase,
+    so the P phases form P sub-heads with one wiring: a time-multiplexed core can evaluate them
+    one after the other on n_out physical gates and add their class counts."""
+
+    def __init__(self, n_in, n_out, rng, gfn, cand=1, phases=1):
         super().__init__()
+        assert cand == 1 or phases == 1, "learnable head wiring and head sharing are not combined"
         perm = np.concatenate([rng.permutation(n_in) for _ in range(math.ceil(2 * n_out / n_in))])
         ia = np.zeros((n_out, cand), dtype=np.int64)
         ib = np.zeros((n_out, cand), dtype=np.int64)
@@ -248,10 +255,14 @@ class GateLayer(nn.Module):
         if cand > 1:
             ia[:, 1:] = rng.integers(0, n_in, (n_out, cand - 1))
             ib[:, 1:] = rng.integers(0, n_in, (n_out, cand - 1))
-        self.gfn, self.cand = gfn, cand
+        self.gfn, self.cand, self.phases, self.n_in, self.n_out = gfn, cand, phases, n_in, n_out
         self.register_buffer("ia", torch.from_numpy(ia))
         self.register_buffer("ib", torch.from_numpy(ib))
-        self.z = nn.Parameter(gfn.init(n_out))
+        if phases == 1:
+            self.z = nn.Parameter(gfn.init(n_out))
+        else:
+            z = gfn.init(phases, n_out)
+            self.z = nn.Parameter(z + torch.randn_like(z) * 0.5)   # break the symmetry of the phases
         if cand > 1:
             c = torch.randn(n_out, 2, cand) * 0.1
             c[:, :, 0] += 1.0                                       # prefer the difflogic wire
@@ -267,24 +278,33 @@ class GateLayer(nn.Module):
         return self.ia.gather(1, j[:, :1])[:, 0], self.ib.gather(1, j[:, 1:])[:, 0]
 
     def forward(self, x, hard=False):
-        ca = None if self.c is None else self.c[:, 0]
-        cb = None if self.c is None else self.c[:, 1]
-        a = pick(x, self.ia, ca, hard, self.cand_w)
-        b = pick(x, self.ib, cb, hard, self.cand_w)
-        return gate(a, b, self.gfn.coef(self.z, hard))
+        if self.phases == 1:
+            ca = None if self.c is None else self.c[:, 0]
+            cb = None if self.c is None else self.c[:, 1]
+            a = pick(x, self.ia, ca, hard, self.cand_w)
+            b = pick(x, self.ib, cb, hard, self.cand_w)
+            return gate(a, b, self.gfn.coef(self.z, hard))
+        w = self.gfn.coef(self.z, hard).unsqueeze(0)               # 1, P, n_out, 4
+        if x.dim() == 2:                                            # first head layer
+            a = x.index_select(1, self.ia[:, 0]).unsqueeze(1)       # N, 1, n_out
+            b = x.index_select(1, self.ib[:, 0]).unsqueeze(1)
+        else:                                                       # N, P, n_in: own phase
+            a = x.index_select(2, self.ia[:, 0])
+            b = x.index_select(2, self.ib[:, 0])
+        return gate(a, b, w)                                        # N, P, n_out
 
 
 class LGN(nn.Module):
     def __init__(self, t=7, ks=(64, 128, 256), head=(2048, 1024), tau=10.0, seed=2027,
                  param="raw", sampling="soft", gtemp=1.0, cand_conv=1, cand_head=1, two_ch=True,
-                 res=None, share=1):
+                 res=None, share=1, head_share=1):
         super().__init__()
         rng = np.random.default_rng(seed)
         self.thr = thresholds(t)
         self.cfg = {"t": t, "ks": list(ks), "head": list(head), "tau": tau, "seed": seed,
                     "param": param, "sampling": sampling, "gtemp": gtemp,
                     "cand_conv": cand_conv, "cand_head": cand_head, "two_ch": two_ch, "res": res,
-                    "share": share}
+                    "share": share, "head_share": head_share}
         self.gfn = GateFn(param, sampling, gtemp, res)
         c = 3 * t
         self.convs = nn.ModuleList()
@@ -294,10 +314,11 @@ class LGN(nn.Module):
         n = 4 * ks[-1]                                            # 2x2 pixels after pool 3
         self.head = nn.ModuleList()
         for m in head:
-            self.head.append(GateLayer(n, m, rng, self.gfn, cand_head))
+            self.head.append(GateLayer(n, m, rng, self.gfn, cand_head, head_share))
             n = m
         assert n % 4 == 0
-        self.g = n // 4
+        self.head_share = head_share
+        self.g = n // 4 * head_share                               # logical bits per class
         self.tau = tau
         self.ckpt_blocks = False
         self.act_dtype = torch.float32           # bf16 halves memory traffic on the GPU
@@ -307,7 +328,7 @@ class LGN(nn.Module):
     @staticmethod
     def from_cfg(cfg):
         keys = ["t", "ks", "head", "tau", "seed", "param", "sampling", "gtemp",
-                "cand_conv", "cand_head", "two_ch", "res", "share"]
+                "cand_conv", "cand_head", "two_ch", "res", "share", "head_share"]
         return LGN(**{k: cfg[k] for k in keys if k in cfg})
 
     def load_state(self, state):
@@ -333,6 +354,8 @@ class LGN(nn.Module):
         x = x.permute(0, 2, 3, 1).reshape(x.shape[0], -1)       # pixel-major: p * K3 + k
         for layer in self.head:
             x = layer(x, hard)
+        if x.dim() == 3:                                         # head sharing: N, P, n_last
+            return x.float().view(x.shape[0], x.shape[1], 4, -1).sum((1, 3))
         return x.float().view(-1, 4, self.g).sum(-1)             # class counts (popcount)
 
     def stats(self):
@@ -402,7 +425,7 @@ def train(args):
         xtr, ytr = xtr[:args.subset], ytr[:args.subset]
     model = LGN(args.t, args.k, args.head, args.tau, args.seed, args.param, args.sampling,
                 args.gtemp, args.cand_conv, args.cand_head, not args.any_ch, args.res,
-                args.share).to(dev)
+                args.share, args.head_share).to(dev)
     model.ckpt_blocks = args.ckpt_blocks
     model.act_dtype = {"none": torch.float32, "bf16": torch.bfloat16, "fp16": torch.float16}[args.half]
     if dev.startswith("cuda") and args.half == "bf16":
@@ -498,9 +521,22 @@ def export(args):
         ch, pos = conv.leaves()
         d["convs"].append({"c_in": conv.c_in, "k": conv.k, "ch": ch.tolist(),
                            "pos": pos.tolist(), "op": gfn.ids(conv.z).tolist()})
-    for layer in model.head:
+    P = model.head_share
+    prev_m = None
+    for li, layer in enumerate(model.head):
         a, b = layer.wires()
-        d["head"].append({"a": a.tolist(), "b": b.tolist(), "op": gfn.ids(layer.z).tolist()})
+        a, b, op = a.tolist(), b.tolist(), gfn.ids(layer.z).reshape(-1).tolist()
+        if P > 1:                     # logical gate p*m + j (phase-major), wires inside phase p
+            m = layer.n_out
+            off = [p * prev_m if li > 0 else 0 for p in range(P)]
+            a = [off[p] + a[j] for p in range(P) for j in range(m)]
+            b = [off[p] + b[j] for p in range(P) for j in range(m)]
+            if li == len(model.head) - 1:          # group sum: class-major blocks of P*m/4 bits
+                q = m // 4
+                order = [p * m + c * q + r for c in range(4) for p in range(P) for r in range(q)]
+                a, b, op = [a[i] for i in order], [b[i] for i in order], [op[i] for i in order]
+            prev_m = m
+        d["head"].append({"a": a, "b": b, "op": op})
     os.makedirs(os.path.dirname(args.out), exist_ok=True)
     with open(args.out, "w") as f:
         json.dump(d, f, separators=(",", ":"))
@@ -531,6 +567,8 @@ def main():
                     help="residual init strength (raw: z_A, default 5; light: +-logit, default 3)")
     ap.add_argument("--share", type=int, default=1,
                     help="groups of S trees share one wiring (S gate sets per physical tree)")
+    ap.add_argument("--head-share", type=int, default=1,
+                    help="P sub-heads with one wiring (--head gives the widths of one phase)")
     ap.add_argument("--any-ch", action="store_true", help="tree leaves from any channel (not 2)")
     ap.add_argument("--teacher", default="", help="float CNN checkpoint for distillation")
     ap.add_argument("--kd-alpha", type=float, default=0.7)

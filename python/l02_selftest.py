@@ -30,6 +30,8 @@ CASES = [
     dict(param="raw", sampling="soft", cand_conv=4, cand_head=4),
     dict(param="light", sampling="soft", cand_conv=8, cand_head=4, two_ch=False),
     dict(param="raw", sampling="gumbel", cand_conv=4, share=4, res=2.0),
+    dict(param="raw", sampling="soft", head_share=4),
+    dict(param="light", sampling="soft", share=2, head_share=2),
 ]
 
 
