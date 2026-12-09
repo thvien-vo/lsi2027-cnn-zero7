@@ -140,6 +140,20 @@ Line buffers, window registers and the head still grow with the logical width; f
 
 `python scripts/run_top_l02.py`: 10 images through SPI, label = L02 golden, reported cycles = observed, LEDs correct (PASS). Vivado: `scripts/synth_l02.tcl -tclargs core|top`.
 
+### Phase 4: input encoding and LUT6 kernels (`scripts/l02_p4.sh`)
+Phases 1-3 stopped near 60% test whatever the width, head or recipe, so phase 4 changes what a kernel can compute and what it sees.
+
+| Option | What changes | RTL |
+|---|---|---|
+| `--color ycocg` | integer YCoCg-R colour transform before the thermometer (luma + 2 chroma channels instead of R, G, B) | 4 ten-bit adders, no multiplier |
+| `--thr quantile` | per channel, T thresholds at the training-pixel quantiles (distributive thermometer of DWN, ICML 2024) instead of 7 equal steps | comparator constants only |
+| `--node lut` | kernel = two learnable 6-input truth tables (one LUT6 each) + one 2-input gate: 12 leaves instead of 8, any function of each 6 | `lut6(64'h..., {6 leaves})` |
+| `--lut-mode fd` (default) | exact table lookup in the forward pass, gradient by scatter (tables) and finite difference (leaves), as DWN; `ml` = multilinear interpolation (64x the memory) | - |
+
+Checks: `l02_selftest.py` (golden == PyTorch hard for YCoCg + per-channel thresholds, LUT6 fd/ml, LUT4 with any-channel leaves); `run_lgn_core.py --json` on a random LUT6 + YCoCg network: 50 images bit-exact, a flipped table bit is detected (`--mutate 1:0:0` FAIL; 1:3:63 is masked because that table entry is never addressed). Yosys, random 64/128/256 + 2,048/1,024 network: tree kernels 5,360 LUT, LUT6 kernels 6,168 LUT (+15%). `--tm S` does not support LUT kernels.
+
+CPU check only (10,000 training images, 6 epochs, 16/32/64 kernels): LUT6 kernels learn faster (33.9% vs 26.6% after epoch 1) but end equal (44.9% vs 44.7% test). The GPU runs at the deployed size decide.
+
 ## Files
 | File | Role |
 |---|---|
@@ -153,6 +167,7 @@ Line buffers, window registers and the head still grow with the logical width; f
 | `python/l02_selftest.py` | golden == PyTorch hard forward for every training option |
 | `python/l02_teacher.py` | ResNet-18 teacher for distillation (PC only) |
 | `scripts/l02_gpu_sweep.sh` | GPU training sweep (teacher, recipes, wider / shared-wiring networks) |
+| `scripts/l02_p4.sh` | GPU sweep of phase 4 (YCoCg, quantile thresholds, LUT6 kernels, learnable wiring) |
 | `scripts/l02_yosys_est.py` | Yosys estimate of a generated core (trained or random network) |
 | `rtl/l02/top_logic_l02.v`, `rtl/l02/top_zero7_l02.v` | top level with SPI, image buffer, LEDs |
 | `tb/test_top_l02.py`, `scripts/run_top_l02.py` | SPI test of the top level |

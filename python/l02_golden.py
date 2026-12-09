@@ -40,10 +40,46 @@ def gate(a, b, op):
     return (w[..., 0] + w[..., 1] * a + w[..., 2] * b + w[..., 3] * a * b).astype(np.uint8)
 
 
-def encode(img, thr):
-    """img uint8 (N,3,H,W) -> bits uint8 (N, 3*T, H, W), channel c*T + i = (x_c >= thr[i])."""
-    t = np.array(thr, dtype=np.int16).reshape(1, 1, -1, 1, 1)
+def ycocg(img):
+    """Integer YCoCg-R: co = r - b; t = b + (co >> 1); cg = g - t; y = t + (cg >> 1);
+    channels [y, (co + 256) >> 1, (cg + 256) >> 1], all uint8."""
+    v = img.astype(np.int32)
+    r, g, b = v[:, 0], v[:, 1], v[:, 2]
+    co = r - b
+    t = b + (co >> 1)
+    cg = g - t
+    y = t + (cg >> 1)
+    return np.stack([y, (co + 256) >> 1, (cg + 256) >> 1], 1).astype(np.uint8)
+
+
+def encode(img, thr, color="rgb"):
+    """img uint8 (N,3,H,W) -> bits uint8 (N, 3*T, H, W), channel c*T + i = (x_c >= thr[c][i])
+    (thr: T shared thresholds or 3 lists, one per colour channel)."""
+    if color == "ycocg":
+        img = ycocg(img)
+    t = np.array(thr, dtype=np.int16)
+    t = t.reshape(1, 1, -1, 1, 1) if t.ndim == 1 else t.reshape(1, 3, -1, 1, 1)
     return (img.astype(np.int16)[:, :, None] >= t).reshape(img.shape[0], -1, *img.shape[2:]).astype(np.uint8)
+
+
+def lut_conv(x, layer):
+    """LUT kernel: 2 nodes of n leaves (node j reads leaves j*n .. j*n+n-1; bit i of the table
+    index = leaf i of the node), node value = bit 'index' of tt[k][j]; root = gate op[k](a, b)."""
+    n, c, h, w = x.shape
+    ho, wo = h - 2, w - 2
+    win = np.stack([x[:, :, ky:ky + ho, kx:kx + wo] for ky in range(3) for kx in range(3)], 1)
+    win = win.reshape(n, 9 * c, ho, wo)
+    ch, pos, m = np.array(layer["ch"]), np.array(layer["pos"]), layer["n"]
+    k = ch.shape[0]
+    leaf = win[:, (pos * c + ch).reshape(-1)].reshape(n, k, 2, m, ho, wo).astype(np.int64)
+    idx = sum(leaf[:, :, :, i] << i for i in range(m))                    # N,K,2,ho,wo
+    tt = np.array([[int(v) for v in row] for row in layer["tt"]], dtype=object)
+    bits = np.array([[[(int(tt[kk, j]) >> e) & 1 for e in range(2 ** m)] for j in range(2)]
+                     for kk in range(k)], dtype=np.uint8)                  # K,2,2^n
+    kk = np.arange(k).reshape(1, k, 1, 1)
+    a = bits[kk, 0, idx[:, :, 0]]
+    b = bits[kk, 1, idx[:, :, 1]]
+    return gate(a, b, np.array(layer["op"])[None, :, None, None])
 
 
 def tree_conv(x, layer):
@@ -69,9 +105,10 @@ def or_pool(x):
 def infer(img, net, layers=False):
     """img uint8 (N,3,32,32). Returns (labels, counts (N,4)[, dict of per-block outputs])."""
     out = {}
-    x = encode(img, net["thr"])
+    x = encode(img, net["thr"], net.get("color", "rgb"))
     for b, layer in enumerate(net["convs"], 1):
-        x = or_pool(tree_conv(x, layer))
+        conv = lut_conv if layer.get("kind") == "lut" else tree_conv
+        x = or_pool(conv(x, layer))
         out[f"pool{b}"] = x
     x = x.transpose(0, 2, 3, 1).reshape(x.shape[0], -1)              # pixel-major p*K3 + k
     for h, layer in enumerate(net["head"], 1):

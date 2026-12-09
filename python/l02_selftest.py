@@ -32,6 +32,10 @@ CASES = [
     dict(param="raw", sampling="gumbel", cand_conv=4, share=4, res=2.0),
     dict(param="raw", sampling="soft", head_share=4),
     dict(param="light", sampling="soft", share=2, head_share=2),
+    dict(param="raw", sampling="soft", color="ycocg", thr=[[5, 60, 200], [100, 128, 150], [90, 128, 170]]),
+    dict(param="raw", sampling="soft", node="lut", lut_n=6),
+    dict(param="raw", sampling="soft", node="lut", lut_n=6, lut_mode="ml"),
+    dict(param="light", sampling="soft", node="lut", lut_n=4, two_ch=False, color="ycocg"),
 ]
 
 
@@ -74,7 +78,7 @@ def main():
         if case["sampling"] == "soft":
             with torch.no_grad():
                 for n, p in m.named_parameters():
-                    if n.endswith(".z") and case["param"] == "light":
+                    if n.endswith(".tt") or (n.endswith(".z") and case["param"] == "light"):
                         p.copy_(torch.sign(p) * 100)
                     else:                                       # softmax logits -> one-hot
                         p.copy_(torch.nn.functional.one_hot(p.argmax(-1), p.shape[-1]) * 100.0)

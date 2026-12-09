@@ -76,10 +76,22 @@ def tree_expr(win, c_in, ch, pos, op, remap=lambda c: c):
     return g(op[6], l2[0], l2[1])
 
 
+def lut_expr(win, c_in, ch, pos, tt, n, op, remap=lambda c: c):
+    """LUT kernel: two n-input table nodes (leaf i of a node = bit i of the index) and one root gate."""
+    nodes = []
+    for j in range(2):
+        leaves = [f"{win}[{pos[j * n + i] * c_in + remap(ch[j * n + i])}]" for i in range(n)]
+        idx = "{" + ", ".join(reversed(leaves)) + "}"
+        nodes.append(f"lut{n}({1 << n}'h{int(tt[j]):0{(1 << n) // 4}x}, {idx})")
+    return g(op, nodes[0], nodes[1])
+
+
 def gen(net, mutate=None, tm=None):
     t = net["cfg"]["t"]
     S = tm if tm is not None else int(net["cfg"].get("share", 1) or 1)
     assert S >= 1 and (S & (S - 1)) == 0, "time-multiplexing factor must be a power of 2"
+    luts = sorted({c["n"] for c in net["convs"] if c.get("kind") == "lut"})
+    assert not (luts and S > 1), "LUT kernels are not time-multiplexed"
     if S > 1:
         for layer in net["convs"]:
             assert layer["k"] % S == 0
@@ -100,7 +112,10 @@ def gen(net, mutate=None, tm=None):
     assert sizes[-1] == 2, sizes
     if mutate:
         b, k, i = mutate
-        convs[b]["op"][k][i] = (convs[b]["op"][k][i] + 1) % 16
+        if convs[b].get("kind") == "lut":                            # flip one table bit (i < 2^n)
+            convs[b]["tt"][k][0] = int(convs[b]["tt"][k][0]) ^ (1 << i)
+        else:
+            convs[b]["op"][k][i] = (convs[b]["op"][k][i] + 1) % 16
 
     L = []
     w = L.append
@@ -137,12 +152,29 @@ def gen(net, mutate=None, tm=None):
         w("        input a, b;")
         w("        gt = tt[{ph, a, b}];")
         w("    endfunction")
+    for n in luts:
+        w(f"    // {n}-input table node: bit i of the index is leaf i")
+        w(f"    function lut{n};")
+        w(f"        input [{(1 << n) - 1}:0] tt;")
+        w(f"        input [{n - 1}:0] i;")
+        w(f"        lut{n} = tt[i];")
+        w("    endfunction")
     w("")
-    w(f"    // thermometer: bit c*{t} + i = (colour c >= threshold i)")
+    col = ["in_data[7:0]", "in_data[15:8]", "in_data[23:16]"]
+    if net.get("color", "rgb") == "ycocg":
+        w("    // YCoCg-R colour transform, unsigned 10-bit adders (every result is in 0..255):")
+        w("    // co2 = (r - b + 256) >> 1, t = b + co2 - 128, cg2 = (g - t + 256) >> 1, y = t + cg2 - 128")
+        w("    wire [9:0] co2_w = ({2'b0, in_data[7:0]} + 10'd256 - {2'b0, in_data[23:16]}) >> 1;")
+        w("    wire [9:0] ct_w  = {2'b0, in_data[23:16]} + co2_w - 10'd128;")
+        w("    wire [9:0] cg2_w = ({2'b0, in_data[15:8]} + 10'd256 - ct_w) >> 1;")
+        w("    wire [9:0] cy_w  = ct_w + cg2_w - 10'd128;")
+        col = ["cy_w[7:0]", "co2_w[7:0]", "cg2_w[7:0]"]
+    thr3 = thr if isinstance(thr[0], list) else [thr] * 3
+    w(f"    // thermometer: bit c*{t} + i = (colour c >= threshold c,i)")
     w(f"    wire [{3 * t - 1}:0] enc_w;")
     for c in range(3):
-        for i, th in enumerate(thr):
-            w(f"    assign enc_w[{c * t + i}] = (in_data[{c * 8 + 7}:{c * 8}] >= 8'd{th});")
+        for i, th in enumerate(thr3[c]):
+            w(f"    assign enc_w[{c * t + i}] = ({col[c]} >= 8'd{th});")
     src_v, src_d, c_in = "in_fire", "enc_w", 3 * t
     remap = lambda c: c                                              # noqa: E731
     for b, layer in enumerate(convs, 1):
@@ -158,7 +190,12 @@ def gen(net, mutate=None, tm=None):
         if S == 1:
             w(f"    wire [{k - 1}:0] t{b}_w;")
             for j in range(k):
-                w(f"    assign t{b}_w[{j}] = {tree_expr(f'w{b}_d', c_in, layer['ch'][j], layer['pos'][j], layer['op'][j], remap)};")
+                if layer.get("kind") == "lut":
+                    e = lut_expr(f"w{b}_d", c_in, layer["ch"][j], layer["pos"][j], layer["tt"][j],
+                                 layer["n"], layer["op"][j], remap)
+                else:
+                    e = tree_expr(f"w{b}_d", c_in, layer["ch"][j], layer["pos"][j], layer["op"][j], remap)
+                w(f"    assign t{b}_w[{j}] = {e};")
             w(f"    reg  [{k - 1}:0] t{b}_q;")
             w(f"    reg          t{b}_v;")
             w(f"    always @(posedge clk_sys) t{b}_q <= t{b}_w;")

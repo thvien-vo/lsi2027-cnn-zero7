@@ -153,9 +153,52 @@ def thresholds(t):
     return [int(round(256 * i / (t + 1))) for i in range(1, t + 1)]
 
 
-def encode(x_u8, thr):
-    """uint8 (N,3,H,W) -> float bits (N, 3*T, H, W); channel c*T + i = (x_c >= thr[i])."""
-    th = torch.tensor(thr, dtype=torch.int16, device=x_u8.device).view(1, 1, -1, 1, 1)
+def ycocg(x):
+    """Integer YCoCg-R colour transform (adders and shifts only), uint8 N,3,H,W -> uint8 [Y, Co', Cg'].
+    co = r - b; t = b + (co >> 1); cg = g - t; y = t + (cg >> 1); Co' = (co + 256) >> 1, Cg' likewise."""
+    if isinstance(x, np.ndarray):
+        v = x.astype(np.int32)
+        r, g, b = v[:, 0], v[:, 1], v[:, 2]
+        co = r - b
+        t = b + (co >> 1)
+        cg = g - t
+        y = t + (cg >> 1)
+        return np.stack([y, (co + 256) >> 1, (cg + 256) >> 1], 1).astype(np.uint8)
+    v = x.to(torch.int32)
+    r, g, b = v[:, 0], v[:, 1], v[:, 2]
+    co = r - b
+    t = b + (co >> 1)
+    cg = g - t
+    y = t + (cg >> 1)
+    return torch.stack([y, (co + 256) >> 1, (cg + 256) >> 1], 1).to(torch.uint8)
+
+
+def quantile_thresholds(x_u8, t, color="rgb"):
+    """Per colour channel, T thresholds at the quantiles i/(T+1) of the training pixels
+    (distributive thermometer, DWN, Bacellar et al. ICML 2024); strictly increasing in 1..255."""
+    v = x_u8.numpy() if isinstance(x_u8, torch.Tensor) else x_u8
+    if color == "ycocg":
+        v = ycocg(v)
+    out = []
+    for c in range(3):
+        q = np.quantile(v[:, c].reshape(-1)[::7], [i / (t + 1) for i in range(1, t + 1)])
+        th, last = [], 0
+        for val in q:
+            val = int(np.ceil(val)) if np.ceil(val) > val else int(val) + 1   # bit = x >= th
+            val = max(val, last + 1)
+            th.append(min(val, 255 - (t - len(th) - 1)))
+            last = th[-1]
+        out.append(th)
+    return out
+
+
+def encode(x_u8, thr, color="rgb"):
+    """uint8 (N,3,H,W) -> float bits (N, 3*T, H, W); channel c*T + i = (x_c >= thr[c][i]).
+    thr: T shared thresholds or 3 lists (one per colour channel); color 'ycocg' transforms first."""
+    if color == "ycocg":
+        x_u8 = ycocg(x_u8)
+    th = torch.tensor(thr, dtype=torch.int16, device=x_u8.device)
+    th = th.view(1, 1, -1, 1, 1) if th.dim() == 1 else th.view(1, 3, -1, 1, 1)
     bits = (x_u8.to(torch.int16).unsqueeze(2) >= th)              # N,3,T,H,W
     return bits.flatten(1, 2).float()
 
@@ -235,6 +278,99 @@ class TreeConv(nn.Module):
         return g3[:, :, 0]
 
 
+class LutFD(torch.autograd.Function):
+    """Exact table lookup forward on the rounded leaves (output = table bit, straight-through);
+    backward: table gradient by scatter, leaf gradient by finite difference
+    p[idx with bit i = 1] - p[idx with bit i = 0] (DWN, Bacellar et al. ICML 2024). Uses
+    O(N*K*H*W) memory instead of the O(N*K*2^n*H*W) of multilinear interpolation."""
+
+    @staticmethod
+    def forward(ctx, leaf, p):
+        # leaf N,K,n,H,W in [0,1]; p K,2^n in [0,1]
+        n = leaf.shape[2]
+        k = p.shape[0]
+        idx = torch.zeros(leaf.shape[0], k, *leaf.shape[3:], dtype=torch.int64, device=leaf.device)
+        for i in range(n):
+            idx |= (leaf[:, :, i] > 0.5).long() << i
+        idx += (torch.arange(k, device=leaf.device) * (1 << n)).view(1, k, 1, 1)
+        pf = p.reshape(-1)
+        ctx.save_for_backward(idx.to(torch.int32), pf)
+        ctx.n, ctx.shape, ctx.dtype = n, p.shape, leaf.dtype
+        return (pf[idx] > 0.5).to(leaf.dtype)
+
+    @staticmethod
+    def backward(ctx, g):
+        idx, pf = ctx.saved_tensors
+        idx = idx.long()
+        gp = torch.zeros_like(pf).index_add_(0, idx.reshape(-1), g.reshape(-1).to(pf.dtype))
+        gl = torch.stack([g * (pf[idx | (1 << i)] - pf[idx & ~(1 << i)]).to(g.dtype)
+                          for i in range(ctx.n)], 2)
+        return gl, gp.view(ctx.shape)
+
+
+class LutConv(nn.Module):
+    """K kernels on a 3x3 window, no padding; kernel = 2 learnable n-input LUT nodes (n leaves each)
+    combined by one 2-input gate. A LUT node is one FPGA LUT6 (n = 6), so the kernel costs about
+    the 3 LUTs of a depth-3 gate tree but each node can be any n-input Boolean function
+    (DWN, Bacellar et al. ICML 2024; LUT nodes in BitLogic, arXiv 2602.07400).
+    Node relaxation: multilinear interpolation of sigmoid(truth table) (exact for 0/1 inputs).
+    Leaves: 2n distinct (channel, position) pairs from 2 channels (two_ch) or from all channels."""
+
+    def __init__(self, c_in, k, rng, gfn, n=6, two_ch=True, res=3.0, mode="fd"):
+        super().__init__()
+        ch = np.zeros((k, 2 * n), dtype=np.int64)
+        pos = np.zeros((k, 2 * n), dtype=np.int64)
+        for t in range(k):
+            pool_ch = rng.choice(c_in, size=2, replace=False) if two_ch else np.arange(c_in)
+            opts = [(c, p) for c in pool_ch for p in range(9)]
+            sel = rng.choice(len(opts), size=2 * n, replace=len(opts) < 2 * n)
+            for j, sidx in enumerate(sel):
+                ch[t, j], pos[t, j] = opts[sidx]
+        self.c_in, self.k, self.n, self.gfn, self.mode = c_in, k, n, gfn, mode
+        self.register_buffer("ch", torch.from_numpy(ch))
+        self.register_buffer("pos", torch.from_numpy(pos))
+        bit0 = (torch.arange(2 ** n) & 1).float() * 2 - 1           # init: node = its leaf 0
+        if mode == "fd":                                            # table values in [-1, 1]
+            self.tt = nn.Parameter(bit0.view(1, 1, -1) * 0.5 + (torch.rand(k, 2, 2 ** n) - 0.5) * 0.5)
+        else:                                                       # sigmoid logits
+            self.tt = nn.Parameter(bit0.view(1, 1, -1) * res + torch.randn(k, 2, 2 ** n) * 0.5)
+        self.z = nn.Parameter(gfn.init(k))                          # root gate (init: node 0)
+
+    def _node(self, leaf, p):
+        """leaf N,K,n,H,W in [0,1]; p K,2^n (entry e = sum bit_i << i) -> N,K,H,W."""
+        t = p.to(leaf.dtype).view(1, self.k, -1, 1, 1)
+        for i in range(self.n - 1, -1, -1):                         # contract the top bit first
+            h = t.shape[2] // 2
+            x = leaf[:, :, i:i + 1]
+            t = t[:, :, :h] * (1 - x) + t[:, :, h:] * x
+        return t[:, :, 0]
+
+    def forward(self, x, hard=False):
+        nb, c, h, w = x.shape
+        ho, wo = h - 2, w - 2
+        win = torch.stack([x[:, :, ky:ky + ho, kx:kx + wo] for ky in range(3) for kx in range(3)], 1)
+        win = win.reshape(nb, 9 * c, ho, wo)
+        leaf = win.index_select(1, (self.pos * c + self.ch).reshape(-1)).reshape(nb, self.k, 2, self.n, ho, wo)
+        if hard:
+            idx = sum(leaf[:, :, :, i].long() << i for i in range(self.n))          # N,K,2,H,W
+            tab = (self.tt > 0).to(x.dtype)                                         # K,2,2^n
+            a = tab[:, 0].view(1, self.k, -1, 1, 1).expand(nb, -1, -1, ho, wo).gather(2, idx[:, :, 0:1])[:, :, 0]
+            b = tab[:, 1].view(1, self.k, -1, 1, 1).expand(nb, -1, -1, ho, wo).gather(2, idx[:, :, 1:2])[:, :, 0]
+        elif self.mode == "fd":
+            if self.training:
+                with torch.no_grad():
+                    self.tt.clamp_(-1, 1)
+            p = (self.tt.float().clamp(-1, 1) + 1) / 2
+            a = LutFD.apply(leaf[:, :, 0], p[:, 0])
+            b = LutFD.apply(leaf[:, :, 1], p[:, 1])
+        else:
+            p = torch.sigmoid(self.tt)
+            a = self._node(leaf[:, :, 0], p[:, 0])
+            b = self._node(leaf[:, :, 1], p[:, 1])
+        wz = self.gfn.coef(self.z, hard).view(1, self.k, 1, 1, 4)
+        return gate(a, b, wz)
+
+
 class GateLayer(nn.Module):
     """n_out 2-input gates on n_in inputs. Input a/b of gate i chooses 1 of M candidates;
     candidate 0 is the fixed random wiring of difflogic (every input used).
@@ -297,19 +433,25 @@ class GateLayer(nn.Module):
 class LGN(nn.Module):
     def __init__(self, t=7, ks=(64, 128, 256), head=(2048, 1024), tau=10.0, seed=2027,
                  param="raw", sampling="soft", gtemp=1.0, cand_conv=1, cand_head=1, two_ch=True,
-                 res=None, share=1, head_share=1):
+                 res=None, share=1, head_share=1, color="rgb", thr=None, node="tree", lut_n=6, lut_mode="fd"):
         super().__init__()
         rng = np.random.default_rng(seed)
-        self.thr = thresholds(t)
+        self.thr = thr if thr is not None else thresholds(t)
+        self.color = color
         self.cfg = {"t": t, "ks": list(ks), "head": list(head), "tau": tau, "seed": seed,
                     "param": param, "sampling": sampling, "gtemp": gtemp,
                     "cand_conv": cand_conv, "cand_head": cand_head, "two_ch": two_ch, "res": res,
-                    "share": share, "head_share": head_share}
+                    "share": share, "head_share": head_share,
+                    "color": color, "thr": self.thr, "node": node, "lut_n": lut_n, "lut_mode": lut_mode}
         self.gfn = GateFn(param, sampling, gtemp, res)
         c = 3 * t
         self.convs = nn.ModuleList()
         for k in ks:
-            self.convs.append(TreeConv(c, k, rng, self.gfn, cand_conv, two_ch, share))
+            if node == "lut":
+                assert share == 1 and cand_conv == 1, "LUT kernels: no shared or learnable wiring yet"
+                self.convs.append(LutConv(c, k, rng, self.gfn, lut_n, two_ch, mode=lut_mode))
+            else:
+                self.convs.append(TreeConv(c, k, rng, self.gfn, cand_conv, two_ch, share))
             c = k
         n = 4 * ks[-1]                                            # 2x2 pixels after pool 3
         self.head = nn.ModuleList()
@@ -328,7 +470,8 @@ class LGN(nn.Module):
     @staticmethod
     def from_cfg(cfg):
         keys = ["t", "ks", "head", "tau", "seed", "param", "sampling", "gtemp",
-                "cand_conv", "cand_head", "two_ch", "res", "share", "head_share"]
+                "cand_conv", "cand_head", "two_ch", "res", "share", "head_share", "color", "thr",
+                "node", "lut_n", "lut_mode"]
         return LGN(**{k: cfg[k] for k in keys if k in cfg})
 
     def load_state(self, state):
@@ -345,7 +488,7 @@ class LGN(nn.Module):
         return F.max_pool2d(conv(x, hard), 2)                    # OR pool = max t-conorm
 
     def forward(self, x_u8, hard=False):
-        x = encode(x_u8, self.thr).to(self.act_dtype if not hard else self.hard_dtype)
+        x = encode(x_u8, self.thr, self.color).to(self.act_dtype if not hard else self.hard_dtype)
         for conv in self.convs:
             if self.ckpt_blocks and self.training and not hard:
                 x = checkpoint(self._block, conv, x, hard, use_reentrant=False)
@@ -360,7 +503,8 @@ class LGN(nn.Module):
 
     def stats(self):
         """Fraction of pass-through gates (a or b) per layer, of the hard network."""
-        return [round(self.gfn.passthrough(m.z), 3) for m in list(self.convs) + list(self.head)]
+        return [round(self.gfn.passthrough(m.z), 3) for m in list(self.convs) + list(self.head)
+                if m.z.shape[-1] == self.gfn.n]
 
 
 def augment(x):
@@ -423,14 +567,15 @@ def train(args):
     (xtr, ytr), (xva, yva), (xte, yte) = s["train"], s["val"], s["test"]
     if args.subset:
         xtr, ytr = xtr[:args.subset], ytr[:args.subset]
+    thr = quantile_thresholds(xtr, args.t, args.color) if args.thr == "quantile" else None
     model = LGN(args.t, args.k, args.head, args.tau, args.seed, args.param, args.sampling,
                 args.gtemp, args.cand_conv, args.cand_head, not args.any_ch, args.res,
-                args.share, args.head_share).to(dev)
+                args.share, args.head_share, args.color, thr, args.node, args.lut_n, args.lut_mode).to(dev)
     model.ckpt_blocks = args.ckpt_blocks
     model.act_dtype = {"none": torch.float32, "bf16": torch.bfloat16, "fp16": torch.float16}[args.half]
     if dev.startswith("cuda") and args.half == "bf16":
         model.hard_dtype = torch.bfloat16
-    zs = [p for n, p in model.named_parameters() if n.endswith(".z")]
+    zs = [p for n, p in model.named_parameters() if n.endswith(".z") or n.endswith(".tt")]
     cs = [p for n, p in model.named_parameters() if n.endswith(".c")]
     groups = [{"params": zs, "weight_decay": args.wd}]
     if cs:
@@ -517,7 +662,17 @@ def export(args):
     d = {"cfg": cfg, "thr": model.thr, "g": model.g, "convs": [], "head": [],
          "note": "gate order = difflogic (0 false, 1 and, ..., 15 true); see python/l02_golden.py"}
     gfn = model.gfn
+    d["color"] = model.color
     for conv in model.convs:
+        if isinstance(conv, LutConv):
+            bits = (conv.tt > 0).long()                                       # K,2,2^n
+            w = [1 << e for e in range(2 ** conv.n)]                         # Python ints (no int64 overflow)
+            tt = [[sum(wi for wi, bi in zip(w, bits[k, j].tolist()) if bi) for j in range(2)]
+                  for k in range(conv.k)]
+            d["convs"].append({"kind": "lut", "n": conv.n, "c_in": conv.c_in, "k": conv.k,
+                               "ch": conv.ch.tolist(), "pos": conv.pos.tolist(), "tt": tt,
+                               "op": gfn.ids(conv.z).tolist()})
+            continue
         ch, pos = conv.leaves()
         d["convs"].append({"c_in": conv.c_in, "k": conv.k, "ch": ch.tolist(),
                            "pos": pos.tolist(), "op": gfn.ids(conv.z).tolist()})
@@ -569,6 +724,15 @@ def main():
                     help="groups of S trees share one wiring (S gate sets per physical tree)")
     ap.add_argument("--head-share", type=int, default=1,
                     help="P sub-heads with one wiring (--head gives the widths of one phase)")
+    ap.add_argument("--color", choices=["rgb", "ycocg"], default="rgb", help="colour transform before the thermometer")
+    ap.add_argument("--thr", choices=["uniform", "quantile"], default="uniform",
+                    help="thresholds: equally spaced, or per channel at the data quantiles")
+    ap.add_argument("--node", choices=["tree", "lut"], default="tree",
+                    help="conv kernel: depth-3 tree of 2-input gates, or 2 LUT-n nodes + 1 gate")
+    ap.add_argument("--lut-n", type=int, default=6, help="LUT node inputs (6 = one FPGA LUT6)")
+    ap.add_argument("--lut-mode", choices=["fd", "ml"], default="fd",
+                    help="LUT training: fd = exact lookup + finite-difference gradient (DWN, cheap), "
+                         "ml = multilinear interpolation (exact relaxation, 2^n x memory)")
     ap.add_argument("--any-ch", action="store_true", help="tree leaves from any channel (not 2)")
     ap.add_argument("--teacher", default="", help="float CNN checkpoint for distillation")
     ap.add_argument("--kd-alpha", type=float, default=0.7)
