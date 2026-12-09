@@ -301,6 +301,8 @@ class LGN(nn.Module):
         self.tau = tau
         self.ckpt_blocks = False
         self.act_dtype = torch.float32           # bf16 halves memory traffic on the GPU
+        self.hard_dtype = torch.float32          # hard values are 0/1 and the gate coefficients small
+                                                 # integers: bf16 is exact and halves the memory
 
     @staticmethod
     def from_cfg(cfg):
@@ -322,7 +324,7 @@ class LGN(nn.Module):
         return F.max_pool2d(conv(x, hard), 2)                    # OR pool = max t-conorm
 
     def forward(self, x_u8, hard=False):
-        x = encode(x_u8, self.thr).to(self.act_dtype if not hard else torch.float32)
+        x = encode(x_u8, self.thr).to(self.act_dtype if not hard else self.hard_dtype)
         for conv in self.convs:
             if self.ckpt_blocks and self.training and not hard:
                 x = checkpoint(self._block, conv, x, hard, use_reentrant=False)
@@ -354,7 +356,7 @@ def augment(x):
 
 
 @torch.no_grad()
-def accuracy(model, x, y, device, bs=500):
+def accuracy(model, x, y, device, bs=100):
     model.eval()
     ok = 0
     for i in range(0, len(x), bs):
@@ -403,6 +405,8 @@ def train(args):
                 args.share).to(dev)
     model.ckpt_blocks = args.ckpt_blocks
     model.act_dtype = {"none": torch.float32, "bf16": torch.bfloat16, "fp16": torch.float16}[args.half]
+    if dev.startswith("cuda") and args.half == "bf16":
+        model.hard_dtype = torch.bfloat16
     zs = [p for n, p in model.named_parameters() if n.endswith(".z")]
     cs = [p for n, p in model.named_parameters() if n.endswith(".c")]
     groups = [{"params": zs, "weight_decay": args.wd}]
@@ -459,7 +463,7 @@ def train(args):
                 sched.step()
             loss_sum += loss.item()
             nb += 1
-        va = accuracy(model, xva, yva, dev)
+        va = accuracy(model, xva, yva, dev, args.eval_bs)
         hist.append({"epoch": ep, "loss": loss_sum / nb, "val_hard": va, "s": time.time() - t0,
                      "pass": model.stats()})
         tag = ""
@@ -472,7 +476,7 @@ def train(args):
                   f"{hist[-1]['s']:.0f}s pass-through {hist[-1]['pass']}{tag}", flush=True)
     ck = torch.load(args.ckpt, map_location=dev)
     model.load_state_dict(ck["state"])
-    te = accuracy(model, xte, yte, dev)
+    te = accuracy(model, xte, yte, dev, args.eval_bs)
     print(f"best epoch {ck['epoch']}: val(hard) {ck['val'] * 100:.2f}%, test(hard) {te * 100:.2f}%")
     with open(args.ckpt.replace(".pt", "_hist.json"), "w") as f:
         json.dump({"cfg": model.cfg, "args": vars(args), "hist": hist, "best_epoch": ck["epoch"],
@@ -537,6 +541,7 @@ def main():
     ap.add_argument("--ckpt-blocks", action="store_true", help="recompute conv blocks in backward (less memory)")
     ap.add_argument("--half", choices=["none", "bf16", "fp16"], default="none",
                     help="activation precision during training (evaluation is always exact 0/1)")
+    ap.add_argument("--eval-bs", type=int, default=100, help="images per evaluation batch (GPU memory)")
     ap.add_argument("--subset", type=int, default=0, help="use only the first N training images")
     ap.add_argument("--print-every", type=int, default=1)
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
