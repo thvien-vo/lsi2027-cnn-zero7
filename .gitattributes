@@ -1,15 +1,20 @@
 python/clgn/*.py text eol=lf
 scripts/*clgn*.py text eol=lf
 scripts/clgn_ooc.tcl text eol=lf
-rtl/clgn/** text eol=lf
+rtl/l02/** text eol=lf
 models/clgn/**/model.json -text
 models/clgn/**/*.pt -text
 models/clgn/** -text
-results/CLGN_BASELINE_1SEED/** -text
+results/CLGN_BASELINE/** -text
 tb/fixtures/clgn/** -text
 
 # Frozen evidence keeps source bytes, including CRLF and Vivado report padding.
 models/clgn/** whitespace=cr-at-eol
-results/CLGN_BASELINE_1SEED/** whitespace=cr-at-eol
+results/CLGN_BASELINE/** whitespace=cr-at-eol
 tb/fixtures/clgn/** whitespace=cr-at-eol
-results/CLGN_BASELINE_1SEED/**/archived_ooc/*.rpt whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+results/CLGN_BASELINE/**/archived_ooc/*.rpt whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+
+python/l02_*.py text eol=lf
+scripts/run_lgn_core.py text eol=lf
+scripts/lgn_core_ooc.tcl text eol=lf
+rtl/mem/l02/lgn.json -text
