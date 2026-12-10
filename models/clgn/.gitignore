@@ -1,0 +1,3 @@
+# The optional PyTorch artifacts live outside Git.
+**/checkpoint.pt
+*.zip
