@@ -39,8 +39,8 @@ def clog2(v):
     return max(1, int(np.ceil(np.log2(max(v, 2)))))
 
 
-def plan(net):
-    """Sizes of the 4 blocks and widths of every field."""
+def plan(net, par=1):
+    """Sizes of the 4 blocks and widths of every field; par = trees (and head gates) per cycle."""
     assert net.get("pad"), "L02-P runs padded networks (train with --pad)"
     convs = net["convs"]
     assert len(convs) == 4 and all(c.get("kind", "tree") == "tree" for c in convs)
@@ -61,6 +61,8 @@ def plan(net):
     p["aw"] = max(clog2(2 * 2 * p["k"][3]), clog2(p["hg"][0]))
     p["hw"] = 2 * p["aw"] + 4
     p["cntw"] = clog2(p["g"] + 1)
+    p["par"] = par
+    assert par in (1, 2) and all(k % par == 0 for k in p["k"]) and p["g"] % par == 0 and p["hg"][0] % par == 0
     return p
 
 
@@ -153,7 +155,8 @@ def cfg_vh(p):
              f"localparam integer G     = {p['g']};",
              f"localparam integer AW    = {p['aw']};      // head index width",
              f"localparam integer HW    = {p['hw']};      // head word width",
-             f"localparam integer CNTW  = {p['cntw']};"]
+             f"localparam integer CNTW  = {p['cntw']};",
+             f"localparam integer PAR   = {p['par']};      // trees / head gates per cycle (engines)"]
     return "\n".join(lines) + "\n"
 
 
@@ -232,19 +235,23 @@ def bram36(depth, width):
 
 
 def memories(p):
-    """(name, depth, width) of every memory of lgnp_core."""
-    k = p["k"]
-    return [("trees", p["nt"], p["tw"]), ("head", sum(p["hg"]), p["hw"]), ("M0", p["c0"] * 32, 32),
-            ("M1", k[0] * 16, 16), ("M2", k[1] * 8, 8), ("M3", k[2] * 4, 4), ("M4", k[3] * 2, 2),
-            ("H1", p["hg"][0], 1)]
+    """(name, depth, width, copies) of every memory of lgnp_core (feature-map banks: one copy per engine)."""
+    k, c = p["k"], p["par"]
+    return [("trees", p["nt"], p["tw"], 1), ("head", sum(p["hg"]), p["hw"], 1), ("M0", p["c0"] * 32, 32, c),
+            ("M1", k[0] * 16, 16, c), ("M2", k[1] * 8, 8, c), ("M3", k[2] * 4, 4, c), ("M4", k[3] * 2, 2, c),
+            ("H1", p["hg"][0], 1, c)]
+
+
+def bram_total(p):
+    return sum(bram36(d, w) * c for _, d, w, c in memories(p)) + TOP_BRAM36
 
 
 def cycles(p):
     """Core cycles per image: load 1,024 pixels + C0 row writes per image row, S + 1 per tree,
     one per head gate, small fixed overheads (pipeline drain per block and head layer)."""
     load = 1024 + 32 * p["c0"]
-    conv = sum(k * (s + 1) for k, s in zip(p["k"], p["s"]))
-    return load, conv, sum(p["hg"])
+    conv = sum(k // p["par"] * (s + 1) for k, s in zip(p["k"], p["s"]))
+    return load, conv, sum(p["hg"]) // p["par"]
 
 
 def main():
@@ -254,6 +261,9 @@ def main():
     ap.add_argument("--out", default=os.path.join(ROOT, "rtl", "mem", "l02p"))
     ap.add_argument("--check", type=int, default=0, help="emulate N test vectors against golden")
     ap.add_argument("--vectors", default=os.path.join(ROOT, "tb", "vectors"))
+    ap.add_argument("--par", type=int, choices=[1, 2], default=2,
+                    help="trees and head gates per cycle (2 = twice as fast, one more copy of the "
+                         "feature-map memories); falls back to 1 if 2 does not fit --max-bram")
     ap.add_argument("--max-bram", type=float, default=42.0,
                     help="refuse networks whose core + top level need more RAMB36 than this "
                          "(XC7S25 has 45; default keeps 3 spare)")
@@ -263,10 +273,14 @@ def main():
         args.json = args.json or os.path.join(HERE, "out", "l02p.json")
         export(argparse.Namespace(ckpt=args.ckpt, out=args.json))
     net = golden.load(args.json)
-    p = plan(net)
+    p = plan(net, args.par)
+    if p["par"] == 2 and bram_total(p) > args.max_bram:
+        print(f"PAR 2 needs {bram_total(p):g} RAMB36 > {args.max_bram:g}: using PAR 1")
+        p = plan(net, 1)
     mems = memories(p)
-    total = sum(bram36(d, w) for _, d, w in mems) + TOP_BRAM36
-    print("block RAM (RAMB36): " + ", ".join(f"{n} {d}x{w} {bram36(d, w):g}" for n, d, w in mems)
+    total = bram_total(p)
+    print(f"PAR {p['par']}; block RAM (RAMB36): "
+          + ", ".join(f"{n} {d}x{w}{'x' + str(c) if c > 1 else ''} {bram36(d, w) * c:g}" for n, d, w, c in mems)
           + f", top {TOP_BRAM36:g}; total {total:g} of {XC7S25_BRAM36} on the XC7S25")
     if total > args.max_bram:
         sys.exit(f"L02P_PACK_TOO_BIG: {total:g} RAMB36 > --max-bram {args.max_bram:g}; use a smaller network")

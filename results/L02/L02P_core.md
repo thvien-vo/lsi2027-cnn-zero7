@@ -13,6 +13,7 @@ Phase 5 showed that the L02 network underfits and that width is what helps: padd
   - OR-pool two conv rows and the column pairs, and write one output word.
 - One tree takes S + 1 cycles (S = input width). The next tree's word is read meanwhile.
 - Head: one gate per cycle. Layer 1 reads 2 bits of M4, layer 2 reads 2 bits of the layer-1 outputs (1-bit RAM). Each layer-2 output is added to the count of its class.
+- **PAR engines** (`--par 2`, the default): two engines work side by side on trees 2j and 2j+1, and the head does 2 gates per cycle. Each engine reads its own copy of the feature-map banks through both ports. Both engines write every copy, engine 0 through port A and engine 1 through port B. Both ports of the tree and head ROMs are used. This halves the cycles for one more copy of M0..M4 and H1 (+5 RAMB36). The packer falls back to PAR 1 if PAR 2 exceeds `--max-bram`.
 - Same ports as lgn_core. top_logic_l02.v uses it with `define L02P`.
 - A new network only needs new memory files: `python3 python/l02p_pack.py --json NET.json` writes lgnp_tree.mem, lgnp_head.mem, lgnp_cfg.vh (sizes) and lgnp_enc.v (colour transform and thresholds). No RTL change is needed while the sizes still fit the memories.
 
@@ -26,19 +27,25 @@ Phase 5 showed that the L02 network underfits and that width is what helps: padd
 | Check | Result |
 |---|---|
 | python/l02p_pack.py --check: bit-level emulation of the core algorithm on the packed words vs golden, every pooled map and the counts | PASS (random padded net, 3 images; p5_w128, 3 images) |
-| scripts/run_lgnp_core.py: core, 50 images back to back, label + 4 class counts vs golden | PASS, 65,864 cycles per image |
+| scripts/run_lgnp_core.py (PAR 2): core, 50 images back to back, label + 4 class counts vs golden | PASS, 33,800 cycles per image |
 | same, 2 images with random input gaps and out_ready low 90% of the cycles | PASS |
-| same with a random small padded network (other sizes) | PASS |
-| mutation: one leaf bit of tree 0 flipped (`--mutate 0:24`) | FAIL as expected (also 71:2 on the small network; bits whose effect the network masks are not detected, checked with the emulator) |
-| scripts/run_top_l02.py --l02p: images through SPI, label = golden, cycles = observed | PASS: 164,145 cycles = 98,278 SPI + 3 + 65,864 compute |
+| PAR 1 and PAR 2 on a random small padded network (other sizes) | PASS, 2,768 and 2,156 cycles |
+| PAR 1 on p5_w128 (first version) | PASS, 50 images, 65,864 cycles |
+| mutation: one leaf bit flipped in tree 0 (engine 0, `--mutate 0:24`) and tree 1 (engine 1, `--mutate 1:24`) | FAIL as expected (bits whose effect the network masks are not detected, checked with the emulator) |
+| scripts/run_top_l02.py --l02p: images through SPI, label = golden, cycles = observed | PASS: 132,081 cycles = 98,278 SPI + 3 + 33,800 compute |
 | hardwired L02 tests (run_lgn_core.py, run_top_l02.py) after the top-level change | PASS |
-| iverilog -Wall -g2001 (core and top with L02P) | clean |
+| iverilog -Wall -g2001 | clean |
 | project conventions (check_conventions rtl) | PASS |
 
-## Resources (estimate, Yosys synth_xilinx, core only)
-- 3,183 LUT (22%), 1,529 FF, 0 DSP48E1.
-- Block RAM: 15 RAMB36 + 37 RAMB18, about 33.5 of 45 BRAM36.
-- Not yet run: Vivado synthesis, place, route and timing at 100 MHz (`-tclargs core_p` and `top_p` in scripts/synth_l02.tcl).
+## Resources (estimate, Yosys synth_xilinx, core only, p5_w128)
+| | PAR 1 | PAR 2 (default) |
+|---|---|---|
+| LUT | 3,183 (22%) | 4,983 (34%) |
+| FF | 1,529 | 2,220 |
+| Block RAM | 15 RAMB36 + 37 RAMB18 = 33.5 | 19 RAMB36 + 39 RAMB18 = 38.5 |
+| DSP48E1 | 0 | 0 |
+
+Vivado (synthesis, place, route, timing at 100 MHz: `-tclargs core_p` / `top_p` in scripts/synth_l02.tcl) not run yet.
 
 ## Fit on the ZERO7 (XC7S25CSGA225-1)
 The 2027 rules (lsi-contest.com, shiyou_1.html) require every entry to fit the XC7S25CSGA225-1 of the ZERO7 and to include its synthesis report. They set no other limit. Speed, circuit size and originality are judged. L02-P grows with the network only in block RAM: the LUT and FF count of the engine does not depend on the network size. `python/l02p_pack.py` now prints the RAMB36 count of every memory (best aspect ratio, RAMB18 = 0.5) and refuses a network above `--max-bram` (default 42 of 45, leaving 3 spare):
@@ -46,27 +53,32 @@ The 2027 rules (lsi-contest.com, shiyou_1.html) require every entry to fit the X
 | Network | Trees + head | RAMB36 (core + top) | Fits |
 |---|---|---|---|
 | w96 (96/384/1,536/3,072, head 8,192/4,096) | 5,088 + 12,288 | 30.5 | yes |
-| **w128 (deployed)** | 6,784 + 12,288 | **35.5** (trees 17.5, head 12, maps 5, top 1) | yes, 9.5 spare |
+| **w128 (deployed), PAR 1** | 6,784 + 12,288 | 35.5 (trees 17.5, head 12, maps 5, top 1) | yes, 9.5 spare |
+| **w128 (deployed), PAR 2** | 6,784 + 12,288 | **40.5** (maps 10) | yes, 4.5 spare |
 | w160 (160/640/2,560/5,120) | 8,480 + 12,288 | 45.5 | no |
 | w128 with head 16,384/8,192 | 6,784 + 24,576 | 47.5 | no |
 
-So w128 is the largest size we use; phase 6 only trains w96 and w128 longer. Yosys gives 33.5 RAMB36 for the core alone (15 RAMB36 + 37 RAMB18), the same as this count without the top level. The Vivado report (`synth_l02.tcl top_p`) is the number to submit.
+So w128 is the largest size we use; phase 6 only trains w96 and w128 longer. Yosys gives 33.5 (PAR 1) and 38.5 (PAR 2) RAMB36 for the core alone, within one RAMB36 of this count without the top level. The Vivado report (`synth_l02.tcl top_p`) is the number to submit.
 
-## Speed
-- At 100 MHz, 0.66 ms of compute per image, 1.64 ms per image through SPI; the hardwired L02 needs 0.99 ms.
-- Cycles: load 1,696, trees 51,840, head 12,288.
-- Ways to speed it up, not done yet:
-  - two trees per cycle, with a second copy of the activation memories (+5 BRAM36);
-  - start block 1 while the image still arrives;
-  - a row-pair word for blocks 3-4, which leave most of the 32 lanes idle.
+## Speed (100 MHz)
+| | Core cycles | Image through SPI | Time per image |
+|---|---|---|---|
+| hardwired L02 (rtl/l02, 3-block network) | ~1,000 | 99,253 | 0.99 ms |
+| L02-P PAR 1 | 65,864 | 164,145 | 1.64 ms |
+| **L02-P PAR 2** | **33,800** | **132,081** | **1.32 ms** |
+
+PAR 2 cycles: load 1,696, trees 25,920, head 6,144. The SPI transfer of the image (98,278 cycles) is now the larger part.
+Ways to go further, not done yet:
+- start block 1 while the image still arrives;
+- a row-pair word for blocks 3-4, which leave most of the 32 lanes idle.
 
 ## Files
 | File | What |
 |---|---|
 | rtl/l02p/lgnp_core.v | the core |
-| rtl/l02p/lgnp_mem.v | dual-port RAM and ROM (block RAM) |
+| rtl/l02p/lgnp_mem.v | true dual-port RAM, feature-map bank (one copy per engine), dual-port ROM |
 | rtl/mem/l02p/ | deployed network: lgnp.json, lgnp_tree.mem, lgnp_head.mem, lgnp_cfg.vh, lgnp_enc.v |
 | python/l02p_pack.py | packing + bit-level emulation check |
-| tb/test_lgnp_core.py, scripts/run_lgnp_core.py | core test (`--json`, `--n`, `--mutate T:B`) |
+| tb/test_lgnp_core.py, scripts/run_lgnp_core.py | core test (`--json`, `--n`, `--par`, `--mutate T:B`) |
 | scripts/run_top_l02.py --l02p | top level through SPI |
 | scripts/synth_l02.tcl core_p / top_p | Vivado |
