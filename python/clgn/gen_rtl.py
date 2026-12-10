@@ -101,7 +101,7 @@ def generate(net):
     return '\n'.join(L)+'\n'
 
 def main():
-    ap=argparse.ArgumentParser();ap.add_argument('model');ap.add_argument('--out',default='reports/clgn/generated/clgn_core.v')
+    ap=argparse.ArgumentParser();ap.add_argument('model');ap.add_argument('--out',default='reports/L02/generated/clgn_core.v')
     args=ap.parse_args();p=Path(args.model);net=json.loads(p.read_text());out=Path(args.out);out.parent.mkdir(parents=True,exist_ok=True)
     out.write_text(generate(net), encoding='utf-8', newline='\n');meta=dict(model_sha256=hashlib.sha256(p.read_bytes()).hexdigest(),
         count_width=net['group_size'].bit_length(),label_width=(net['cfg']['classes']-1).bit_length(),

@@ -18,14 +18,14 @@ def pack(rows,path):
 
 def simulate(directory,core,out):
     env=os.environ.copy();env['PATH']=str(Path(IV).parent)+os.pathsep+env['PATH']
-    sources=[ROOT/'rtl/clgn/pad1.v',ROOT/'rtl/clgn/window3x3.v',ROOT/'rtl/clgn/orpool2.v',core,directory/'tb.sv']
+    sources=[ROOT/'rtl/l02/pad1.v',ROOT/'rtl/l02/window3x3.v',ROOT/'rtl/l02/orpool2.v',core,directory/'tb.sv']
     p=subprocess.run([IV,'-g2012','-s','tb','-o',str(out)]+list(map(str,sources)),capture_output=True,text=True,env=env,cwd=directory,timeout=180)
     if p.returncode:raise RuntimeError(p.stdout+p.stderr)
     return subprocess.run([VVP,str(out)],capture_output=True,text=True,env=env,cwd=directory,timeout=180)
 
 def main():
-    ap=argparse.ArgumentParser();ap.add_argument('--model',default=str(ROOT/'models/clgn/b0_ep181/model.json'))
-    ap.add_argument('--images',default=str(ROOT/'tb/fixtures/clgn/images.npz'));ap.add_argument('--out',default=str(ROOT/'reports/clgn/rtl'))
+    ap=argparse.ArgumentParser();ap.add_argument('--model',default=str(ROOT/'rtl/mem/l02/lgn.json'))
+    ap.add_argument('--images',default=str(ROOT/'tb/fixtures/clgn/images.npz'));ap.add_argument('--out',default=str(ROOT/'reports/L02/rtl'))
     ap.add_argument('--core',help='Verify an existing generated RTL version instead of regenerating it')
     ap.add_argument('--limit',type=int);ap.add_argument('--mutation',action='store_true');args=ap.parse_args();start=time.time()
     assert IV and VVP, 'Put iverilog/vvp on PATH or set IVERILOG and VVP'

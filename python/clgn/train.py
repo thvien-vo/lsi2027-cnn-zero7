@@ -48,7 +48,7 @@ def main():
     args=ap.parse_args();cfg=preset(args.preset);assert cfg.classes==4,'Training run is contest-only'
     assert args.epochs>0 and args.micro_batch>0
     seed_all(cfg.seed);m=CLGN(cfg).cuda();opt=torch.optim.AdamW(m.parameters(),lr=.02,weight_decay=.002)
-    run=Path(args.run).resolve() if args.run else ROOT/'reports/clgn/training'/cfg.name
+    run=Path(args.run).resolve() if args.run else ROOT/'reports/L02/training'/cfg.name
     run.mkdir(parents=True,exist_ok=True)
     if (run/'latest.pt').exists() and not(args.resume or args.benchmark):
         raise FileExistsError('Preserving existing run; use --resume or --run with a new directory')

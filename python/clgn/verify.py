@@ -36,9 +36,9 @@ def main(model, checkpoint, images, out):
     # Independent Boolean padding check: outside the encoded feature map is zero.
     # RGB zeros would NOT remain zero after arbitrary learned NOT gates in later blocks.
     assert np.all(stages['encoder'] == (x[:,:,None] >= np.array(net['thr'])[None,None,:,None,None]).reshape(len(x),9,32,32))
-    rtl = ROOT/'rtl/clgn/clgn_core.v'
+    rtl = ROOT/'rtl/l02/clgn_core.v'
     generated_equal = None
-    if model.resolve() == (ROOT/'models/clgn/b0_ep181/model.json').resolve():
+    if model.resolve() == (ROOT/'rtl/mem/l02/lgn.json').resolve():
         generated_equal = generate(net) == rtl.read_text(encoding='utf-8')
         assert generated_equal, 'committed core differs from generator'
     result = dict(status='PASS', model_sha256=hashlib.sha256(model.read_bytes()).hexdigest(),
