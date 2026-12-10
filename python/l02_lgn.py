@@ -192,6 +192,38 @@ def quantile_thresholds(x_u8, t, color="rgb"):
     return out
 
 
+class LearnThr(nn.Module):
+    """Learnable thermometer thresholds (WARP logic networks, arXiv 2602.03527): per colour channel,
+    Omega_i = sum_{j<=i} softplus(delta_j) (increasing), bit = x >= ceil(Omega_i) in the forward pass,
+    gradient of sigmoid((x - Omega_i) / rho) (straight-through). Inference uses the integer ceil(Omega)."""
+
+    def __init__(self, thr, rho=4.0):
+        super().__init__()
+        th = torch.tensor(thr, dtype=torch.float32)
+        th = th.view(1, -1).repeat(3, 1) if th.dim() == 1 else th
+        th = th - 0.5                                                # ceil(th - 0.5) = th: same bits at start
+        d = torch.cat([th[:, :1], th[:, 1:] - th[:, :-1]], 1).clamp(min=0.5)
+        self.delta = nn.Parameter(d + torch.log(-torch.expm1(-d)))   # softplus^-1
+        self.rho = rho
+
+    def omega(self):
+        return torch.cumsum(F.softplus(self.delta), 1)               # 3,T
+
+    def int_thr(self):
+        return torch.ceil(self.omega()).clamp(1, 255).long().tolist()
+
+    def forward(self, x_u8, color):
+        if color == "ycocg":
+            x_u8 = ycocg(x_u8)
+        x = x_u8.float().unsqueeze(2)                                 # N,3,1,H,W
+        om = self.omega().view(1, 3, -1, 1, 1)
+        hard = (x >= torch.ceil(om).clamp(1, 255)).float()
+        if not self.training:
+            return hard.flatten(1, 2)
+        soft = torch.sigmoid((x - om) / self.rho)
+        return (hard + soft - soft.detach()).flatten(1, 2)
+
+
 def encode(x_u8, thr, color="rgb"):
     """uint8 (N,3,H,W) -> float bits (N, 3*T, H, W); channel c*T + i = (x_c >= thr[c][i]).
     thr: T shared thresholds or 3 lists (one per colour channel); color 'ycocg' transforms first."""
@@ -433,17 +465,18 @@ class GateLayer(nn.Module):
 class LGN(nn.Module):
     def __init__(self, t=7, ks=(64, 128, 256), head=(2048, 1024), tau=10.0, seed=2027,
                  param="raw", sampling="soft", gtemp=1.0, cand_conv=1, cand_head=1, two_ch=True,
-                 res=None, share=1, head_share=1, color="rgb", thr=None, node="tree", lut_n=6, lut_mode="fd", pad=False):
+                 res=None, share=1, head_share=1, color="rgb", thr=None, node="tree", lut_n=6, lut_mode="fd", pad=False, thr_learn=False):
         super().__init__()
         rng = np.random.default_rng(seed)
         self.thr = thr if thr is not None else thresholds(t)
         self.color = color
+        self.learn_thr = LearnThr(self.thr) if thr_learn else None
         self.cfg = {"t": t, "ks": list(ks), "head": list(head), "tau": tau, "seed": seed,
                     "param": param, "sampling": sampling, "gtemp": gtemp,
                     "cand_conv": cand_conv, "cand_head": cand_head, "two_ch": two_ch, "res": res,
                     "share": share, "head_share": head_share,
                     "color": color, "thr": self.thr, "node": node, "lut_n": lut_n, "lut_mode": lut_mode,
-                    "pad": pad}
+                    "pad": pad, "thr_learn": thr_learn}
         self.gfn = GateFn(param, sampling, gtemp, res)
         c = 3 * t
         self.convs = nn.ModuleList()
@@ -477,7 +510,7 @@ class LGN(nn.Module):
     def from_cfg(cfg):
         keys = ["t", "ks", "head", "tau", "seed", "param", "sampling", "gtemp",
                 "cand_conv", "cand_head", "two_ch", "res", "share", "head_share", "color", "thr",
-                "node", "lut_n", "lut_mode", "pad"]
+                "node", "lut_n", "lut_mode", "pad", "thr_learn"]
         return LGN(**{k: cfg[k] for k in keys if k in cfg})
 
     def load_state(self, state):
@@ -496,7 +529,11 @@ class LGN(nn.Module):
         return F.max_pool2d(conv(x, hard), 2)                    # OR pool = max t-conorm
 
     def forward(self, x_u8, hard=False):
-        x = encode(x_u8, self.thr, self.color).to(self.act_dtype if not hard else self.hard_dtype)
+        if self.learn_thr is not None:
+            x = self.learn_thr(x_u8, self.color)
+        else:
+            x = encode(x_u8, self.thr, self.color)
+        x = x.to(self.act_dtype if not hard else self.hard_dtype)
         for conv in self.convs:
             if self.ckpt_blocks and self.training and not hard:
                 x = checkpoint(self._block, conv, x, hard, use_reentrant=False)
@@ -575,10 +612,10 @@ def train(args):
     (xtr, ytr), (xva, yva), (xte, yte) = s["train"], s["val"], s["test"]
     if args.subset:
         xtr, ytr = xtr[:args.subset], ytr[:args.subset]
-    thr = quantile_thresholds(xtr, args.t, args.color) if args.thr == "quantile" else None
+    thr = quantile_thresholds(xtr, args.t, args.color) if args.thr in ("quantile", "learn") else None
     model = LGN(args.t, args.k, args.head, args.tau, args.seed, args.param, args.sampling,
                 args.gtemp, args.cand_conv, args.cand_head, not args.any_ch, args.res,
-                args.share, args.head_share, args.color, thr, args.node, args.lut_n, args.lut_mode, args.pad).to(dev)
+                args.share, args.head_share, args.color, thr, args.node, args.lut_n, args.lut_mode, args.pad, args.thr == "learn").to(dev)
     model.ckpt_blocks = args.ckpt_blocks
     model.act_dtype = {"none": torch.float32, "bf16": torch.bfloat16, "fp16": torch.float16}[args.half]
     if dev.startswith("cuda") and args.half == "bf16":
@@ -586,6 +623,8 @@ def train(args):
     zs = [p for n, p in model.named_parameters() if n.endswith(".z") or n.endswith(".tt")]
     cs = [p for n, p in model.named_parameters() if n.endswith(".c")]
     groups = [{"params": zs, "weight_decay": args.wd}]
+    if model.learn_thr is not None:
+        groups.append({"params": [model.learn_thr.delta], "weight_decay": 0.0, "lr": args.lr * args.thr_lr})
     if cs:
         groups.append({"params": cs, "weight_decay": 0.0, "lr": args.lr * args.conn_lr})
     opt = torch.optim.AdamW(groups, lr=args.lr)
@@ -667,7 +706,8 @@ def export(args):
     cfg = ck["cfg"]
     model = LGN.from_cfg(cfg)
     model.load_state(ck["state"])
-    d = {"cfg": cfg, "thr": model.thr, "g": model.g, "convs": [], "head": [],
+    thr = model.learn_thr.int_thr() if model.learn_thr is not None else model.thr
+    d = {"cfg": cfg, "thr": thr, "g": model.g, "convs": [], "head": [],
          "note": "gate order = difflogic (0 false, 1 and, ..., 15 true); see python/l02_golden.py"}
     gfn = model.gfn
     d["color"] = model.color
@@ -734,8 +774,10 @@ def main():
     ap.add_argument("--head-share", type=int, default=1,
                     help="P sub-heads with one wiring (--head gives the widths of one phase)")
     ap.add_argument("--color", choices=["rgb", "ycocg"], default="rgb", help="colour transform before the thermometer")
-    ap.add_argument("--thr", choices=["uniform", "quantile"], default="uniform",
-                    help="thresholds: equally spaced, or per channel at the data quantiles")
+    ap.add_argument("--thr", choices=["uniform", "quantile", "learn"], default="uniform",
+                    help="thresholds: equally spaced, per channel at the data quantiles, or learned "
+                         "from the quantiles (integer at export)")
+    ap.add_argument("--thr-lr", type=float, default=10.0, help="learned thresholds: lr = lr * thr_lr")
     ap.add_argument("--node", choices=["tree", "lut"], default="tree",
                     help="conv kernel: depth-3 tree of 2-input gates, or 2 LUT-n nodes + 1 gate")
     ap.add_argument("--lut-n", type=int, default=6, help="LUT node inputs (6 = one FPGA LUT6)")

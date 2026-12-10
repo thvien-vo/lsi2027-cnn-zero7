@@ -35,6 +35,8 @@ CASES = [
     dict(param="raw", sampling="soft", color="ycocg", thr=[[5, 60, 200], [100, 128, 150], [90, 128, 170]]),
     dict(param="raw", sampling="soft", node="lut", lut_n=6),
     dict(param="raw", sampling="soft", pad=True, ks=[4, 8, 8, 16]),
+    dict(param="raw", sampling="soft", color="ycocg", thr=[[5, 60, 200], [100, 128, 150], [90, 128, 170]],
+         thr_learn=True),
     dict(param="light", sampling="soft", pad=True, ks=[4, 8, 8, 16], node="lut", color="ycocg"),
     dict(param="raw", sampling="soft", node="lut", lut_n=6, lut_mode="ml"),
     dict(param="light", sampling="soft", node="lut", lut_n=4, two_ch=False, color="ycocg"),

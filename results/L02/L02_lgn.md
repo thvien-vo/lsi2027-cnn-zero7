@@ -167,6 +167,21 @@ CPU check only (10,000 training images, 6 epochs, head 2,000, test accuracy of t
 
 The padded 4-block layout gives the largest gain; LUT6 kernels learn faster in the first epoch (33.9% vs 26.6%) but do not end higher here. The GPU runs at the deployed size (`scripts/l02_p4.sh`, padded runs first) decide.
 
+### Phase 4 GPU results and diagnosis
+| Run | Network | Test |
+|---|---|---|
+| p3_tau14 | 3 blocks 64/128/256, uniform RGB thermometer | 58.40% |
+| p4_enc | same + YCoCg + quantile thresholds | 59.50% |
+| p4_pad_tree | 4 padded blocks 64/128/256/512, uniform RGB | 60.60% |
+| p4_pad | 4 padded blocks + YCoCg + quantile | **61.38%** |
+
+p4_pad measured on 4,000 images of each split: train 63.67% (hard) / 65.58% (soft), val 62.00% / 62.90%, test 61.38% / 63.42%. The network underfits: it does not fit its own training images, so regularisation will not help; capacity or optimisation will. Averaging the class counts over the image and its mirror gives 61.62%, adding 1-pixel shifts left and right 62.55% (4 passes): a small gain.
+
+### Phase 5: learned thresholds and wider networks (`scripts/l02_p5.sh`)
+`--thr learn`: thermometer thresholds learned per colour channel (WARP logic networks, arXiv 2602.03527): Omega = cumulative softplus (increasing), forward bit = x >= ceil(Omega), gradient of sigmoid((x - Omega) / 4) (straight-through), initialised at the quantiles; the export writes the integer thresholds, so golden, RTL and resources are unchanged. Self-test passes. CPU check (same setting as the table above, padded 16/32/64/64 + YCoCg): 49.70% test vs 47.95% with quantile thresholds.
+
+Wider networks: phases 1-3 only widened with shared wiring (`--share`), and the unshared wide runs ran out of GPU memory. Phase 5 trains padded 96/384/1,536/3,072 and 128/512/2,048/4,096 networks (head 8,192/4,096) with half batches and block checkpointing if needed. They do not fit as hardwired logic. They would fit a BRAM-programmed core (estimate for 128/512/2,048/4,096: 6,784 trees x 92 bits of wiring and gates + 12,288 head gates x 32 bits = about 1.0 Mbit, 28 of 45 BRAM36; one tree on a whole row of pixels per cycle is about 45,000 cycles for the trees, within the ~99,000 cycles an image takes over SPI). That core is only worth building if these runs clearly beat p4_pad.
+
 ## Files
 | File | Role |
 |---|---|
@@ -181,6 +196,7 @@ The padded 4-block layout gives the largest gain; LUT6 kernels learn faster in t
 | `python/l02_selftest.py` | golden == PyTorch hard forward for every training option |
 | `python/l02_teacher.py` | ResNet-18 teacher for distillation (PC only) |
 | `scripts/l02_gpu_sweep.sh` | GPU training sweep (teacher, recipes, wider / shared-wiring networks) |
+| `scripts/l02_p5.sh` | GPU sweep of phase 5 (learned thresholds, 4x / 8x wider unshared networks, longer training) |
 | `scripts/l02_p4.sh` | GPU sweep of phase 4 (YCoCg, quantile thresholds, LUT6 kernels, learnable wiring) |
 | `scripts/l02_yosys_est.py` | Yosys estimate of a generated core (trained or random network) |
 | `rtl/l02/top_logic_l02.v`, `rtl/l02/top_zero7_l02.v` | top level with SPI, image buffer, LEDs |
