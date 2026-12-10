@@ -1,8 +1,9 @@
 # L02 — CLGN baseline
 
 L02 implements a four-block convolutional logic-gate network for 32×32 RGB image
-classification into cat, dog, deer and horse. The package includes frozen B0 and
-KD models, a Python golden model, an RTL generator and a streaming Verilog core.
+classification into cat, dog, deer and horse. It includes a cross-entropy-trained
+baseline and a teacher–student distilled variant, a Python golden model, an RTL
+generator and a streaming Verilog core.
 It is a four-class contest adaptation, not an exact reproduction of a published
 ten-class CIFAR-10 model.
 
@@ -16,15 +17,21 @@ verification is complete within the scope below; CLGN SPI/board integration is p
 
 ## Frozen models and measured scope
 
+**CE** means cross-entropy training with class labels; **KD** means knowledge
+distillation using a teacher network during training. The teacher is not required
+for inference. **τ (`tau`)** scales class counts before the classification loss.
+The CE control and distilled variant use the same τ = 20 setting.
+
 | Model | Role | Best epoch | Hard validation | Hard test | LUT / FF | WNS, 100 MHz OOC |
 |---|---|---:|---:|---:|---:|---:|
-| B0 CE, tau about 14.142 | Primary baseline | 181 of 200 | 60.40% | 60.000% | 9,906 / 15,360 | +0.899 ns |
-| CE, tau 20 | Matched KD control | 75 of 200 | 55.65% | 55.375% | Not measured | Not measured |
-| KD, tau 20 | Separate candidate | 72 of 200 | 60.00% | 60.975% | 8,953 / 13,439 | +0.911 ns |
+| CLGN baseline (CE, τ ≈ 14.142) | Default model | 181 of 200 | 60.40% | 60.000% | 9,906 / 15,360 | +0.899 ns |
+| CLGN control (CE, τ = 20) | Distillation control | 75 of 200 | 55.65% | 55.375% | Not measured | Not measured |
+| CLGN + distillation (τ = 20) | Teacher–student variant | 72 of 200 | 60.00% | 60.975% | 8,953 / 13,439 | +0.911 ns |
 
 Both measured cores use zero DSP and zero BRAM; LUTRAM/SRL are included in LUT use.
-The KD-minus-CE test delta is +5.600 percentage points on the matched tau20 pair.
-B0 is a different training protocol and is not that matched control. A single seed
+The distillation-minus-control test delta is +5.600 percentage points for the
+matched τ = 20 pair. The default baseline uses a different training protocol and
+is not that matched control. A single seed
 does not establish seed robustness or a model accuracy ceiling. Teacher is training-only.
 
 PPA values are from **archived Vivado runs of the standalone cores**. Raw reports
@@ -50,12 +57,12 @@ class c count is out_count[c*10 +: 10]. Ties select the lowest class index.
 Output stays stable while out_valid && !out_ready. Reset is synchronous active-high;
 one frame is in flight. The core interface is separate from SPI framing and the board clock wrapper.
 
-The B0 [canonical JSON](../../rtl/mem/l02/lgn.json) SHA256 is
+The baseline [canonical JSON](../../rtl/mem/l02/lgn.json) SHA256 is
 `9389cb6a56c5d75e98139c0d64ab566c33528cdab9ce6ed9e413213209c6dacc`.
 The [checkpoint](../../models/clgn/b0_ep181/checkpoint.pt) and
 [split](../../models/clgn/b0_ep181/split_indices.npz) are included for verification.
-The [KD JSON](../../models/clgn/kd_scratch_ep72/model.json) is a separate artifact;
-scripts always default to B0. Building either variant requires exactly one clgn_core
+The [distilled model JSON](../../models/clgn/kd_scratch_ep72/model.json) is a separate artifact;
+scripts always default to the baseline. Building either variant requires exactly one clgn_core
 definition; do not glob the entire rtl directory into the build.
 
 ## Run from a fresh checkout
@@ -85,7 +92,7 @@ a pending result. --mutation deliberately changes a conv tree and must be detect
 The contract runner uses three temporary synthetic diagnostic models to exercise
 count 512 and argmax ties without modifying either frozen model.
 
-KD checks use the same helpers and explicit model/core selection:
+Distilled model checks use the same helpers and explicit model/core selection:
 
 ```text
 python scripts/clgn.py golden --model models/clgn/kd_scratch_ep72/model.json
@@ -105,8 +112,10 @@ prove timing closure of a board design. Only a standalone core is built.
 
 ## Optional training reproduction
 
-B0 used fixed wires seed2027, A-gate logit5 initialization, AdamW LR0.02 / WD0.002,
-effective batch128 / microbatch128, per-image reflect-crop4 and flip, and tau about14.142.
+The baseline used fixed connections (seed 2027), identity-gate logit initialization
+5, AdamW learning rate 0.02 / weight decay 0.002, effective batch size 128 /
+microbatch size 128, per-image reflect-padded crop (padding 4) and horizontal flip,
+and τ ≈ 14.142.
 The source ran epochs1-100 then resumed101-200 with optimizer/RNG restored; best hard
 validation selected epoch181. The portable runner accepts an existing data cache
 and the frozen split, trains the same CE protocol and supports --resume. It does
@@ -124,17 +133,17 @@ is `38a151b1b389b18b531712bd87d10aed037c1b3247edfcdfdbedf4d81d00592c`.
 Arrays train_all_x/train_all_y contain the relabeled uint8 images; the runner does
 not access test arrays. Never overwrite the bundled model to try a new experiment.
 Checkpoint selection uses validation; test results above were evaluated only after
-selection. B0's source report also evaluated epoch200 diagnostically; it was not
+selection. The baseline source report also evaluated epoch200 diagnostically; it was not
 used to replace the validation-selected checkpoint.
 
 ## Verification reports
 
 - [Integration checks](integration_checks.json) and [original file hashes](original_files_before.json).
-- B0: [source summary](b0/source_summary.json), [source RTL checks](b0/archived_verification/result.json),
+- CLGN baseline: [source summary](b0/source_summary.json), [source RTL checks](b0/archived_verification/result.json),
   [source utilization](b0/archived_ooc/route_util.rpt), [source timing](b0/archived_ooc/route_timing.rpt).
-- CE/KD: [same-test comparison](ce_kd_tau20/test_comparison.json), [source training manifest](ce_kd_tau20/training_manifest.json),
-  [source KD RTL checks](ce_kd_tau20/archived_rtl.json), [source KD utilization](ce_kd_tau20/archived_ooc/route_util.rpt),
-  [source KD timing](ce_kd_tau20/archived_ooc/route_timing.rpt).
+- Cross-entropy control / distilled model: [same-test comparison](ce_kd_tau20/test_comparison.json), [source training manifest](ce_kd_tau20/training_manifest.json),
+  [distilled model RTL checks](ce_kd_tau20/archived_rtl.json), [distilled model utilization](ce_kd_tau20/archived_ooc/route_util.rpt),
+  [distilled model timing](ce_kd_tau20/archived_ooc/route_timing.rpt).
 
 [RTL regression reports and logs](main_sync/README.md) cover both CLGN variants
 and the INT8 FC/CNN/top tests. Use the supplied runners to select the appropriate

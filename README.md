@@ -226,9 +226,14 @@ the exported model fixes both gates and connections. A generator translates that
 frozen model into synthesizable RTL, which FPGA tools map to LUTs and registers.
 
 This is a **four-class contest adaptation**, not an exact reproduction of a
-published ten-class CIFAR-10 model. B0 is the baseline; KD is a separate
-teacher–student candidate with the same inference architecture. The teacher is
-used only during training and is not part of the FPGA core.
+published ten-class CIFAR-10 model. Two model variants share the same inference
+architecture:
+
+- **CLGN baseline:** trained with cross-entropy (CE) using the class labels.
+- **CLGN + distillation:** trained with knowledge distillation (KD), using a
+  teacher network to guide the student. The teacher is used only during training.
+
+The baseline is the default model for the commands below.
 
 ### CLGN architecture
 
@@ -265,15 +270,18 @@ for byte/bit packing, padding and count layout.
 Checkpoints are selected using **hard validation accuracy**. Test accuracy below
 is on the separate **4,000-image test set**; it is not the RTL fixture pass rate.
 The training split uses 18,000 training images and 2,000 validation images.
+The training parameter **τ (`tau`)** scales class counts before the classification
+loss. A separate CE control uses τ = 20 to match the distilled model's setting.
 
 | Model | Role | Selected epoch / budget | Hard validation | Hard test |
 |---|---|---:|---:|---:|
-| **B0 CE, tau ≈ 14.142** | **Primary frozen baseline** | 181 / 200 | **60.40%** | **60.000%** |
-| CE, tau 20 | Matched control for KD | 75 / 200 | 55.65% | 55.375% |
-| KD, tau 20 | Separate teacher–student candidate | 72 / 200 | 60.00% | 60.975% |
+| **CLGN baseline (CE, τ ≈ 14.142)** | **Default model** | 181 / 200 | **60.40%** | **60.000%** |
+| CLGN control (CE, τ = 20) | Distillation control | 75 / 200 | 55.65% | 55.375% |
+| CLGN + distillation (τ = 20) | Teacher–student variant | 72 / 200 | 60.00% | 60.975% |
 
-KD improves test accuracy by **5.600 percentage points over its matched CE tau20
-control**. B0 used a different training protocol and is not that matched control.
+The distilled model improves test accuracy by **5.600 percentage points over the
+CE control at τ = 20**. The default baseline uses a different training protocol
+and is not the matched control for that comparison.
 These are single-seed results (seed 2027); they do not establish a CLGN accuracy
 ceiling or a seed-robust improvement.
 
@@ -281,8 +289,8 @@ ceiling or a seed-robust improvement.
 
 | Core | LUT | FF | DSP | BRAM | Setup WNS | Hold WHS |
 |---|---:|---:|---:|---:|---:|---:|
-| B0 CE epoch181 | 9,906 | 15,360 | 0 | 0 | +0.899 ns | +0.046 ns |
-| KD epoch72 | 8,953 | 13,439 | 0 | 0 | +0.911 ns | +0.074 ns |
+| CLGN baseline (epoch 181) | 9,906 | 15,360 | 0 | 0 | +0.899 ns | +0.046 ns |
+| CLGN + distillation (epoch 72) | 8,953 | 13,439 | 0 | 0 | +0.911 ns | +0.074 ns |
 
 LUT use includes distributed memory / SRLs. These are **standalone core OOC
 measurements from archived Vivado runs**; they do not establish full-board
@@ -290,12 +298,12 @@ utilization or I/O timing closure. Core simulation gives
 a steady period of **1,243 cycles/result** and first-input-to-result latency of
 **1,207 cycles** without stalls; SPI transfer time is not included.
 
-Sources: [B0 accuracy](results/CLGN_BASELINE/b0/source_summary.json),
-[CE/KD test comparison](results/CLGN_BASELINE/ce_kd_tau20/test_comparison.json),
-[B0 route utilization](results/CLGN_BASELINE/b0/archived_ooc/route_util.rpt),
-[B0 timing](results/CLGN_BASELINE/b0/archived_ooc/route_timing.rpt),
-[KD utilization](results/CLGN_BASELINE/ce_kd_tau20/archived_ooc/route_util.rpt),
-[KD timing](results/CLGN_BASELINE/ce_kd_tau20/archived_ooc/route_timing.rpt).
+Sources: [Baseline accuracy](results/CLGN_BASELINE/b0/source_summary.json),
+[Cross-entropy / distillation comparison](results/CLGN_BASELINE/ce_kd_tau20/test_comparison.json),
+[Baseline utilization](results/CLGN_BASELINE/b0/archived_ooc/route_util.rpt),
+[Baseline timing](results/CLGN_BASELINE/b0/archived_ooc/route_timing.rpt),
+[Distilled model utilization](results/CLGN_BASELINE/ce_kd_tau20/archived_ooc/route_util.rpt),
+[Distilled model timing](results/CLGN_BASELINE/ce_kd_tau20/archived_ooc/route_timing.rpt).
 
 ### Run the CLGN baseline
 
@@ -321,7 +329,7 @@ python scripts/check_clgn_contracts.py
 `describe` prints the frozen architecture. `l02_golden.py` produces reference
 counts/labels for the bundled fixtures. `l02_gen_rtl.py` writes a generated copy
 to `reports/L02/generated/clgn_core.v`; it does not replace the checked-in core.
-The RTL runner compares the checked-in B0 core against the independent golden
+The RTL runner compares the checked-in baseline core against the independent golden
 model; the contract runner also exercises count 512 and argmax ties.
 
 Optional checkpoint verification, after installing PyTorch:
@@ -330,7 +338,7 @@ Optional checkpoint verification, after installing PyTorch:
 python python/l02_lgn.py verify
 ```
 
-All default commands select **B0**. To check the separate KD candidate:
+All default commands select the **CLGN baseline**. To check **CLGN + distillation**:
 
 ```text
 python scripts/clgn.py golden --model models/clgn/kd_scratch_ep72/model.json
@@ -346,17 +354,17 @@ vivado -mode batch -source scripts/clgn_ooc.tcl -tclargs kd_scratch_ep72
 
 The full repository dependencies for the INT8, training and cocotb flows are in
 `requirements.txt`. CLGN's stage-checking RTL runner uses an Icarus/SystemVerilog
-harness; it does not require cocotb. The M04 reference tests below use cocotb.
+harness; it does not require cocotb. The M04 reference tests use cocotb.
 
 ### CLGN verification and status
 
 | Work item | Status and evidence |
 |---|---|
-| Frozen model, golden, generator and RTL | Included; B0 is the default, KD is explicitly selected |
-| CLGN core regression | B0 and KD each pass 16 images × 2 modes, stage/count/label, valid/ready, stalls, reset and mutation checks |
+| Frozen model, golden, generator and RTL | Included; baseline by default, distilled variant selected explicitly |
+| CLGN core regression | Baseline and distilled variants each pass 16 images × 2 modes, stage/count/label, valid/ready, stalls, reset and mutation checks |
 | Boundary contracts | Diagnostic models check count 512 and lowest-index argmax ties |
 | INT8 CNN regression | FC; gather C16/32/64; CNN quick (5 full-rate + 3 stalled images, watchdog); top quick (2 SPI images): PASS |
-| Routed CLGN core | Archived B0 and KD setup/hold reports included |
+| Routed CLGN core | Archived setup/hold reports for both variants included |
 | CLGN connected to ZERO7 SPI/top and tested on board | Pending; the existing top remains the INT8 reference |
 
 The 16 fixtures comprise four validation images and twelve synthetic patterns;
@@ -366,20 +374,20 @@ detects it. The fixed baseline is preserved.
 
 See [integration evidence](results/CLGN_BASELINE/integration_checks.json),
 [RTL regression reports and logs](results/CLGN_BASELINE/main_sync/README.md),
-[B0 RTL checks](results/CLGN_BASELINE/main_sync/b0_rtl.json),
-[KD RTL checks](results/CLGN_BASELINE/main_sync/kd_rtl.json) and
+[Baseline RTL checks](results/CLGN_BASELINE/main_sync/b0_rtl.json),
+[Distilled model RTL checks](results/CLGN_BASELINE/main_sync/kd_rtl.json) and
 [fixture provenance](tb/fixtures/clgn/provenance.json).
 
 ### CLGN source map
 
 | Path | Purpose |
 |---|---|
-| [`rtl/mem/l02/lgn.json`](rtl/mem/l02/lgn.json) | Frozen B0 gate functions, wiring and configuration |
-| [`models/clgn/b0_ep181/`](models/clgn/b0_ep181/) | Bundled B0 checkpoint and fixed train/validation split |
+| [`rtl/mem/l02/lgn.json`](rtl/mem/l02/lgn.json) | Frozen baseline gate functions, wiring and configuration |
+| [`models/clgn/b0_ep181/`](models/clgn/b0_ep181/) | Baseline checkpoint and fixed train/validation split |
 | [`python/clgn/`](python/clgn/) | Model, independent golden, RTL generator, verification and optional CE training |
-| [`rtl/l02/clgn_core.v`](rtl/l02/clgn_core.v) | Current B0 streaming CLGN core |
-| [`rtl/l02/`](rtl/l02/) | CLGN padding, window and OR-pool helpers; separate KD RTL variant |
-| [`models/clgn/kd_scratch_ep72/`](models/clgn/kd_scratch_ep72/) | Separate frozen KD model |
+| [`rtl/l02/clgn_core.v`](rtl/l02/clgn_core.v) | Baseline streaming CLGN core |
+| [`rtl/l02/`](rtl/l02/) | CLGN padding, window and OR-pool helpers; distilled RTL variant |
+| [`models/clgn/kd_scratch_ep72/`](models/clgn/kd_scratch_ep72/) | Frozen distilled model |
 | [`tb/fixtures/clgn/`](tb/fixtures/clgn/) | Portable correctness fixtures and their provenance |
 | [`results/CLGN_BASELINE/`](results/CLGN_BASELINE/) | Detailed report, training provenance, accuracy, archived PPA and integration evidence |
 
