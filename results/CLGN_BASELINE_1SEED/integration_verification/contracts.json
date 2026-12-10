@@ -1,0 +1,43 @@
+{
+  "status": "PASS",
+  "canonical_model_unchanged": true,
+  "scope": "synthetic diagnostic models; not accuracy candidates",
+  "scenarios": [
+    {
+      "name": "zero_tie",
+      "expected_counts": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "expected_label": 0,
+      "images": 1,
+      "modes": 2
+    },
+    {
+      "name": "max_class3",
+      "expected_counts": [
+        0,
+        0,
+        0,
+        512
+      ],
+      "expected_label": 3,
+      "images": 1,
+      "modes": 2
+    },
+    {
+      "name": "max_tie12",
+      "expected_counts": [
+        0,
+        512,
+        512,
+        0
+      ],
+      "expected_label": 1,
+      "images": 1,
+      "modes": 2
+    }
+  ]
+}

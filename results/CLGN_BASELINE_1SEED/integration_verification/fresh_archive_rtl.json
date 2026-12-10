@@ -1,0 +1,41 @@
+{
+  "status": "PASS",
+  "model_sha256": "9389cb6a56c5d75e98139c0d64ab566c33528cdab9ce6ed9e413213209c6dacc",
+  "images": 4,
+  "modes": 2,
+  "core_sha256": "40cdd5dad89c87db52c88b78d04c80aaa1f3ec2e328619b55b94e5fda697380f",
+  "checks": [
+    "encoder",
+    "conv1",
+    "pool1",
+    "conv2",
+    "pool2",
+    "conv3",
+    "pool3",
+    "conv4",
+    "pool4",
+    "head1",
+    "head2",
+    "head3"
+  ],
+  "direct_encoder_handshake_check": true,
+  "reset_mid_frame": true,
+  "aborted_frame_pixels": 700,
+  "output_stall_stability": true,
+  "internal_stall_stability": true,
+  "reset_pending_output": true,
+  "mutation_detected": true,
+  "seconds": 9.80962586402893,
+  "cycle_results": [
+    "RESULT mode=0 image=0 cycle=1244 period=1244 first_input=37 latency=1207",
+    "RESULT mode=0 image=1 cycle=2487 period=1243 first_input=1280 latency=1207",
+    "RESULT mode=0 image=2 cycle=3730 period=1243 first_input=2523 latency=1207",
+    "RESULT mode=0 image=3 cycle=4973 period=1243 first_input=3766 latency=1207",
+    "CLGN_PASS mode=0 images=4 first=1244 last=4973",
+    "RESULT mode=1 image=0 cycle=1409 period=1409 first_input=37 latency=1372",
+    "RESULT mode=1 image=1 cycle=2771 period=1362 first_input=1445 latency=1326",
+    "RESULT mode=1 image=2 cycle=4390 period=1619 first_input=2807 latency=1583",
+    "RESULT mode=1 image=3 cycle=5790 period=1400 first_input=4426 latency=1364",
+    "CLGN_PASS mode=1 images=4 first=1409 last=5790"
+  ]
+}

@@ -1,0 +1,205 @@
+{
+  "protocol": {
+    "name": "ce_kd_scratch_20261209",
+    "preset": "contest4_k16",
+    "thresholds": [
+      64,
+      128,
+      192
+    ],
+    "widths": [
+      16,
+      64,
+      256,
+      512
+    ],
+    "heads": [
+      8192,
+      4096,
+      2048
+    ],
+    "votes_per_class": 512,
+    "classes": [
+      "cat",
+      "dog",
+      "deer",
+      "horse"
+    ],
+    "wires": "original B0 seed2027 (conv ch/pos + head ia/ib), compared to runs/contest4_k16/best.pt buffers",
+    "gate_init": "fresh: logit[A=ID3]=5, others 0, all conv+head gates trainable; no gate/optimizer loaded",
+    "epochs": 200,
+    "seed": 2027,
+    "data_seed": 2027,
+    "optimizer": "AdamW",
+    "lr": 0.02,
+    "lr_schedule": "constant",
+    "weight_decay": 0.002,
+    "batch": 128,
+    "micro_batch": 64,
+    "grad_accumulation": "sample-weighted incl. last batch",
+    "classification_tau": 20.0,
+    "precision": "float32, deterministic algorithms, TF32 off",
+    "augmentation": "train.py per-image reflect crop4 + horizontal flip, dedicated torch.Generator",
+    "loss_ce": "u=counts/20; loss=cross_entropy(u,labels)",
+    "loss_kd": "u=counts/20; q=softmax(teacher_logits/T); kd=T*T*KL(q||softmax(u/T)) batchmean; loss=(1-alpha)*cross_entropy(u,labels)+alpha*kd; T=2, alpha=0.5",
+    "teacher": "results/tau20_campaign/teacher/best.pt, frozen eval/no_grad, predicts only on the augmented train images",
+    "selection": "highest hard validation over epochs 1..200, ties -> earliest; soft/gap reported at the same checkpoint",
+    "scope": "validation-only; no test, no coordinate descent/rewiring/root search, no RTL/PPA",
+    "practical_target_pp": 1.0,
+    "note": "contest adaptation; not a reproduction of the published CLGN recipe"
+  },
+  "created_utc": "2026-12-09T05:30:53.785122+00:00",
+  "describe": {
+    "config": {
+      "name": "contest4_k16",
+      "classes": 4,
+      "k": 16,
+      "thresholds": 3,
+      "seed": 2027,
+      "tau": 20.0,
+      "padding": 1,
+      "tree_depth": 3,
+      "source_channels": 2,
+      "flatten_order": "pixel_major",
+      "routing_groups": 1
+    },
+    "shapes": [
+      {
+        "input": [
+          32,
+          32,
+          9
+        ],
+        "conv": [
+          32,
+          32,
+          16
+        ],
+        "pool": [
+          16,
+          16,
+          16
+        ]
+      },
+      {
+        "input": [
+          16,
+          16,
+          16
+        ],
+        "conv": [
+          16,
+          16,
+          64
+        ],
+        "pool": [
+          8,
+          8,
+          64
+        ]
+      },
+      {
+        "input": [
+          8,
+          8,
+          64
+        ],
+        "conv": [
+          8,
+          8,
+          256
+        ],
+        "pool": [
+          4,
+          4,
+          256
+        ]
+      },
+      {
+        "input": [
+          4,
+          4,
+          256
+        ],
+        "conv": [
+          4,
+          4,
+          512
+        ],
+        "pool": [
+          2,
+          2,
+          512
+        ]
+      }
+    ],
+    "flatten": 2048,
+    "heads": [
+      8192,
+      4096,
+      2048
+    ],
+    "group_size": 512,
+    "count_width": 10,
+    "logical_gates": 20272
+  },
+  "checks": {
+    "data_sha256": "38a151b1b389b18b531712bd87d10aed037c1b3247edfcdfdbedf4d81d00592c",
+    "split_sha256": "a91a83490966ad5192faa74594a5dcafced39bf2de0edb8934d378bdb2455665",
+    "split": "18000 train / 2000 val, equals seed-2027 randperm",
+    "teacher": {
+      "path": "results\\tau20_campaign\\teacher\\best.pt",
+      "sha256": "5a73b703d7256ae0916189f2020cdd84f7d715636dd33318f11117a1bdf24621",
+      "source": "runs\\teacher4050\\best.pt",
+      "classes": [
+        "cat",
+        "dog",
+        "deer",
+        "horse"
+      ],
+      "normalization": "(uint8/255-.5)/.25",
+      "epochs": 40,
+      "recorded_best_validation": 0.9085,
+      "best_epoch": 37,
+      "training_code_sha256": "80e21da7184fcfaad0ab89f187cc31668de4f45957d89e6814fb77369e98ee8e",
+      "split": "offline_teacher.py (hash-matched) reads runs/contest4_k16/split_indices.npz"
+    },
+    "wires_equal_B0": [
+      "convs.0.ch",
+      "convs.0.pos",
+      "convs.1.ch",
+      "convs.1.pos",
+      "convs.2.ch",
+      "convs.2.pos",
+      "convs.3.ch",
+      "convs.3.pos",
+      "head.0.ia",
+      "head.0.ib",
+      "head.1.ia",
+      "head.1.ib",
+      "head.2.ia",
+      "head.2.ib"
+    ],
+    "b0_checkpoint_sha256": "fdce94e2b28b975a9796f55d20b6c19ed6457c75fa200d848405a55531323bbb",
+    "gate_init": "all z[...,3]==5, others 0 (verified)"
+  },
+  "initial_state_sha256": "1e16a0defb0b487c48f7b2f25b6e558f84a6e0a6de49cda789dc43e2d8dcea4d",
+  "initial_checkpoint_sha256": "76cb24e015af3810ae7ed71c250816ae2d14debc21edd0288c0c89d448055cc8",
+  "runner_sha256": "25f562a3440eeb5161917c100e8c9972489a29af4707ad2a0ac1ca567fd23afb",
+  "code_inputs": {
+    "clgn.py": "4caefa5e19838dea93c917bad70065df00784322b034a262d1603e7a8db23904",
+    "train.py": "f83b50c9af727494344b683449a330e946464ac4940d6b92fdec94d90127c8c3",
+    "offline_teacher.py": "80e21da7184fcfaad0ab89f187cc31668de4f45957d89e6814fb77369e98ee8e",
+    "golden.py": "a7e45d87db92a5688aa737c757599540c30c02657ca2489a76073b95af023e2a"
+  },
+  "env": {
+    "python": "3.13.2 (tags/v3.13.2:4f8bb39, Feb  4 2025, 15:23:48) [MSC v.1942 64 bit (AMD64)]",
+    "torch": "2.7.1+cu126",
+    "cuda": "12.6",
+    "gpu": "NVIDIA GeForce RTX 4060"
+  },
+  "paths": {
+    "runs": "runs\\ce_kd_scratch_20261209",
+    "results": "results\\ce_kd_scratch_20261209"
+  }
+}
