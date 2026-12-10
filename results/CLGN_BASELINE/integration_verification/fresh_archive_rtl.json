@@ -25,7 +25,7 @@
   "internal_stall_stability": true,
   "reset_pending_output": true,
   "mutation_detected": true,
-  "seconds": 9.80962586402893,
+  "seconds": 8.028966903686523,
   "cycle_results": [
     "RESULT mode=0 image=0 cycle=1244 period=1244 first_input=37 latency=1207",
     "RESULT mode=0 image=1 cycle=2487 period=1243 first_input=1280 latency=1207",

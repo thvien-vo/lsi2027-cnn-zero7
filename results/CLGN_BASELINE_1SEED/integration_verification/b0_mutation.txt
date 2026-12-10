@@ -1,2 +1,0 @@
-FATAL: C:\Users\PCPV\.codex\worktrees\clgn-baseline-1seed\lsi2027-cnn-zero7\reports\clgn\rtl\tb.sv:64: stage conv1 index 0
-       Time: 21445  Scope: tb

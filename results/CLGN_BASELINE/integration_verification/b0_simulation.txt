@@ -32,4 +32,4 @@ RESULT mode=1 image=13 cycle=20735 period=1390 first_input=19381 latency=1354
 RESULT mode=1 image=14 cycle=22336 period=1601 first_input=20771 latency=1565
 RESULT mode=1 image=15 cycle=23711 period=1375 first_input=22372 latency=1339
 CLGN_PASS mode=1 images=16 first=1434 last=23711
-C:\Users\PCPV\.codex\worktrees\clgn-baseline-1seed\lsi2027-cnn-zero7\reports\clgn\kd_rtl\tb.sv:117: $finish called at 477740 (1s)
+C:\Users\PCPV\.codex\worktrees\clgn-baseline\lsi2027-cnn-zero7\reports\L02\rtl\tb.sv:117: $finish called at 477740 (1s)

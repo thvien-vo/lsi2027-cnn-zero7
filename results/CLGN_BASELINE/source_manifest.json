@@ -20,54 +20,54 @@
       "source": "CLGN_contest_rebuild_20261208\\gen_rtl.py",
       "destination": "python/clgn/gen_rtl.py",
       "source_sha256": "aca1bc6751e28cc5120c1850c38af8e4f2d1890c1f60306e4ab49e68bb5b70ed",
-      "destination_sha256": "1682e2490a3b69e799acdef92836dd3613ff6b64224cac66815c1500dd4ace6f",
+      "destination_sha256": "fdb16b1c5963b34757771cd3e1241ae23f06f558af645fb7fd4edf116aea9190",
       "changes": "portable paths/imports or LF normalization"
     },
     {
       "source": "CLGN_contest_rebuild_20261208\\regression.py",
       "destination": "python/clgn/regression.py",
       "source_sha256": "094ca9c8a18668c0f09c089ad377fda07205b682426c0045f05a66d2275ee9fe",
-      "destination_sha256": "def1b6bddb9e037a13c0c5e7cf568c649d73f6d4e74d39b436ef5ae57c99d136",
+      "destination_sha256": "cad4c1b158fbf3b6885bf849d95c18d426299c0155809703c2ce3e7c9306371e",
       "changes": "portable imports/paths/tools, explicit data provenance and direct encoder handshake monitoring"
     },
     {
       "source": "CLGN_contest_rebuild_20261208\\train.py",
       "destination": "python/clgn/train.py",
       "source_sha256": "f83b50c9af727494344b683449a330e946464ac4940d6b92fdec94d90127c8c3",
-      "destination_sha256": "f01384430ab0dd19f136c82ee1993790108fd6eb861ab33c42b28fc63a3abd33",
+      "destination_sha256": "1eb503bab5b5da7fddec6b2e5fea43fda54b242f99358d141ab8ff48552c5d3a",
       "changes": "portable imports/paths/tools, explicit data provenance and direct encoder handshake monitoring"
     },
     {
       "source": "test by neon\\CLGN_BASELINE_1SEED\\rtl\\pad1.v",
-      "destination": "rtl/clgn/pad1.v",
+      "destination": "rtl/l02/pad1.v",
       "source_sha256": "5dd9a4479fc14d132b9e3f8a8893479af491818669b5946d65aad6b35b3fab88",
       "destination_sha256": "5dd9a4479fc14d132b9e3f8a8893479af491818669b5946d65aad6b35b3fab88",
       "changes": "LF normalization only"
     },
     {
       "source": "test by neon\\CLGN_BASELINE_1SEED\\rtl\\window3x3.v",
-      "destination": "rtl/clgn/window3x3.v",
+      "destination": "rtl/l02/window3x3.v",
       "source_sha256": "1a34505f2f5e53676cdf9e59ac6f366a88784eb9bd44690072b1b46450d99968",
       "destination_sha256": "1a34505f2f5e53676cdf9e59ac6f366a88784eb9bd44690072b1b46450d99968",
       "changes": "LF normalization only"
     },
     {
       "source": "test by neon\\CLGN_BASELINE_1SEED\\rtl\\orpool2.v",
-      "destination": "rtl/clgn/orpool2.v",
+      "destination": "rtl/l02/orpool2.v",
       "source_sha256": "571bef4e4c1dd3e584f2a38dbbef6bfe2da9c2705b81a0974e33d650900ced1c",
       "destination_sha256": "571bef4e4c1dd3e584f2a38dbbef6bfe2da9c2705b81a0974e33d650900ced1c",
       "changes": "LF normalization only"
     },
     {
       "source": "test by neon\\CLGN_BASELINE_1SEED\\rtl\\clgn_core.v",
-      "destination": "rtl/clgn/clgn_core.v",
+      "destination": "rtl/l02/clgn_core.v",
       "source_sha256": "40cdd5dad89c87db52c88b78d04c80aaa1f3ec2e328619b55b94e5fda697380f",
       "destination_sha256": "b44f1cc5265b12487a55ba5a9ed256b8a6f606b4dd7e98f6fb40055fd9560bdf",
       "changes": "LF normalization only"
     },
     {
       "source": "test by neon\\CLGN_BASELINE_1SEED\\model\\best.json",
-      "destination": "models/clgn/b0_ep181/model.json",
+      "destination": "rtl/mem/l02/lgn.json",
       "source_sha256": "9389cb6a56c5d75e98139c0d64ab566c33528cdab9ce6ed9e413213209c6dacc",
       "destination_sha256": "9389cb6a56c5d75e98139c0d64ab566c33528cdab9ce6ed9e413213209c6dacc",
       "changes": "byte-identical copy"
@@ -88,77 +88,77 @@
     },
     {
       "source": "test by neon\\CLGN_BASELINE_1SEED\\model\\summary.json",
-      "destination": "results/CLGN_BASELINE_1SEED/b0/source_summary.json",
+      "destination": "results/CLGN_BASELINE/b0/source_summary.json",
       "source_sha256": "467edb9ec429b69994fdd867c0c9236425b8783bf5622f400078d486d655b6e7",
       "destination_sha256": "467edb9ec429b69994fdd867c0c9236425b8783bf5622f400078d486d655b6e7",
       "changes": "byte-identical copy"
     },
     {
       "source": "test by neon\\CLGN_BASELINE_1SEED\\model\\environment.json",
-      "destination": "results/CLGN_BASELINE_1SEED/b0/environment.json",
+      "destination": "results/CLGN_BASELINE/b0/environment.json",
       "source_sha256": "3347993561e91939b7475bee235c39a9f2c4acb882acdceaa85776c41a266297",
       "destination_sha256": "3347993561e91939b7475bee235c39a9f2c4acb882acdceaa85776c41a266297",
       "changes": "byte-identical copy"
     },
     {
       "source": "test by neon\\CLGN_BASELINE_1SEED\\model\\contest4_k16__environment.json",
-      "destination": "results/CLGN_BASELINE_1SEED/b0/contest4_k16__environment.json",
+      "destination": "results/CLGN_BASELINE/b0/contest4_k16__environment.json",
       "source_sha256": "1fbd0a888fe844adddd63bbeea0d0600e776790d9309cc2cc42100964e5c5ee0",
       "destination_sha256": "1fbd0a888fe844adddd63bbeea0d0600e776790d9309cc2cc42100964e5c5ee0",
       "changes": "byte-identical copy"
     },
     {
       "source": "test by neon\\CLGN_BASELINE_1SEED\\vivado\\route_util.rpt",
-      "destination": "results/CLGN_BASELINE_1SEED/b0/archived_ooc/route_util.rpt",
+      "destination": "results/CLGN_BASELINE/b0/archived_ooc/route_util.rpt",
       "source_sha256": "2b27afcc76c50f3542a6e22a7355e9e5c02cbc66ba35308f80d5b09c2735794b",
       "destination_sha256": "2b27afcc76c50f3542a6e22a7355e9e5c02cbc66ba35308f80d5b09c2735794b",
       "changes": "byte-identical copy"
     },
     {
       "source": "test by neon\\CLGN_BASELINE_1SEED\\vivado\\route_timing.rpt",
-      "destination": "results/CLGN_BASELINE_1SEED/b0/archived_ooc/route_timing.rpt",
+      "destination": "results/CLGN_BASELINE/b0/archived_ooc/route_timing.rpt",
       "source_sha256": "2c4e31f5e6508940b6c466fd59e72028dddf20bd416c88196bacf3ee086e02be",
       "destination_sha256": "2c4e31f5e6508940b6c466fd59e72028dddf20bd416c88196bacf3ee086e02be",
       "changes": "byte-identical copy"
     },
     {
       "source": "test by neon\\CLGN_BASELINE_1SEED\\vivado\\route_status.rpt",
-      "destination": "results/CLGN_BASELINE_1SEED/b0/archived_ooc/route_status.rpt",
+      "destination": "results/CLGN_BASELINE/b0/archived_ooc/route_status.rpt",
       "source_sha256": "db943dab3110e6b9cd070118497611c680649e54663cb6588d1c0a39a3348b7f",
       "destination_sha256": "db943dab3110e6b9cd070118497611c680649e54663cb6588d1c0a39a3348b7f",
       "changes": "byte-identical copy"
     },
     {
       "source": "test by neon\\CLGN_BASELINE_1SEED\\vivado\\drc.rpt",
-      "destination": "results/CLGN_BASELINE_1SEED/b0/archived_ooc/drc.rpt",
+      "destination": "results/CLGN_BASELINE/b0/archived_ooc/drc.rpt",
       "source_sha256": "5ee6188f1358ea5f02b24015f65478c9a5f85050b75566d193ded32befc379f4",
       "destination_sha256": "5ee6188f1358ea5f02b24015f65478c9a5f85050b75566d193ded32befc379f4",
       "changes": "byte-identical copy"
     },
     {
       "source": "test by neon\\CLGN_BASELINE_1SEED\\vivado\\hier_util.rpt",
-      "destination": "results/CLGN_BASELINE_1SEED/b0/archived_ooc/hier_util.rpt",
+      "destination": "results/CLGN_BASELINE/b0/archived_ooc/hier_util.rpt",
       "source_sha256": "aab86147bf3b4fed81db2e12a8f4b3e8ea0c78bf581082ee65bc9af5d866f8b8",
       "destination_sha256": "aab86147bf3b4fed81db2e12a8f4b3e8ea0c78bf581082ee65bc9af5d866f8b8",
       "changes": "byte-identical copy"
     },
     {
       "source": "test by neon\\CLGN_BASELINE_1SEED\\verification\\result.json",
-      "destination": "results/CLGN_BASELINE_1SEED/b0/archived_verification/result.json",
+      "destination": "results/CLGN_BASELINE/b0/archived_verification/result.json",
       "source_sha256": "a5683d9f110a7010e4b864404c69680f10d315496f1a2c37b7e3d14d4aa50753",
       "destination_sha256": "a5683d9f110a7010e4b864404c69680f10d315496f1a2c37b7e3d14d4aa50753",
       "changes": "byte-identical copy"
     },
     {
       "source": "test by neon\\CLGN_BASELINE_1SEED\\verification\\baseline_audit_results.json",
-      "destination": "results/CLGN_BASELINE_1SEED/b0/archived_verification/baseline_audit_results.json",
+      "destination": "results/CLGN_BASELINE/b0/archived_verification/baseline_audit_results.json",
       "source_sha256": "7d9a8a3c23bc355679e29eaec2f64e2e85100bc7ab90f79cf6a64fb4d39e6bf0",
       "destination_sha256": "7d9a8a3c23bc355679e29eaec2f64e2e85100bc7ab90f79cf6a64fb4d39e6bf0",
       "changes": "byte-identical copy"
     },
     {
       "source": "CLGN_contest_rebuild_20261208\\results\\ce_kd_scratch_20261209\\test_comparison.json",
-      "destination": "results/CLGN_BASELINE_1SEED/ce_kd_tau20/test_comparison.json",
+      "destination": "results/CLGN_BASELINE/ce_kd_tau20/test_comparison.json",
       "source_sha256": "ab210970643a336975efc43a2b43d1ab9d604c9128f7397fd22a97a1e915f90b",
       "destination_sha256": "ab210970643a336975efc43a2b43d1ab9d604c9128f7397fd22a97a1e915f90b",
       "changes": "byte-identical copy"
@@ -172,55 +172,56 @@
     },
     {
       "source": "CLGN_contest_rebuild_20261208\\hardware\\kd_scratch_ep72\\clgn_core.v",
-      "destination": "rtl/clgn/variants/kd_scratch_ep72/clgn_core.v",
+      "destination": "rtl/l02/variants/kd_scratch_ep72/clgn_core.v",
       "source_sha256": "7c2dc693cc57715947c121b8cae51e587fa079dca42027f67f14fdafd3814a17",
       "destination_sha256": "3d7d658e4435d128fe37a7c621ecf4a59c3021e6f1911b744760202cfbd31e04",
       "changes": "LF normalization only"
     },
     {
       "source": "CLGN_contest_rebuild_20261208\\verification\\kd_scratch_ep72_rtl\\result.json",
-      "destination": "results/CLGN_BASELINE_1SEED/ce_kd_tau20/archived_rtl.json",
+      "destination": "results/CLGN_BASELINE/ce_kd_tau20/archived_rtl.json",
       "source_sha256": "8c05103e095f56282c6b7594d96a00d2c2866d65c8fb5ee98072a3336f43b999",
       "destination_sha256": "8c05103e095f56282c6b7594d96a00d2c2866d65c8fb5ee98072a3336f43b999",
       "changes": "byte-identical copy"
     },
     {
       "source": "CLGN_contest_rebuild_20261208\\measurements\\kd_scratch_ep72\\route_util.rpt",
-      "destination": "results/CLGN_BASELINE_1SEED/ce_kd_tau20/archived_ooc/route_util.rpt",
+      "destination": "results/CLGN_BASELINE/ce_kd_tau20/archived_ooc/route_util.rpt",
       "source_sha256": "451ca76f0dae2e63e19afe4574f6fb42a4b68bb7b944c9a6d22ca1357082c856",
       "destination_sha256": "451ca76f0dae2e63e19afe4574f6fb42a4b68bb7b944c9a6d22ca1357082c856",
       "changes": "byte-identical copy"
     },
     {
       "source": "CLGN_contest_rebuild_20261208\\measurements\\kd_scratch_ep72\\route_timing.rpt",
-      "destination": "results/CLGN_BASELINE_1SEED/ce_kd_tau20/archived_ooc/route_timing.rpt",
+      "destination": "results/CLGN_BASELINE/ce_kd_tau20/archived_ooc/route_timing.rpt",
       "source_sha256": "61b83201718795def7b1864c606ea943d285f0aeace999c0f77a06a991ab2480",
       "destination_sha256": "61b83201718795def7b1864c606ea943d285f0aeace999c0f77a06a991ab2480",
       "changes": "byte-identical copy"
     },
     {
       "source": "CLGN_contest_rebuild_20261208\\measurements\\kd_scratch_ep72\\route_status.rpt",
-      "destination": "results/CLGN_BASELINE_1SEED/ce_kd_tau20/archived_ooc/route_status.rpt",
+      "destination": "results/CLGN_BASELINE/ce_kd_tau20/archived_ooc/route_status.rpt",
       "source_sha256": "97b08841f05c3c19f8cf762a269ec47244a1be79c59ec692f63675302d9201de",
       "destination_sha256": "97b08841f05c3c19f8cf762a269ec47244a1be79c59ec692f63675302d9201de",
       "changes": "byte-identical copy"
     },
     {
       "source": "CLGN_contest_rebuild_20261208\\measurements\\kd_scratch_ep72\\drc.rpt",
-      "destination": "results/CLGN_BASELINE_1SEED/ce_kd_tau20/archived_ooc/drc.rpt",
+      "destination": "results/CLGN_BASELINE/ce_kd_tau20/archived_ooc/drc.rpt",
       "source_sha256": "f5ca7444f58ee677d0ae502b2b151b2dafd5329ca1ca0c0facd23a077137c723",
       "destination_sha256": "f5ca7444f58ee677d0ae502b2b151b2dafd5329ca1ca0c0facd23a077137c723",
       "changes": "byte-identical copy"
     },
     {
       "source": "CLGN_contest_rebuild_20261208\\results\\ce_kd_scratch_20261209\\manifest.json",
-      "destination": "results/CLGN_BASELINE_1SEED/ce_kd_tau20/training_manifest.json",
+      "destination": "results/CLGN_BASELINE/ce_kd_tau20/training_manifest.json",
       "source_sha256": "89012cb77bd805e6c7f0e2819c7bc39cfc6ca8fd13bd2dfb48f047681b8371fc",
       "destination_sha256": "89012cb77bd805e6c7f0e2819c7bc39cfc6ca8fd13bd2dfb48f047681b8371fc",
       "changes": "byte-identical copy"
     }
   ],
-  "original_files_policy": "Only README.md may change; all other original tracked file bytes must stay unchanged",
+  "original_files_policy": "L02 is replaced by the CLGN flow; non-L02 original files are byte-preserved except README. Previous L02 remains reachable in Git history at 38c8abe and on l02-clgn.",
   "attribution": "Legacy repository: ZERO7 team. Frozen training/RTL/PPA sources: assistant-run local work. This integration: Codex. Not evidence of learner mastery.",
-  "scope": "Core OOC only; no ZERO7/SPI/board performance claim"
+  "scope": "Core OOC only; no ZERO7/SPI/board performance claim",
+  "canonical_model": "rtl/mem/l02/lgn.json"
 }

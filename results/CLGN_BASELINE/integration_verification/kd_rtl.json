@@ -1,9 +1,9 @@
 {
   "status": "PASS",
-  "model_sha256": "9389cb6a56c5d75e98139c0d64ab566c33528cdab9ce6ed9e413213209c6dacc",
+  "model_sha256": "cde342f4f91cdc33262b2725584c8d50de67464ba5ac37235ba72c38b0992b61",
   "images": 16,
   "modes": 2,
-  "core_sha256": "40cdd5dad89c87db52c88b78d04c80aaa1f3ec2e328619b55b94e5fda697380f",
+  "core_sha256": "7c2dc693cc57715947c121b8cae51e587fa079dca42027f67f14fdafd3814a17",
   "checks": [
     "encoder",
     "conv1",
@@ -25,7 +25,7 @@
   "internal_stall_stability": true,
   "reset_pending_output": true,
   "mutation_detected": true,
-  "seconds": 14.64527702331543,
+  "seconds": 11.298617362976074,
   "cycle_results": [
     "RESULT mode=0 image=0 cycle=1244 period=1244 first_input=37 latency=1207",
     "RESULT mode=0 image=1 cycle=2487 period=1243 first_input=1280 latency=1207",

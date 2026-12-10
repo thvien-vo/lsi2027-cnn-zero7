@@ -1,7 +1,6 @@
-# CLGN contest baseline: B0 epoch 181, one seed
+# L02 — CLGN baseline
 
-This is the current four-block logic-native track. The INT8 CNN, L01 feasibility
-sources and three-block L02 track are preserved as independent references.
+L02 is the current four-block CLGN flow. L01 and the INT8 CNN remain independent references. The previous three-block L02 is retained in Git history, not as another active L02 implementation.
 This is a four-class contest adaptation, not an exact reproduction of a published
 CIFAR-10 model. Team code, assistant-run experiments and this integration must not
 be presented as evidence that a learner personally designed or mastered every block.
@@ -44,7 +43,7 @@ class c count is out_count[c*10 +: 10]. Ties select the lowest class index.
 Output stays stable while out_valid && !out_ready. Reset is synchronous active-high;
 one frame is in flight. SPI framing and the board clock wrapper are not changed here.
 
-The B0 [canonical JSON](../../models/clgn/b0_ep181/model.json) SHA256 is
+The B0 [canonical JSON](../../rtl/mem/l02/lgn.json) SHA256 is
 `9389cb6a56c5d75e98139c0d64ab566c33528cdab9ce6ed9e413213209c6dacc`.
 The [checkpoint](../../models/clgn/b0_ep181/checkpoint.pt) and
 [split](../../models/clgn/b0_ep181/split_indices.npz) are included for verification.
@@ -62,11 +61,11 @@ IVERILOG and VVP to their executable paths. No GPU, teacher, private workspace p
 or full dataset is required for the following commands:
 
 ```text
-python scripts/clgn.py describe
-python scripts/clgn.py golden
-python scripts/clgn.py generate --out reports/clgn/generated/clgn_core.v
-python scripts/clgn.py verify
-python scripts/run_clgn_core.py --mutation
+python python/l02_lgn.py describe
+python python/l02_golden.py
+python python/l02_gen_rtl.py
+python python/l02_lgn.py verify
+python scripts/run_lgn_core.py --mutation
 python scripts/check_clgn_contracts.py
 ```
 
@@ -83,13 +82,13 @@ KD checks use the same helpers and explicit model/core selection:
 
 ```text
 python scripts/clgn.py golden --model models/clgn/kd_scratch_ep72/model.json
-python scripts/run_clgn_core.py --model models/clgn/kd_scratch_ep72/model.json --core rtl/clgn/variants/kd_scratch_ep72/clgn_core.v --out reports/clgn/kd_rtl --mutation
+python scripts/run_clgn_core.py --model models/clgn/kd_scratch_ep72/model.json --core rtl/l02/variants/kd_scratch_ep72/clgn_core.v --out reports/L02/kd_rtl --mutation
 ```
 
 To repeat OOC routing in Vivado 2022.2 (optional; writes new reports separately):
 
 ```text
-vivado -mode batch -source scripts/clgn_ooc.tcl -tclargs b0_ep181
+vivado -mode batch -source scripts/lgn_core_ooc.tcl -tclargs b0_ep181
 vivado -mode batch -source scripts/clgn_ooc.tcl -tclargs kd_scratch_ep72
 ```
 
@@ -108,9 +107,9 @@ not require or train a teacher. Reproduction across environments is not guarante
 to give the identical best epoch or accuracy; preserve environment and RNG records.
 
 ```text
-python scripts/clgn.py train --help
-python scripts/clgn.py train --data /path/to/four_classes.npz --epochs 200 --micro-batch 128 --run reports/clgn/training/new_run
-python scripts/clgn.py export --checkpoint reports/clgn/training/new_run/best.pt --out reports/clgn/training/new_run/export.json
+python python/l02_lgn.py train --help
+python python/l02_lgn.py train --data /path/to/four_classes.npz --epochs 200 --micro-batch 128 --run reports/L02/training/new_run
+python python/l02_lgn.py export --checkpoint reports/L02/training/new_run/best.pt --out reports/L02/training/new_run/export.json
 ```
 
 The data cache is not committed or downloaded automatically; its recorded SHA256
@@ -123,14 +122,11 @@ used to replace the validation-selected checkpoint.
 
 ## Evidence and preservation
 
-- [Integration checks](integration_checks.json) and [legacy file hashes](legacy_files_before.json).
+- [Integration checks](integration_checks.json) and [original file hashes](original_files_before.json).
 - B0: [source summary](b0/source_summary.json), [source RTL checks](b0/archived_verification/result.json),
   [source utilization](b0/archived_ooc/route_util.rpt), [source timing](b0/archived_ooc/route_timing.rpt).
 - CE/KD: [same-test comparison](ce_kd_tau20/test_comparison.json), [source training manifest](ce_kd_tau20/training_manifest.json),
   [source KD RTL checks](ce_kd_tau20/archived_rtl.json), [source KD utilization](ce_kd_tau20/archived_ooc/route_util.rpt),
   [source KD timing](ce_kd_tau20/archived_ooc/route_timing.rpt).
 
-All original tracked files except the scoped README update are byte-preserved.
-L01 remains a random-tree feasibility study; L02 remains the three-block legacy
-trained network. The original INT8 CNN, SPI, clock/reset and shared modules are
-not replaced. These paths remain independent; no repository-wide RTL glob is added.
+Only L02-specific entry points, model/RTL and result links are replaced in this revision. L01, INT8 CNN, SPI, clock/reset and shared modules remain byte-preserved. The previous L02 is retained at commit 38c8abe and on the l02-clgn branch; no duplicate legacy directory is needed. No repository-wide RTL glob is added.

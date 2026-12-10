@@ -3,14 +3,14 @@ set root [file dirname [file dirname [file normalize [info script]]]]
 set variant [lindex $argv 0]
 if {$variant eq ""} {set variant b0_ep181}
 if {$variant eq "b0_ep181"} {
-    set core [file join $root rtl clgn clgn_core.v]
+    set core [file join $root rtl l02 clgn_core.v]
 } elseif {$variant eq "kd_scratch_ep72"} {
-    set core [file join $root rtl clgn variants kd_scratch_ep72 clgn_core.v]
+    set core [file join $root rtl l02 variants kd_scratch_ep72 clgn_core.v]
 } else {error "Expected b0_ep181 or kd_scratch_ep72"}
-set rep [file join $root reports clgn ooc $variant]
+set rep [file join $root reports L02 ooc $variant]
 file mkdir $rep
 set_param general.maxThreads 4
-foreach f {pad1.v window3x3.v orpool2.v} {read_verilog [list [file join $root rtl clgn $f]]}
+foreach f {pad1.v window3x3.v orpool2.v} {read_verilog [list [file join $root rtl l02 $f]]}
 read_verilog [list $core]
 synth_design -top clgn_core -part xc7s25csga225-1 -mode out_of_context
 create_clock -name clk_sys -period 10.000 [get_ports clk_sys]

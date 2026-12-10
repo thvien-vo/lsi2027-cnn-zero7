@@ -8,10 +8,10 @@ from clgn.golden import infer
 
 
 def main():
-    source=ROOT/'models/clgn/b0_ep181/model.json'
+    source=ROOT/'rtl/mem/l02/lgn.json'
     net=json.loads(source.read_text(encoding='utf-8'))
     fixture=np.load(ROOT/'tb/fixtures/clgn/images.npz')['images'][:1]
-    root=ROOT/'reports/clgn/contracts';root.mkdir(parents=True,exist_ok=True)
+    root=ROOT/'reports/L02/contracts';root.mkdir(parents=True,exist_ok=True)
     scenarios=[('zero_tie',[],[0,0,0,0],0),('max_class3',[3],[0,0,0,512],3),
                ('max_tie12',[1,2],[0,512,512,0],1)]
     rows=[]
