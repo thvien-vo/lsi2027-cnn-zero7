@@ -193,6 +193,17 @@ Wider networks: phases 1-3 only widened with shared wiring (`--share`), and the 
 
 Width is the lever: +5.3 points from 4x / 8x wider unshared networks (p5_w128: train 68.0%, test 66.25% on 2,000 images each, still underfitting). These networks need the BRAM-programmed core, built and verified in `results/L02/L02P_core.md` (p5_w128 deployed, 66.65% in hardware). Phase 6 (`scripts/l02_p6.sh`) trains both 160 epochs.
 
+### Phase 6 and phase 7 (`scripts/l02_p7.sh`)
+Phase 6 (160 epochs): p6_w128_long 66.20% test (best epoch 52, then validation falls), p6_w96_long stopped at epoch 110, best epoch 60: val 67.00%, test 66.27%. Neither beats p5_w128 (66.65%, the difference is within the +-0.75 point noise of 4,000 test images): the family stops at 66-67%, and longer training only overfits.
+
+Phase 7, `--wire hash` (python/l02_wire.py): the random wiring is generated from a hash the chip can compute (XOR, shifts, adders on 16 bits), so L02-P would store only the 4-bit gates. That is 28 bits per tree instead of 90, and 4 bits per head gate instead of 32.
+- Head layers: a bijection of the m-bit integers, so every input is used equally often, as with the permutation wiring.
+- Trees: two channels, and 8 different leaves by a start and a step prime to 18 over the 18 (channel, position) options.
+
+Self-test passes (hash wiring with a 3-layer head). CPU check (padded 16/32/64/64, 6 epochs): 49.38% hash vs 50.28% random wiring, within noise.
+
+Block RAM with generated wiring (PAR 2): w128 with the present head 19.5 RAMB36; w128 with a 3-layer head 32,768/16,384/8,192 (the paper's head structure) 27; k = 256 with that head 40.5. All are under the 42 limit. The core and the packer do not support hash wiring yet: that comes only if phase 7 beats p5_w128.
+
 ## Files
 | File | Role |
 |---|---|
@@ -207,6 +218,8 @@ Width is the lever: +5.3 points from 4x / 8x wider unshared networks (p5_w128: t
 | `python/l02_selftest.py` | golden == PyTorch hard forward for every training option |
 | `python/l02_teacher.py` | ResNet-18 teacher for distillation (PC only) |
 | `scripts/l02_gpu_sweep.sh` | GPU training sweep (teacher, recipes, wider / shared-wiring networks) |
+| `python/l02_wire.py` | hash wiring the chip can regenerate (`--wire hash`) |
+| `scripts/l02_p7.sh` | GPU runs of phase 7 (hash wiring, 3-layer head, k = 256) |
 | `scripts/l02_p6.sh` | GPU runs of phase 6 (wide networks, 160 epochs) |
 | `scripts/l02_p5.sh` | GPU sweep of phase 5 (learned thresholds, 4x / 8x wider unshared networks, longer training) |
 | `scripts/l02_p4.sh` | GPU sweep of phase 4 (YCoCg, quantile thresholds, LUT6 kernels, learnable wiring) |

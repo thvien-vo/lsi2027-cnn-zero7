@@ -465,7 +465,7 @@ class GateLayer(nn.Module):
 class LGN(nn.Module):
     def __init__(self, t=7, ks=(64, 128, 256), head=(2048, 1024), tau=10.0, seed=2027,
                  param="raw", sampling="soft", gtemp=1.0, cand_conv=1, cand_head=1, two_ch=True,
-                 res=None, share=1, head_share=1, color="rgb", thr=None, node="tree", lut_n=6, lut_mode="fd", pad=False, thr_learn=False):
+                 res=None, share=1, head_share=1, color="rgb", thr=None, node="tree", lut_n=6, lut_mode="fd", pad=False, thr_learn=False, wire="random"):
         super().__init__()
         rng = np.random.default_rng(seed)
         self.thr = thr if thr is not None else thresholds(t)
@@ -476,7 +476,7 @@ class LGN(nn.Module):
                     "cand_conv": cand_conv, "cand_head": cand_head, "two_ch": two_ch, "res": res,
                     "share": share, "head_share": head_share,
                     "color": color, "thr": self.thr, "node": node, "lut_n": lut_n, "lut_mode": lut_mode,
-                    "pad": pad, "thr_learn": thr_learn}
+                    "pad": pad, "thr_learn": thr_learn, "wire": wire}
         self.gfn = GateFn(param, sampling, gtemp, res)
         c = 3 * t
         self.convs = nn.ModuleList()
@@ -498,6 +498,18 @@ class LGN(nn.Module):
             self.head.append(GateLayer(n, m, rng, self.gfn, cand_head, head_share))
             n = m
         assert n % 4 == 0
+        if wire == "hash":                    # wiring the chip regenerates (python/l02_wire.py)
+            import l02_wire
+            assert node == "tree" and cand_conv == 1 and cand_head == 1 and share == 1 and head_share == 1
+            assert two_ch, "hash wiring: trees read 2 channels"
+            for b, conv in enumerate(self.convs):
+                ch, pos = l02_wire.tree_wiring(conv.c_in, conv.k, l02_wire.seed16(seed, b))
+                conv.ch.copy_(torch.from_numpy(ch)[..., None])
+                conv.pos.copy_(torch.from_numpy(pos)[..., None])
+            for l, layer in enumerate(self.head):
+                a, b = l02_wire.head_wiring(layer.n_in, layer.n_out, l02_wire.seed16(seed, len(ks) + l))
+                layer.ia.copy_(torch.from_numpy(a)[:, None])
+                layer.ib.copy_(torch.from_numpy(b)[:, None])
         self.head_share = head_share
         self.g = n // 4 * head_share                               # logical bits per class
         self.tau = tau
@@ -510,7 +522,7 @@ class LGN(nn.Module):
     def from_cfg(cfg):
         keys = ["t", "ks", "head", "tau", "seed", "param", "sampling", "gtemp",
                 "cand_conv", "cand_head", "two_ch", "res", "share", "head_share", "color", "thr",
-                "node", "lut_n", "lut_mode", "pad", "thr_learn"]
+                "node", "lut_n", "lut_mode", "pad", "thr_learn", "wire"]
         return LGN(**{k: cfg[k] for k in keys if k in cfg})
 
     def load_state(self, state):
@@ -615,7 +627,7 @@ def train(args):
     thr = quantile_thresholds(xtr, args.t, args.color) if args.thr in ("quantile", "learn") else None
     model = LGN(args.t, args.k, args.head, args.tau, args.seed, args.param, args.sampling,
                 args.gtemp, args.cand_conv, args.cand_head, not args.any_ch, args.res,
-                args.share, args.head_share, args.color, thr, args.node, args.lut_n, args.lut_mode, args.pad, args.thr == "learn").to(dev)
+                args.share, args.head_share, args.color, thr, args.node, args.lut_n, args.lut_mode, args.pad, args.thr == "learn", args.wire).to(dev)
     model.ckpt_blocks = args.ckpt_blocks
     model.act_dtype = {"none": torch.float32, "bf16": torch.bfloat16, "fp16": torch.float16}[args.half]
     if dev.startswith("cuda") and args.half == "bf16":
@@ -784,6 +796,9 @@ def main():
     ap.add_argument("--lut-mode", choices=["fd", "ml"], default="fd",
                     help="LUT training: fd = exact lookup + finite-difference gradient (DWN, cheap), "
                          "ml = multilinear interpolation (exact relaxation, 2^n x memory)")
+    ap.add_argument("--wire", choices=["random", "hash"], default="random",
+                    help="hash: wiring from python/l02_wire.py, which the BRAM-programmed core can "
+                         "regenerate instead of storing (head sizes powers of 2)")
     ap.add_argument("--pad", action="store_true",
                     help="zero-padded 3x3 kernels (give 4 blocks with --k: 32 -> 16 -> 8 -> 4 -> 2, as the paper)")
     ap.add_argument("--any-ch", action="store_true", help="tree leaves from any channel (not 2)")
