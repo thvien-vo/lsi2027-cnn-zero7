@@ -3,17 +3,23 @@
   "scope": "portable integration verification; no training/test accuracy rerun/new PPA",
   "original_tracked_files": 561,
   "original_files_changed": [
+    ".gitignore",
     "README.md",
     "python/l02_gen_rtl.py",
     "python/l02_golden.py",
     "python/l02_lgn.py",
     "results/L02/L02_lgn.md",
+    "rtl/fc_argmax.v",
     "rtl/l02/orpool2.v",
     "rtl/mem/l02/lgn.json",
     "scripts/lgn_core_ooc.tcl",
-    "scripts/run_lgn_core.py"
+    "scripts/lint_m04.py",
+    "scripts/pipe_model.py",
+    "scripts/run_lgn_core.py",
+    "spec/system_spec.md",
+    "tb/test_fc.py"
   ],
-  "legacy_files_byte_preserved": 549,
+  "legacy_files_byte_preserved": 543,
   "canonical_model_and_checkpoint_reexport_byte_equal": true,
   "b0_core_normalized_equal_to_source": true,
   "kd_core_normalized_equal_to_source": true,
@@ -247,7 +253,7 @@
   ],
   "portable_python_files_checked": 15,
   "local_links_checked": 26,
-  "legacy_dynamic_regressions": "NOT_RUN: no legacy/shared implementation changed; byte hashes verified",
+  "legacy_dynamic_regressions": "PASS after main merge; see main_sync/checks.json for exact quick scope",
   "new_post_route_run": "NOT_RUN: archived core evidence retained; RTL matches source after LF normalization",
   "board_SPI_power_Fmax": "NOT_MEASURED",
   "new_training": "NOT_RUN",
@@ -276,5 +282,21 @@
     "branch": "clgn-baseline",
     "results": "results/CLGN_BASELINE"
   },
-  "model_and_RTL_bytes_equal_to_bb647b1": true
+  "model_and_RTL_bytes_equal_to_bb647b1": true,
+  "pre_main_sync_preservation": {
+    "original_files_changed": [
+      "README.md",
+      "python/l02_gen_rtl.py",
+      "python/l02_golden.py",
+      "python/l02_lgn.py",
+      "results/L02/L02_lgn.md",
+      "rtl/l02/orpool2.v",
+      "rtl/mem/l02/lgn.json",
+      "scripts/lgn_core_ooc.tcl",
+      "scripts/run_lgn_core.py"
+    ],
+    "legacy_files_byte_preserved": 549,
+    "legacy_dynamic_regressions": "NOT_RUN: no legacy/shared implementation changed; byte hashes verified"
+  },
+  "main_sync": "main_sync/checks.json"
 }

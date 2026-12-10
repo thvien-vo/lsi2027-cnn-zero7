@@ -220,8 +220,10 @@
       "changes": "byte-identical copy"
     }
   ],
-  "original_files_policy": "L02 is replaced by the CLGN flow; non-L02 original files are byte-preserved except README. Previous L02 remains reachable in Git history at 38c8abe and on l02-clgn.",
+  "original_files_policy": "Main is the shared M04 foundation. L02 CLGN is added on top; original l02-clgn clone/history remain preserved. Main files other than combined README are imported unchanged.",
   "attribution": "Legacy repository: ZERO7 team. Frozen training/RTL/PPA sources: assistant-run local work. This integration: Codex. Not evidence of learner mastery.",
   "scope": "Core OOC only; no ZERO7/SPI/board performance claim",
-  "canonical_model": "rtl/mem/l02/lgn.json"
+  "canonical_model": "rtl/mem/l02/lgn.json",
+  "foundation_main_commit": "6b5f6fad02fe1f91be42c17eebfa68ac9e74016c",
+  "clgn_before_main_merge": "3d1ded68c1dc4fc0d3a5d70dd0fb5481637f5c5a"
 }

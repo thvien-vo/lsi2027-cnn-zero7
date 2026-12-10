@@ -1,0 +1,145 @@
+     -.--ns INFO     gpi                                ..\gpi\GpiCommon.cpp:242  in gpi_load_users                  Loaded entry library: 'C:\Users\PCPV\AppData\Local\Programs\Python\Python313\python313.dll'
+     -.--ns INFO     gpi                                ..\gpi\GpiCommon.cpp:234  in gpi_load_users                  Running entry func 'initialize' from loaded library '$TEST_ENV\Lib\site-packages\cocotb\simulator.cp313-win_amd64.pyd'
+     -.--ns INFO     pygpi                              ..ib\pygpi\embed.cpp:115  in initialize                      Using Python 3.13.8 interpreter at $TEST_ENV\Scripts\python.exe
+     -.--ns INFO     gpi                                ..\gpi\GpiCommon.cpp:74   in gpi_print_registered_impl       GPI: VPI support registered
+     0.00ns INFO     cocotb.initialize                  Seeding Python random module with 1796920757
+     0.00ns INFO     cocotb.initialize                  Initialized cocotb v2.1.0 from $TEST_ENV\Lib\site-packages\cocotb
+     0.00ns INFO     cocotb.initialize                  Running on Icarus Verilog version 13.0 (stable)
+     0.00ns INFO     cocotb.regression                  Running tests
+     0.00ns INFO     cocotb.regression                  running test_chan_gather.test_full_rate (1/2)
+                                                            Bytes back to back, out_ready = 1.
+ 48050.00ns INFO     cocotb.chan_gather                 C=16: 300 pixels correct at full rate
+ 48050.00ns INFO     cocotb.regression                  test_chan_gather.test_full_rate passed
+ 48050.00ns INFO     cocotb.regression                  running test_chan_gather.test_gaps_and_stalls (2/2)
+                                                            Random input gaps and random out_ready = 0.
+119630.00ns INFO     cocotb.chan_gather                 C=16: 300 pixels correct with input gaps and output stalls
+119630.00ns INFO     cocotb.regression                  test_chan_gather.test_gaps_and_stalls passed
+119630.00ns INFO     cocotb.regression                  ***********************************************************************************************
+                                                        ** TEST                                   STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                        ***********************************************************************************************
+                                                        ** test_chan_gather.test_full_rate         PASS       48050.00           0.16     291675.97  **
+                                                        ** test_chan_gather.test_gaps_and_stalls   PASS       71580.00           0.25     289002.29  **
+                                                        ***********************************************************************************************
+                                                        ** TESTS=2 PASS=2 FAIL=0 SKIP=0                      119630.00           0.45     267325.07  **
+                                                        ***********************************************************************************************
+     -.--ns INFO     gpi                                ..\gpi\GpiCommon.cpp:242  in gpi_load_users                  Loaded entry library: 'C:\Users\PCPV\AppData\Local\Programs\Python\Python313\python313.dll'
+     -.--ns INFO     gpi                                ..\gpi\GpiCommon.cpp:234  in gpi_load_users                  Running entry func 'initialize' from loaded library '$TEST_ENV\Lib\site-packages\cocotb\simulator.cp313-win_amd64.pyd'
+     -.--ns INFO     pygpi                              ..ib\pygpi\embed.cpp:115  in initialize                      Using Python 3.13.8 interpreter at $TEST_ENV\Scripts\python.exe
+     -.--ns INFO     gpi                                ..\gpi\GpiCommon.cpp:74   in gpi_print_registered_impl       GPI: VPI support registered
+     0.00ns INFO     cocotb.initialize                  Seeding Python random module with 1796920757
+     0.00ns INFO     cocotb.initialize                  Initialized cocotb v2.1.0 from $TEST_ENV\Lib\site-packages\cocotb
+     0.00ns INFO     cocotb.initialize                  Running on Icarus Verilog version 13.0 (stable)
+     0.00ns INFO     cocotb.regression                  Running tests
+     0.00ns INFO     cocotb.regression                  running test_chan_gather.test_full_rate (1/2)
+                                                            Bytes back to back, out_ready = 1.
+ 96050.00ns INFO     cocotb.chan_gather                 C=32: 300 pixels correct at full rate
+ 96050.00ns INFO     cocotb.regression                  test_chan_gather.test_full_rate passed
+ 96050.00ns INFO     cocotb.regression                  running test_chan_gather.test_gaps_and_stalls (2/2)
+                                                            Random input gaps and random out_ready = 0.
+235760.00ns INFO     cocotb.chan_gather                 C=32: 300 pixels correct with input gaps and output stalls
+235760.00ns INFO     cocotb.regression                  test_chan_gather.test_gaps_and_stalls passed
+235760.00ns INFO     cocotb.regression                  ***********************************************************************************************
+                                                        ** TEST                                   STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                        ***********************************************************************************************
+                                                        ** test_chan_gather.test_full_rate         PASS       96050.00           0.37     260282.37  **
+                                                        ** test_chan_gather.test_gaps_and_stalls   PASS      139710.00           0.47     296138.12  **
+                                                        ***********************************************************************************************
+                                                        ** TESTS=2 PASS=2 FAIL=0 SKIP=0                      235760.00           0.88     268064.97  **
+                                                        ***********************************************************************************************
+     -.--ns INFO     gpi                                ..\gpi\GpiCommon.cpp:242  in gpi_load_users                  Loaded entry library: 'C:\Users\PCPV\AppData\Local\Programs\Python\Python313\python313.dll'
+     -.--ns INFO     gpi                                ..\gpi\GpiCommon.cpp:234  in gpi_load_users                  Running entry func 'initialize' from loaded library '$TEST_ENV\Lib\site-packages\cocotb\simulator.cp313-win_amd64.pyd'
+     -.--ns INFO     pygpi                              ..ib\pygpi\embed.cpp:115  in initialize                      Using Python 3.13.8 interpreter at $TEST_ENV\Scripts\python.exe
+     -.--ns INFO     gpi                                ..\gpi\GpiCommon.cpp:74   in gpi_print_registered_impl       GPI: VPI support registered
+     0.00ns INFO     cocotb.initialize                  Seeding Python random module with 1796920759
+     0.00ns INFO     cocotb.initialize                  Initialized cocotb v2.1.0 from $TEST_ENV\Lib\site-packages\cocotb
+     0.00ns INFO     cocotb.initialize                  Running on Icarus Verilog version 13.0 (stable)
+     0.00ns INFO     cocotb.regression                  Running tests
+     0.00ns INFO     cocotb.regression                  running test_chan_gather.test_full_rate (1/2)
+                                                            Bytes back to back, out_ready = 1.
+192050.00ns INFO     cocotb.chan_gather                 C=64: 300 pixels correct at full rate
+192050.00ns INFO     cocotb.regression                  test_chan_gather.test_full_rate passed
+192050.00ns INFO     cocotb.regression                  running test_chan_gather.test_gaps_and_stalls (2/2)
+                                                            Random input gaps and random out_ready = 0.
+468740.00ns INFO     cocotb.chan_gather                 C=64: 300 pixels correct with input gaps and output stalls
+468740.00ns INFO     cocotb.regression                  test_chan_gather.test_gaps_and_stalls passed
+468740.00ns INFO     cocotb.regression                  ***********************************************************************************************
+                                                        ** TEST                                   STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                        ***********************************************************************************************
+                                                        ** test_chan_gather.test_full_rate         PASS      192050.00           0.78     247380.45  **
+                                                        ** test_chan_gather.test_gaps_and_stalls   PASS      276690.00           0.94     293426.77  **
+                                                        ***********************************************************************************************
+                                                        ** TESTS=2 PASS=2 FAIL=0 SKIP=0                      468740.00           1.76     266968.66  **
+                                                        ***********************************************************************************************
+     -.--ns INFO     gpi                                ..\gpi\GpiCommon.cpp:242  in gpi_load_users                  Loaded entry library: 'C:\Users\PCPV\AppData\Local\Programs\Python\Python313\python313.dll'
+     -.--ns INFO     gpi                                ..\gpi\GpiCommon.cpp:234  in gpi_load_users                  Running entry func 'initialize' from loaded library '$TEST_ENV\Lib\site-packages\cocotb\simulator.cp313-win_amd64.pyd'
+     -.--ns INFO     pygpi                              ..ib\pygpi\embed.cpp:115  in initialize                      Using Python 3.13.8 interpreter at $TEST_ENV\Scripts\python.exe
+     -.--ns INFO     gpi                                ..\gpi\GpiCommon.cpp:74   in gpi_print_registered_impl       GPI: VPI support registered
+     0.00ns INFO     cocotb.initialize                  Seeding Python random module with 1796920761
+     0.00ns INFO     cocotb.initialize                  Initialized cocotb v2.1.0 from $TEST_ENV\Lib\site-packages\cocotb
+     0.00ns INFO     cocotb.initialize                  Running on Icarus Verilog version 13.0 (stable)
+     0.00ns INFO     cocotb.regression                  Running tests
+     0.00ns INFO     cocotb.regression                  running test_cnn_core.test_nostall_cycles (1/3)
+                                                            NA images one at a time, full rate: 7 compare points bit-exact, compute cycles vs model.
+1285760.00ns INFO     cocotb.cnn_core                    image 0 event cycles from the first conv1 accept: conv2 first accept 1877, conv3 first accept 18867, fc first accept 80712, fc last accept 123698, fc out_valid 123702
+6428440.00ns INFO     cocotb.cnn_core                    5 images bit-exact at 7 points (transfers: conv1 72000, pool1 1125, conv2 27040, pool2 180, conv3 5120, pool3 20, fc 5); protocol checks 4210960, 0 violations
+6428440.00ns INFO     cocotb.cnn_core                    compute cycles measured 123702 (all images: min 123702 max 123702); prediction 123688; deviation +0.011%; limit 200000
+6428440.00ns INFO     cocotb.regression                  test_cnn_core.test_nostall_cycles passed
+6428440.00ns INFO     cocotb.regression                  skipping test_cnn_core.test_stall_all_junctions (2/3)
+                                                            NB images back to back with random stalls at J1..J9, input gaps, out_ready = 0.
+6428440.00ns INFO     cocotb.regression                  skipping test_cnn_core.test_watchdog (3/3)
+                                                            dbg_stall[5] (J6) held at 1: the chain must stop and the watchdog must report J6.
+6428440.00ns INFO     cocotb.regression                  ************************************************************************************************
+                                                        ** TEST                                    STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                        ************************************************************************************************
+                                                        ** test_cnn_core.test_nostall_cycles        PASS     6428440.00          92.70      69343.45  **
+                                                        ** test_cnn_core.test_stall_all_junctions   SKIP           0.00           0.00          -.--  **
+                                                        ** test_cnn_core.test_watchdog              SKIP           0.00           0.00          -.--  **
+                                                        ************************************************************************************************
+                                                        ** TESTS=3 PASS=1 FAIL=0 SKIP=2                      6428440.00          92.74      69313.95  **
+                                                        ************************************************************************************************
+     -.--ns INFO     gpi                                ..\gpi\GpiCommon.cpp:242  in gpi_load_users                  Loaded entry library: 'C:\Users\PCPV\AppData\Local\Programs\Python\Python313\python313.dll'
+     -.--ns INFO     gpi                                ..\gpi\GpiCommon.cpp:234  in gpi_load_users                  Running entry func 'initialize' from loaded library '$TEST_ENV\Lib\site-packages\cocotb\simulator.cp313-win_amd64.pyd'
+     -.--ns INFO     pygpi                              ..ib\pygpi\embed.cpp:115  in initialize                      Using Python 3.13.8 interpreter at $TEST_ENV\Scripts\python.exe
+     -.--ns INFO     gpi                                ..\gpi\GpiCommon.cpp:74   in gpi_print_registered_impl       GPI: VPI support registered
+     0.00ns INFO     cocotb.initialize                  Seeding Python random module with 1796920854
+     0.00ns INFO     cocotb.initialize                  Initialized cocotb v2.1.0 from $TEST_ENV\Lib\site-packages\cocotb
+     0.00ns INFO     cocotb.initialize                  Running on Icarus Verilog version 13.0 (stable)
+     0.00ns INFO     cocotb.regression                  Running tests
+     0.00ns INFO     cocotb.regression                  skipping test_cnn_core.test_nostall_cycles (1/3)
+                                                            NA images one at a time, full rate: 7 compare points bit-exact, compute cycles vs model.
+     0.00ns INFO     cocotb.regression                  running test_cnn_core.test_stall_all_junctions (2/3)
+                                                            NB images back to back with random stalls at J1..J9, input gaps, out_ready = 0.
+8868690.00ns INFO     cocotb.cnn_core                    3 images back to back with stalls bit-exact at 7 points (transfers: conv1 43200, pool1 675, conv2 16224, pool2 108, conv3 3072, pool3 12, fc 3); 886859 cycles; blocked cycles J1..J9 [236209, 186637, 101360, 193001, 112625, 28348, 33200, 10495, 3179]; protocol checks 5298962, 0 violations
+8868690.00ns INFO     cocotb.regression                  test_cnn_core.test_stall_all_junctions passed
+8868690.00ns INFO     cocotb.regression                  running test_cnn_core.test_watchdog (3/3)
+                                                            dbg_stall[5] (J6) held at 1: the chain must stop and the watchdog must report J6.
+9264270.00ns INFO     cocotb.cnn_core                    watchdog fired as expected:
+                                                        watchdog: no transfer for 20000 cycles at cycle 39547
+                                                        junction               v_up r_up v_dn r_dn stall transfers
+                                                        J0 image->conv1           1    0    1    0     0 307
+                                                        J1 conv1->gather16        1    0    1    0     0 3600
+                                                        J2 gather16->pool1        1    0    1    0     0 -
+                                                        J3 pool1->conv2           1    0    1    0     0 51
+                                                        J4 conv2->gather32        1    0    1    0     0 512
+                                                        J5 gather32->pool2        1    0    1    0     0 -
+                                                        J6 pool2->conv3           1    0    0    1     1 0
+                                                        J7 conv3->gather64        0    1    0    1     0 0
+                                                        J8 gather64->pool3        0    1    0    1     0 -
+                                                        J9 pool3->fc              0    0    0    0     0 0
+                                                        J10 fc->out               0    1    0    1     0 0
+                                                        fc_argmax state_q = 0
+9264270.00ns INFO     cocotb.regression                  test_cnn_core.test_watchdog passed
+9264270.00ns INFO     cocotb.regression                  ************************************************************************************************
+                                                        ** TEST                                    STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                        ************************************************************************************************
+                                                        ** test_cnn_core.test_nostall_cycles        SKIP           0.00           0.00          -.--  **
+                                                        ** test_cnn_core.test_stall_all_junctions   PASS     8868690.00         130.00      68221.92  **
+                                                        ** test_cnn_core.test_watchdog              PASS      395580.00           6.44      61399.72  **
+                                                        ************************************************************************************************
+                                                        ** TESTS=3 PASS=2 FAIL=0 SKIP=1                      9264270.00         136.48      67882.32  **
+                                                        ************************************************************************************************
+RESULT chan_gather_c16: TESTS=2 PASS=2 FAIL=0
+RESULT chan_gather_c32: TESTS=2 PASS=2 FAIL=0
+RESULT chan_gather_c64: TESTS=2 PASS=2 FAIL=0
+RESULT cnn_core_nostall: TESTS=1 PASS=1 FAIL=0
+RESULT cnn_core_stall: TESTS=2 PASS=2 FAIL=0

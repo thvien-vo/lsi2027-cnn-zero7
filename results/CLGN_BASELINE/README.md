@@ -5,6 +5,15 @@ This is a four-class contest adaptation, not an exact reproduction of a publishe
 CIFAR-10 model. Team code, assistant-run experiments and this integration must not
 be presented as evidence that a learner personally designed or mastered every block.
 
+## Repository foundation
+
+This branch includes main's complete M04 foundation at commit `6b5f6fad02fe1f91be42c17eebfa68ac9e74016c`:
+clock/reset, image buffer, INT8 streaming core/top, test runners, figures and
+[the M04 report](../M04/M04_top.md). L02 CLGN is developed on top of that foundation.
+The main top_logic/top_zero7 still select the INT8 cnn_core; importing them does not
+connect CLGN to SPI or establish CLGN board operation. The CLGN model and core
+remain unchanged by this merge. The old three-block L02 remains in Git history.
+
 ## Frozen models and measured scope
 
 | Model | Role | Best epoch | Hard validation | Hard test | LUT / FF | WNS, 100 MHz OOC |
@@ -129,4 +138,4 @@ used to replace the validation-selected checkpoint.
   [source KD RTL checks](ce_kd_tau20/archived_rtl.json), [source KD utilization](ce_kd_tau20/archived_ooc/route_util.rpt),
   [source KD timing](ce_kd_tau20/archived_ooc/route_timing.rpt).
 
-Only L02-specific entry points, model/RTL and result links are replaced in this revision. L01, INT8 CNN, SPI, clock/reset and shared modules remain byte-preserved. The previous L02 is retained at commit 38c8abe and on the l02-clgn branch; no duplicate legacy directory is needed. No repository-wide RTL glob is added.
+The current branch imports main's M04 foundation unchanged, with README combining the two flows. L02-specific entry points select CLGN; L01 and shared INT8/SPI/clock/reset modules match main. See [main synchronization checks](main_sync/README.md). The previous L02 is retained at commit 38c8abe and on the l02-clgn branch; no duplicate legacy directory is needed. No repository-wide RTL glob is added.

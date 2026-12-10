@@ -1,0 +1,5 @@
+# 2026-12-10T23:33:44 python scripts/pipe_model.py (written before the RTL simulation)
+chain (A), P=8: event cycles (conv1 first accept = 0): {'conv1': 0, 'conv2': 1877, 'conv3': 18866, 'fc_first_accept': 80704, 'fc_last_accept': 123684}
+PREDICTION compute cycles (conv1 first accept -> fc out_valid) = 123,688; accepted range +/-2%: 121,214 .. 126,162; limit 200,000
+(previous estimate with a fixed 1,035-cycle fc after the last pool3 pixel: 124,463)
+RESULT pipe_model: 5/5 M03 measurements and the fc_argmax measurement reproduced

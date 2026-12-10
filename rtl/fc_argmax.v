@@ -112,18 +112,31 @@ module fc_argmax #(
         end
     endgenerate
 
-    reg [OW-1:0]       best_w;
-    reg signed [31:0]  bestv_w;
+    // Timing (M04 step 6): the argmax is split in two parts so that no clock cycle holds more
+    // than two 32-bit compares.
+    //  - pre_*: max of acc[0..NO-2], recomputed and registered on every cycle. In the last pixel
+    //    the outputs are accumulated in the order o = 0 .. NO-1 (C cycles each), so acc[0..NO-2]
+    //    are final at least C cycles before S_ARG and pre_*_q holds their max there.
+    //  - best_w: in S_ARG only acc[NO-1] is compared with pre_val_q.
+    // Strict '>' everywhere: on equal values the smallest index wins (spec section 3).
+    reg [OW-1:0]       pre_idx_w, pre_idx_q;
+    reg signed [31:0]  pre_val_w, pre_val_q;
     integer k;
     always @* begin
-        best_w  = {OW{1'b0}};
-        bestv_w = acc_vec[31:0];
-        for (k = 1; k < NO; k = k + 1)
-            if ($signed(acc_vec[k*32 +: 32]) > bestv_w) begin   // strict: first max wins
-                best_w  = k[OW-1:0];
-                bestv_w = acc_vec[k*32 +: 32];
+        pre_idx_w = {OW{1'b0}};
+        pre_val_w = acc_vec[31:0];
+        for (k = 1; k < NO - 1; k = k + 1)
+            if ($signed(acc_vec[k*32 +: 32]) > pre_val_w) begin
+                pre_idx_w = k[OW-1:0];
+                pre_val_w = acc_vec[k*32 +: 32];
             end
     end
+    always @(posedge clk_sys) begin
+        pre_idx_q <= pre_idx_w;
+        pre_val_q <= pre_val_w;
+    end
+
+    wire [OW-1:0] best_w = ($signed(acc_vec[(NO-1)*32 +: 32]) > pre_val_q) ? O_LAST : pre_idx_q;
 
     always @(posedge clk_sys) begin
         if (state_q == S_ARG && (!out_valid || out_ready)) begin

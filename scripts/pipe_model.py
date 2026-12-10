@@ -6,18 +6,27 @@ conv3x3 follows the RTL timing of rtl/conv3x3.v:
     only when the output FIFO has >= P free entries (credit), FIFO depth 2P;
   - the P sums of a group reach the FIFO one byte per cycle, 8..8+P-1 cycles after the last issue.
 Gather (byte stream -> pixel): one pixel register. maxpool2x2: one output register.
-fc_argmax: a fixed 1,024 + 11 cycles per frame (1,035 measured for fc_argmax of branch m04-core).
+fc_argmax (class Fc) follows the FSM of rtl/fc_argmax.v: IDLE (sees in_valid) -> RUN 256 cycles
+  (NO*C products of the held pixel) -> ACK (in_ready, pixel accepted); after the 4th pixel
+  DRAIN 2 cycles -> ARG -> out_valid visible the next cycle. It must reproduce the 1,035 cycles
+  measured by tb/test_fc.py (first input valid -> out_valid, 4 pixels back to back).
+Compute cycles of the chain = cycle in which fc out_valid is first high - cycle in which conv1
+accepts the first image pixel (the definition used by tb/test_cnn_core.py).
 
 Usage:
-  python scripts/pipe_model.py            # check the model against the 5 M03 measurements, then
-                                          # estimate the compute cycles of the streaming chain (A)
-Exit code 1 if a single-layer result differs from the M03 measurement.
+  python scripts/pipe_model.py            # check the model against the 5 M03 measurements and
+                                          # the fc_argmax measurement, then predict the compute
+                                          # cycles of the streaming chain (A)
+  python scripts/pipe_model.py --log FILE # also append the prediction to FILE (with date/time)
+Exit code 1 if a single-layer or fc result differs from its measurement.
 """
 
+import datetime
 import sys
 from collections import deque
 
-FC_CYCLES = 1035
+FC_CYCLES = 1035          # measured, reports/sim_fc.log (M04.2)
+FC_PIX, FC_RUN = 4, 4 * 64   # pixels per frame, NO*C products per pixel
 # (H, W, C_IN, C_OUT, P) -> cycles measured by tb/test_conv3x3.py (reports/sim_conv3x3_*.log)
 M03_MEASURED = {
     (32, 32, 3, 16, 8): 50540,
@@ -102,6 +111,44 @@ class Pool:
             self.out = True
 
 
+class Fc:
+    """fc_argmax FSM; step() uses the state at the start of the cycle, returns True on accept."""
+
+    def __init__(self):
+        self.state, self.cnt, self.pix, self.out_t = "IDLE", 0, 0, None
+
+    def step(self, in_valid, t):
+        acc = False
+        if self.state == "IDLE":
+            if in_valid:
+                self.state, self.cnt = "RUN", 0
+        elif self.state == "RUN":
+            self.cnt += 1
+            if self.cnt == FC_RUN:
+                self.state = "ACK"
+        elif self.state == "ACK":
+            acc = True
+            self.pix += 1
+            self.state, self.cnt = ("DRAIN", 0) if self.pix == FC_PIX else ("IDLE", 0)
+        elif self.state == "DRAIN":
+            self.cnt += 1
+            if self.cnt == 2:
+                self.state = "ARG"
+        else:                                    # ARG: out_valid set, visible next cycle
+            self.state, self.out_t = "IDLE", t + 1
+        return acc
+
+
+def fc_alone():
+    """4 pixels back to back, first valid in cycle 0 -> cycle of out_valid (as tb/test_fc.py)."""
+    fc, left, t = Fc(), FC_PIX, 0
+    while fc.out_t is None:
+        if fc.step(left > 0, t):
+            left -= 1
+        t += 1
+    return fc.out_t
+
+
 def single_layer(h, w, cin, cout, p):
     """Cycles from the first accepted pixel to the last output byte, inclusive (as the test)."""
     c = Conv(h, w, cin, cout, p)
@@ -123,7 +170,8 @@ def chain(p=8):
     c1, c2, c3 = Conv(32, 32, 3, 16, p), Conv(15, 15, 16, 32, p), Conv(6, 6, 32, 64, p)
     g1, g2, g3 = Gather(16), Gather(32), Gather(64)
     p1, p2, p3 = Pool(30, 30), Pool(13, 13), Pool(4, 4)
-    img_left, fc_in, t, first = 1024, 0, 0, {}
+    fc = Fc()
+    img_left, t, first = 1024, 0, {}
 
     def gather_step(conv, g):
         if conv.fifo and not g.full:
@@ -132,11 +180,12 @@ def chain(p=8):
             if g.n == g.c:
                 g.n, g.full = 0, True
 
-    while fc_in < 4:
+    while fc.out_t is None:
         # downstream first: every transfer uses the state at the start of the cycle
-        if p3.out:
+        if fc.step(p3.out, t):
             p3.out = False
-            fc_in += 1
+            first.setdefault("fc_first_accept", t)
+            first["fc_last_accept"] = t
         if g3.full and not p3.out:
             g3.full = False
             p3.accept()
@@ -164,7 +213,7 @@ def chain(p=8):
         for c in (c1, c2, c3):
             c.tick(t)
         t += 1
-    return t, first
+    return fc.out_t, first
 
 
 def main():
@@ -174,11 +223,28 @@ def main():
         ok &= model == meas
         print(f"single layer H,W,C_IN,C_OUT,P={cfg}: model {model:,}, measured {meas:,} "
               f"{'MATCH' if model == meas else 'DIFF'}")
-    t, first = chain(8)
-    print(f"chain (A), P=8: first image pixel -> last pool3 pixel {t:,} cycles; layer starts {first}")
-    print(f"chain (A), P=8, with fc_argmax {FC_CYCLES:,}: about {t + FC_CYCLES:,} compute cycles (estimate)")
-    print(f"RESULT pipe_model: {'5/5 M03 measurements reproduced' if ok else 'MODEL DIFFERS FROM M03'}")
-    sys.exit(0 if ok else 1)
+    fc_t = fc_alone()
+    ok &= fc_t == FC_CYCLES
+    print(f"fc_argmax alone, 4 pixels back to back: model {fc_t:,}, measured {FC_CYCLES:,} "
+          f"{'MATCH' if fc_t == FC_CYCLES else 'DIFF'}")
+    if not ok:
+        print("RESULT pipe_model: MODEL DIFFERS FROM A MEASUREMENT, no chain prediction")
+        sys.exit(1)
+    out_t, first = chain(8)
+    pred = out_t - first["conv1"]
+    lines = [f"chain (A), P=8: event cycles (conv1 first accept = {first['conv1']}): {first}",
+             f"PREDICTION compute cycles (conv1 first accept -> fc out_valid) = {pred:,}; "
+             f"accepted range +/-2%: {pred * 0.98:,.0f} .. {pred * 1.02:,.0f}; limit 200,000",
+             f"(previous estimate with a fixed 1,035-cycle fc after the last pool3 pixel: 124,463)",
+             "RESULT pipe_model: 5/5 M03 measurements and the fc_argmax measurement reproduced"]
+    print("\n".join(lines))
+    if "--log" in sys.argv:
+        path = sys.argv[sys.argv.index("--log") + 1]
+        stamp = datetime.datetime.now().isoformat(timespec="seconds")
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(f"# {stamp} python scripts/pipe_model.py (written before the RTL simulation)\n")
+            f.write("\n".join(lines) + "\n")
+    sys.exit(0)
 
 
 if __name__ == "__main__":

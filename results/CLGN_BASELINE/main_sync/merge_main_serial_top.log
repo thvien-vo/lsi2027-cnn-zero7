@@ -1,0 +1,64 @@
+     -.--ns INFO     gpi                                ..\gpi\GpiCommon.cpp:242  in gpi_load_users                  Loaded entry library: 'C:\Users\PCPV\AppData\Local\Programs\Python\Python313\python313.dll'
+     -.--ns INFO     gpi                                ..\gpi\GpiCommon.cpp:234  in gpi_load_users                  Running entry func 'initialize' from loaded library '$TEST_ENV\Lib\site-packages\cocotb\simulator.cp313-win_amd64.pyd'
+     -.--ns INFO     pygpi                              ..ib\pygpi\embed.cpp:115  in initialize                      Using Python 3.13.8 interpreter at $TEST_ENV\Scripts\python.exe
+     -.--ns INFO     gpi                                ..\gpi\GpiCommon.cpp:74   in gpi_print_registered_impl       GPI: VPI support registered
+     0.00ns INFO     cocotb.initialize                  Seeding Python random module with 1796920991
+     0.00ns INFO     cocotb.initialize                  Initialized cocotb v2.1.0 from $TEST_ENV\Lib\site-packages\cocotb
+     0.00ns INFO     cocotb.initialize                  Running on Icarus Verilog version 13.0 (stable)
+     0.00ns INFO     cocotb.regression                  Running tests
+     0.00ns INFO     cocotb.regression                  running test_rst_sync.test_lock_and_relock (1/1)
+   380.00ns INFO     cocotb.rst_sync                    locked -> rst low after 19 clock edges (>= 16)
+  1090.00ns INFO     cocotb.rst_sync                    lock lost for 2 cycles -> rst high after 1 edges, low again 18 edges later
+  1090.00ns INFO     cocotb.regression                  test_rst_sync.test_lock_and_relock passed
+  1090.00ns INFO     cocotb.regression                  ********************************************************************************************
+                                                        ** TEST                                STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                        ********************************************************************************************
+                                                        ** test_rst_sync.test_lock_and_relock   PASS        1090.00           0.00     305082.85  **
+                                                        ********************************************************************************************
+                                                        ** TESTS=1 PASS=1 FAIL=0 SKIP=0                     1090.00           0.04      26592.70  **
+                                                        ********************************************************************************************
+     -.--ns INFO     gpi                                ..\gpi\GpiCommon.cpp:242  in gpi_load_users                  Loaded entry library: 'C:\Users\PCPV\AppData\Local\Programs\Python\Python313\python313.dll'
+     -.--ns INFO     gpi                                ..\gpi\GpiCommon.cpp:234  in gpi_load_users                  Running entry func 'initialize' from loaded library '$TEST_ENV\Lib\site-packages\cocotb\simulator.cp313-win_amd64.pyd'
+     -.--ns INFO     pygpi                              ..ib\pygpi\embed.cpp:115  in initialize                      Using Python 3.13.8 interpreter at $TEST_ENV\Scripts\python.exe
+     -.--ns INFO     gpi                                ..\gpi\GpiCommon.cpp:74   in gpi_print_registered_impl       GPI: VPI support registered
+     0.00ns INFO     cocotb.initialize                  Seeding Python random module with 1796920992
+     0.00ns INFO     cocotb.initialize                  Initialized cocotb v2.1.0 from $TEST_ENV\Lib\site-packages\cocotb
+     0.00ns INFO     cocotb.initialize                  Running on Icarus Verilog version 13.0 (stable)
+     0.00ns INFO     cocotb.regression                  Running tests
+     0.00ns INFO     cocotb.regression                  running test_img_buffer.test_full_rate (1/2)
+ 54480.00ns INFO     cocotb.img_buffer                  1,024 pixels correct on consecutive cycles; first pixel 2 cycles after start
+ 54480.00ns INFO     cocotb.regression                  test_img_buffer.test_full_rate passed
+ 54480.00ns INFO     cocotb.regression                  running test_img_buffer.test_stalls_and_restart (2/2)
+140720.00ns INFO     cocotb.img_buffer                  restart at byte 0 after a 1,500-byte frame; 1,024 pixels correct with random out_ready
+140720.00ns INFO     cocotb.regression                  test_img_buffer.test_stalls_and_restart passed
+140720.00ns INFO     cocotb.regression                  *************************************************************************************************
+                                                        ** TEST                                     STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                        *************************************************************************************************
+                                                        ** test_img_buffer.test_full_rate            PASS       54480.00           0.18     305970.81  **
+                                                        ** test_img_buffer.test_stalls_and_restart   PASS       86240.00           0.26     334453.61  **
+                                                        *************************************************************************************************
+                                                        ** TESTS=2 PASS=2 FAIL=0 SKIP=0                        140720.00           0.48     295909.75  **
+                                                        *************************************************************************************************
+     -.--ns INFO     gpi                                ..\gpi\GpiCommon.cpp:242  in gpi_load_users                  Loaded entry library: 'C:\Users\PCPV\AppData\Local\Programs\Python\Python313\python313.dll'
+     -.--ns INFO     gpi                                ..\gpi\GpiCommon.cpp:234  in gpi_load_users                  Running entry func 'initialize' from loaded library '$TEST_ENV\Lib\site-packages\cocotb\simulator.cp313-win_amd64.pyd'
+     -.--ns INFO     pygpi                              ..ib\pygpi\embed.cpp:115  in initialize                      Using Python 3.13.8 interpreter at $TEST_ENV\Scripts\python.exe
+     -.--ns INFO     gpi                                ..\gpi\GpiCommon.cpp:74   in gpi_print_registered_impl       GPI: VPI support registered
+     0.00ns INFO     cocotb.initialize                  Seeding Python random module with 1796920993
+     0.00ns INFO     cocotb.initialize                  Initialized cocotb v2.1.0 from $TEST_ENV\Lib\site-packages\cocotb
+     0.00ns INFO     cocotb.initialize                  Running on Icarus Verilog version 13.0 (stable)
+     0.00ns INFO     cocotb.regression                  Running tests
+     0.00ns INFO     cocotb.regression                  running test_top.test_ten_images (1/1)
+2225490.00ns INFO     cocotb.top_logic                   image 0: frame 5A 03 00 03 63 1F; label 3 (golden 3); cycles 221983 = A 98278 + B 3 + C 123702; 98,304 + 123,702 = 222,006, delta -23 (A - 98,304 = -26, B = 3, C - 123,702 = +0)
+4450750.00ns INFO     cocotb.top_logic                   image 1: frame 5A 02 00 03 63 1F; label 2 (golden 2); cycles 221983 = A 98278 + B 3 + C 123702; 98,304 + 123,702 = 222,006, delta -23 (A - 98,304 = -26, B = 3, C - 123,702 = +0)
+4450750.00ns INFO     cocotb.top_logic                   2/2 images: 0x5A, label = golden, cycles = observed and within 64 of 222,006, done and LEDs correct; labels covered [2, 3]
+4450750.00ns INFO     cocotb.regression                  test_top.test_ten_images passed
+4450750.00ns INFO     cocotb.regression                  **************************************************************************************
+                                                        ** TEST                          STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                        **************************************************************************************
+                                                        ** test_top.test_ten_images       PASS     4450750.00          32.94     135122.34  **
+                                                        **************************************************************************************
+                                                        ** TESTS=1 PASS=1 FAIL=0 SKIP=0            4450750.00          32.98     134971.69  **
+                                                        **************************************************************************************
+RESULT rst_sync: TESTS=1 PASS=1 FAIL=0
+RESULT img_buffer: TESTS=2 PASS=2 FAIL=0
+RESULT top_logic: TESTS=1 PASS=1 FAIL=0

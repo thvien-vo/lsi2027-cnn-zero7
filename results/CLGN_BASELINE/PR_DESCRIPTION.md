@@ -1,5 +1,5 @@
-# Make L02 the CLGN baseline
+# Sync main into clgn-baseline while retaining the CLGN L02 flow
 
-Replace the active three-block L02 flow with the frozen four-block CLGN B0 baseline and its portable golden/generator/RTL checks. The canonical L02 JSON and commands now select CLGN. Keep the KD candidate separate, preserve L01/INT8/SPI/shared modules, and use Git history for the previous L02 instead of duplicating a legacy flow.
+Bring main's complete M04 foundation into clgn-baseline: clock/reset, image buffer, INT8 core/top, updated FC argmax and spec, test scripts, figures and reports. Keep the four-block CLGN L02 model/generator/RTL and KD candidate unchanged. README retains main's M04 results and clearly labels the added CLGN flow.
 
-Use branch clgn-baseline and results/CLGN_BASELINE. Experiment seed information remains in metadata and limitations, not in branch or result-directory names. Models and RTL behavior are unchanged; archived PPA retains its original scope. No training, new test evaluation, remote push, PR or merge is part of this revision.
+All main files are present; only README combines branch-specific content. This is a merge into the development branch, not into main. Main's top still selects the INT8 cnn_core; CLGN SPI/board integration is not claimed by this sync. Test results and scope are recorded in main_sync/checks.json.
