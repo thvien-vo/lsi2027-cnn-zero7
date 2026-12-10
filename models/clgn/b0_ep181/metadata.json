@@ -1,0 +1,14 @@
+{
+  "variant": "b0_ep181",
+  "role": "primary frozen CE baseline",
+  "model_sha256": "9389cb6a56c5d75e98139c0d64ab566c33528cdab9ce6ed9e413213209c6dacc",
+  "rtl_sha256_lf": "b44f1cc5265b12487a55ba5a9ed256b8a6f606b4dd7e98f6fb40055fd9560bdf",
+  "selection": "best hard validation; first epoch on tie",
+  "training_budget_epochs": 200,
+  "seed": 2027,
+  "selected_epoch": 181,
+  "tau": 14.142135623730951,
+  "test_hard": 0.6,
+  "PPA_scope": "archived source OOC 100 MHz on xc7s25csga225-1; not a new route or board measurement",
+  "teacher_in_inference": false
+}

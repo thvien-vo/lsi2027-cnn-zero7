@@ -1,0 +1,28 @@
+{
+  "status": "PASS",
+  "model_sha256": "9389cb6a56c5d75e98139c0d64ab566c33528cdab9ce6ed9e413213209c6dacc",
+  "images": 16,
+  "gate_truth_table_cases": 64,
+  "stage_checks": [
+    "encoder",
+    "conv1",
+    "pool1",
+    "conv2",
+    "pool2",
+    "conv3",
+    "pool3",
+    "conv4",
+    "pool4",
+    "head1",
+    "head2",
+    "head3"
+  ],
+  "equal_class_counts": 64,
+  "checkpoint_export_equal": true,
+  "count_width": 10,
+  "flatten_order": "pixel_major",
+  "generated_core_text_equal": true,
+  "fixture_is_not_accuracy_estimate": true,
+  "test_arrays_accessed": false,
+  "seconds": 0.21959519386291504
+}

@@ -1,0 +1,14 @@
+{
+  "variant": "kd_scratch_ep72",
+  "role": "separate KD candidate",
+  "model_sha256": "cde342f4f91cdc33262b2725584c8d50de67464ba5ac37235ba72c38b0992b61",
+  "rtl_sha256_lf": "3d7d658e4435d128fe37a7c621ecf4a59c3021e6f1911b744760202cfbd31e04",
+  "selection": "best hard validation; first epoch on tie",
+  "training_budget_epochs": 200,
+  "seed": 2027,
+  "selected_epoch": 72,
+  "tau": 20.0,
+  "test_hard": 0.60975,
+  "PPA_scope": "archived source OOC 100 MHz on xc7s25csga225-1; not a new route or board measurement",
+  "teacher_in_inference": false
+}

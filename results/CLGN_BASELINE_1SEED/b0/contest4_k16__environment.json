@@ -1,0 +1,105 @@
+{
+  "config": {
+    "name": "contest4_k16",
+    "classes": 4,
+    "k": 16,
+    "thresholds": 3,
+    "seed": 2027,
+    "tau": 14.142135623730951,
+    "padding": 1,
+    "tree_depth": 3,
+    "source_channels": 2,
+    "flatten_order": "pixel_major",
+    "routing_groups": 1
+  },
+  "shapes": [
+    {
+      "input": [
+        32,
+        32,
+        9
+      ],
+      "conv": [
+        32,
+        32,
+        16
+      ],
+      "pool": [
+        16,
+        16,
+        16
+      ]
+    },
+    {
+      "input": [
+        16,
+        16,
+        16
+      ],
+      "conv": [
+        16,
+        16,
+        64
+      ],
+      "pool": [
+        8,
+        8,
+        64
+      ]
+    },
+    {
+      "input": [
+        8,
+        8,
+        64
+      ],
+      "conv": [
+        8,
+        8,
+        256
+      ],
+      "pool": [
+        4,
+        4,
+        256
+      ]
+    },
+    {
+      "input": [
+        4,
+        4,
+        256
+      ],
+      "conv": [
+        4,
+        4,
+        512
+      ],
+      "pool": [
+        2,
+        2,
+        512
+      ]
+    }
+  ],
+  "flatten": 2048,
+  "heads": [
+    8192,
+    4096,
+    2048
+  ],
+  "group_size": 512,
+  "count_width": 10,
+  "logical_gates": 20272,
+  "python": "3.13.2 (tags/v3.13.2:4f8bb39, Feb  4 2025, 15:23:48) [MSC v.1942 64 bit (AMD64)]",
+  "torch": "2.7.1+cu126",
+  "gpu": "NVIDIA GeForce RTX 4060",
+  "augmentation": "per_image_reflect_crop4_horizontal_flip",
+  "batch_size": 128,
+  "micro_batch": 128,
+  "lr": 0.02,
+  "weight_decay": 0.002,
+  "deterministic": true,
+  "selection": "validation_hard_first_max",
+  "training_epochs": 100
+}

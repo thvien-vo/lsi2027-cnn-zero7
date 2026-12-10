@@ -1,0 +1,42 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2022.2 (win64) Build 3671981 Fri Oct 14 05:00:03 MDT 2022
+| Date         : Wed Dec  9 11:57:04 2026
+| Host         : DATBE running 64-bit major release  (build 9200)
+| Command      : report_utilization -hierarchical -file {C:/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/test by neon/measurements/b0_ep181/hier_util.rpt}
+| Design       : clgn_core
+| Device       : xc7s25csga225-1
+| Speed File   : -1
+| Design State : Routed
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Utilization Design Information
+
+Table of Contents
+-----------------
+1. Utilization by Hierarchy
+
+1. Utilization by Hierarchy
+---------------------------
+
++---------------+--------------------------------+------------+------------+---------+------+-------+--------+--------+------------+
+|    Instance   |             Module             | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs  | RAMB36 | RAMB18 | DSP Blocks |
++---------------+--------------------------------+------------+------------+---------+------+-------+--------+--------+------------+
+| clgn_core     |                          (top) |       9906 |       8219 |    1406 |  281 | 15360 |      0 |      0 |          0 |
+|   (clgn_core) |                          (top) |       6226 |       6019 |       0 |  207 | 12023 |      0 |      0 |          0 |
+|   pad1        |                      clgn_pad1 |         29 |         29 |       0 |    0 |    13 |      0 |      0 |          0 |
+|   pad2        |      clgn_pad1__parameterized0 |         17 |         17 |       0 |    0 |    11 |      0 |      0 |          0 |
+|   pad3        |      clgn_pad1__parameterized1 |         12 |         12 |       0 |    0 |     9 |      0 |      0 |          0 |
+|   pad4        |      clgn_pad1__parameterized2 |         16 |         16 |       0 |    0 |     7 |      0 |      0 |          0 |
+|   pool1       |                   clgn_orpool2 |         67 |         51 |      16 |    0 |    39 |      0 |      0 |          0 |
+|   pool2       |   clgn_orpool2__parameterized0 |        203 |        143 |      60 |    0 |   126 |      0 |      0 |          0 |
+|   pool3       |   clgn_orpool2__parameterized1 |        766 |        534 |     232 |    0 |   469 |      0 |      0 |          0 |
+|   pool4       |   clgn_orpool2__parameterized2 |       1456 |        954 |     502 |    0 |  1008 |      0 |      0 |          0 |
+|   win1        |                 clgn_window3x3 |         81 |         44 |      36 |    1 |    67 |      0 |      0 |          0 |
+|   win2        | clgn_window3x3__parameterized0 |        123 |         57 |      64 |    2 |   121 |      0 |      0 |          0 |
+|   win3        | clgn_window3x3__parameterized1 |        235 |        110 |     113 |   12 |   409 |      0 |      0 |          0 |
+|   win4        | clgn_window3x3__parameterized2 |        685 |        243 |     383 |   59 |  1058 |      0 |      0 |          0 |
++---------------+--------------------------------+------------+------------+---------+------+-------+--------+--------+------------+
+* Note: The sum of lower-level cells may be larger than their parent cells total, due to cross-hierarchy LUT combining
+
+

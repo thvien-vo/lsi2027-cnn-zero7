@@ -1,0 +1,15 @@
+{
+  "images": 16,
+  "source": "four validation images (one/class) plus twelve synthetic boundary/corner patterns",
+  "validation_train_all_indices": [
+    16551,
+    8156,
+    5161,
+    12526
+  ],
+  "synthetic_seed": 838,
+  "source_data_sha256": "38a151b1b389b18b531712bd87d10aed037c1b3247edfcdfdbedf4d81d00592c",
+  "images_npz_sha256": "bf423abb61e27bf57044bc9f7330c9a971db346fc0137669b582e34e0c4469cb",
+  "test_arrays_accessed": false,
+  "purpose": "integration correctness, not an accuracy estimate"
+}
