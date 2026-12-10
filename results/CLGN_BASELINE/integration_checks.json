@@ -3,9 +3,17 @@
   "scope": "portable integration verification; no training/test accuracy rerun/new PPA",
   "original_tracked_files": 561,
   "original_files_changed": [
-    "README.md"
+    "README.md",
+    "python/l02_gen_rtl.py",
+    "python/l02_golden.py",
+    "python/l02_lgn.py",
+    "results/L02/L02_lgn.md",
+    "rtl/l02/orpool2.v",
+    "rtl/mem/l02/lgn.json",
+    "scripts/lgn_core_ooc.tcl",
+    "scripts/run_lgn_core.py"
   ],
-  "legacy_files_byte_preserved": 560,
+  "legacy_files_byte_preserved": 549,
   "canonical_model_and_checkpoint_reexport_byte_equal": true,
   "b0_core_normalized_equal_to_source": true,
   "kd_core_normalized_equal_to_source": true,
@@ -35,7 +43,7 @@
     "generated_core_text_equal": true,
     "fixture_is_not_accuracy_estimate": true,
     "test_arrays_accessed": false,
-    "seconds": 0.21959519386291504
+    "seconds": 0.3313019275665283
   },
   "b0_rtl": {
     "status": "PASS",
@@ -64,7 +72,7 @@
     "internal_stall_stability": true,
     "reset_pending_output": true,
     "mutation_detected": true,
-    "seconds": 14.64527702331543,
+    "seconds": 12.110321044921875,
     "cycle_results": [
       "RESULT mode=0 image=0 cycle=1244 period=1244 first_input=37 latency=1207",
       "RESULT mode=0 image=1 cycle=2487 period=1243 first_input=1280 latency=1207",
@@ -129,7 +137,7 @@
     "internal_stall_stability": true,
     "reset_pending_output": true,
     "mutation_detected": true,
-    "seconds": 13.721606969833374,
+    "seconds": 11.298617362976074,
     "cycle_results": [
       "RESULT mode=0 image=0 cycle=1244 period=1244 first_input=37 latency=1207",
       "RESULT mode=0 image=1 cycle=2487 period=1243 first_input=1280 latency=1207",
@@ -213,19 +221,31 @@
   "numpy_only_describe_golden_generate": "PASS (torch imports explicitly denied in verification process)",
   "tcl_preflight": [
     {
+      "entry": "scripts/lgn_core_ooc.tcl",
       "variant": "b0_ep181",
-      "status": "PASS_TCL_PREFLIGHT_ONLY",
-      "source_files": 4,
+      "status": "PASS_PREFLIGHT_ONLY",
       "actual_EDA_executed": false
     },
     {
+      "entry": "scripts/lgn_core_ooc.tcl",
       "variant": "kd_scratch_ep72",
-      "status": "PASS_TCL_PREFLIGHT_ONLY",
-      "source_files": 4,
+      "status": "PASS_PREFLIGHT_ONLY",
+      "actual_EDA_executed": false
+    },
+    {
+      "entry": "scripts/clgn_ooc.tcl",
+      "variant": "b0_ep181",
+      "status": "PASS_PREFLIGHT_ONLY",
+      "actual_EDA_executed": false
+    },
+    {
+      "entry": "scripts/clgn_ooc.tcl",
+      "variant": "kd_scratch_ep72",
+      "status": "PASS_PREFLIGHT_ONLY",
       "actual_EDA_executed": false
     }
   ],
-  "portable_python_files_checked": 10,
+  "portable_python_files_checked": 15,
   "local_links_checked": 26,
   "legacy_dynamic_regressions": "NOT_RUN: no legacy/shared implementation changed; byte hashes verified",
   "new_post_route_run": "NOT_RUN: archived core evidence retained; RTL matches source after LF normalization",
@@ -234,12 +254,27 @@
   "new_test_accuracy_evaluation": "NOT_RUN",
   "fresh_archive_check": {
     "status": "PASS",
-    "golden_generate_and_checkpoint_verify": true,
+    "layout": "L02 canonical entry points",
+    "no_seed_count_in_tracked_names": true,
+    "all31_source_mapping_hashes_verified": true,
+    "numpy_only_L02_describe_golden_generate": true,
+    "checkpoint_and_golden_verify": true,
     "rtl_images": 4,
     "rtl_modes": 2,
     "mutation_detected": true,
-    "source_files_unmodified_since_archiving": true,
-    "copied_source_artifact_hashes_verified": 31,
-    "required_external_inputs": "Python packages and Icarus executables only; no original workspace/data/teacher"
-  }
+    "requires_original_workspace": false
+  },
+  "active_stage": "L02 is the four-block CLGN baseline",
+  "original_files_retired_from_active_branch": [
+    "results/L02/L02_train_hist.json",
+    "rtl/l02/lgn_core.v",
+    "tb/test_lgn_core.py"
+  ],
+  "original_clone_all_files_preserved": true,
+  "previous_L02_history_commit": "38c8abe21027d48c6645a2e125130ccff0e06a53",
+  "naming": {
+    "branch": "clgn-baseline",
+    "results": "results/CLGN_BASELINE"
+  },
+  "model_and_RTL_bytes_equal_to_bb647b1": true
 }

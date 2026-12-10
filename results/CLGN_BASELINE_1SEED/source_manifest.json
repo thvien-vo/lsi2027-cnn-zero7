@@ -90,8 +90,8 @@
       "source": "experiments\\CLGN_BASELINE_1SEED\\model\\environment.json",
       "destination": "results/CLGN_BASELINE_1SEED/b0/environment.json",
       "source_sha256": "3347993561e91939b7475bee235c39a9f2c4acb882acdceaa85776c41a266297",
-      "destination_sha256": "67109c143eda59874d7f21f4702cc3ab87b10e22425b1e05ee92d0f480bef5f3",
-      "changes": "Local path or hostname normalized. Original source digest retained."
+      "destination_sha256": "3347993561e91939b7475bee235c39a9f2c4acb882acdceaa85776c41a266297",
+      "changes": "byte-identical copy"
     },
     {
       "source": "experiments\\CLGN_BASELINE_1SEED\\model\\contest4_k16__environment.json",
@@ -104,15 +104,15 @@
       "source": "experiments\\CLGN_BASELINE_1SEED\\vivado\\route_util.rpt",
       "destination": "results/CLGN_BASELINE_1SEED/b0/archived_ooc/route_util.rpt",
       "source_sha256": "2b27afcc76c50f3542a6e22a7355e9e5c02cbc66ba35308f80d5b09c2735794b",
-      "destination_sha256": "540205ad2173502f279014a605d311677c4329670d87f37cf3522847cbd2ccbe",
-      "changes": "Local path or hostname normalized. Original source digest retained."
+      "destination_sha256": "27b1332a50cd83e153c52b6644730a9370e5d5356a80648b1c53fc2fb2b0bea7",
+      "changes": "byte-identical copy"
     },
     {
       "source": "experiments\\CLGN_BASELINE_1SEED\\vivado\\route_timing.rpt",
       "destination": "results/CLGN_BASELINE_1SEED/b0/archived_ooc/route_timing.rpt",
       "source_sha256": "2c4e31f5e6508940b6c466fd59e72028dddf20bd416c88196bacf3ee086e02be",
-      "destination_sha256": "240db400925c1371a1a64fedc68cb004fb5b5e4bab1215538290172b5d5c11d7",
-      "changes": "Local path or hostname normalized. Original source digest retained."
+      "destination_sha256": "cb854e424796d67a2cb2ef1c543a823322d41c4a47ab4fe090dd04ee47e092ff",
+      "changes": "byte-identical copy"
     },
     {
       "source": "experiments\\CLGN_BASELINE_1SEED\\vivado\\route_status.rpt",
@@ -125,15 +125,15 @@
       "source": "experiments\\CLGN_BASELINE_1SEED\\vivado\\drc.rpt",
       "destination": "results/CLGN_BASELINE_1SEED/b0/archived_ooc/drc.rpt",
       "source_sha256": "5ee6188f1358ea5f02b24015f65478c9a5f85050b75566d193ded32befc379f4",
-      "destination_sha256": "0be878aa7ec2092978187978479404fba743b0cc48a257e1ab409d6b762fe476",
-      "changes": "Local path or hostname normalized. Original source digest retained."
+      "destination_sha256": "451de995258cf2b847ff55735f7fe3655ec34e1eea722e06d99ebc7bdade7973",
+      "changes": "byte-identical copy"
     },
     {
       "source": "experiments\\CLGN_BASELINE_1SEED\\vivado\\hier_util.rpt",
       "destination": "results/CLGN_BASELINE_1SEED/b0/archived_ooc/hier_util.rpt",
       "source_sha256": "aab86147bf3b4fed81db2e12a8f4b3e8ea0c78bf581082ee65bc9af5d866f8b8",
-      "destination_sha256": "92981ee9dd84163e526c6b10b9f22d14c3b4a7164547492e2baf900a46257260",
-      "changes": "Local path or hostname normalized. Original source digest retained."
+      "destination_sha256": "57f0d71494fa5b6fc5709e197b1b9daca509ca706e6bf8564fca750aa44bb406",
+      "changes": "byte-identical copy"
     },
     {
       "source": "experiments\\CLGN_BASELINE_1SEED\\verification\\result.json",
@@ -153,8 +153,8 @@
       "source": "CLGN_contest_rebuild_20261208\\results\\ce_kd_scratch_20261209\\test_comparison.json",
       "destination": "results/CLGN_BASELINE_1SEED/ce_kd_tau20/test_comparison.json",
       "source_sha256": "ab210970643a336975efc43a2b43d1ab9d604c9128f7397fd22a97a1e915f90b",
-      "destination_sha256": "18fe6d48f8e7afe539c94c169ee635e2737a91441bd5ed828b91740864ac5db3",
-      "changes": "Local path or hostname normalized. Original source digest retained."
+      "destination_sha256": "ab210970643a336975efc43a2b43d1ab9d604c9128f7397fd22a97a1e915f90b",
+      "changes": "byte-identical copy"
     },
     {
       "source": "CLGN_contest_rebuild_20261208\\runs\\ce_kd_scratch_20261209\\kd\\best_hard.json",
@@ -181,15 +181,15 @@
       "source": "CLGN_contest_rebuild_20261208\\measurements\\kd_scratch_ep72\\route_util.rpt",
       "destination": "results/CLGN_BASELINE_1SEED/ce_kd_tau20/archived_ooc/route_util.rpt",
       "source_sha256": "451ca76f0dae2e63e19afe4574f6fb42a4b68bb7b944c9a6d22ca1357082c856",
-      "destination_sha256": "136ef3976486c0cbbb7eb7f6e818644af6d4a85d4b27b7e3558f0377f6244329",
-      "changes": "Local path or hostname normalized. Original source digest retained."
+      "destination_sha256": "451ca76f0dae2e63e19afe4574f6fb42a4b68bb7b944c9a6d22ca1357082c856",
+      "changes": "byte-identical copy"
     },
     {
       "source": "CLGN_contest_rebuild_20261208\\measurements\\kd_scratch_ep72\\route_timing.rpt",
       "destination": "results/CLGN_BASELINE_1SEED/ce_kd_tau20/archived_ooc/route_timing.rpt",
       "source_sha256": "61b83201718795def7b1864c606ea943d285f0aeace999c0f77a06a991ab2480",
-      "destination_sha256": "81d24eb1f564275fbfc336d23a3d4308af5e1661132de178bf941f8ee81e8527",
-      "changes": "Local path or hostname normalized. Original source digest retained."
+      "destination_sha256": "61b83201718795def7b1864c606ea943d285f0aeace999c0f77a06a991ab2480",
+      "changes": "byte-identical copy"
     },
     {
       "source": "CLGN_contest_rebuild_20261208\\measurements\\kd_scratch_ep72\\route_status.rpt",
@@ -202,8 +202,8 @@
       "source": "CLGN_contest_rebuild_20261208\\measurements\\kd_scratch_ep72\\drc.rpt",
       "destination": "results/CLGN_BASELINE_1SEED/ce_kd_tau20/archived_ooc/drc.rpt",
       "source_sha256": "f5ca7444f58ee677d0ae502b2b151b2dafd5329ca1ca0c0facd23a077137c723",
-      "destination_sha256": "2a782aefc9f13b2ad734738eef4df2e65bd262ecf5742cebd6bd4af8cebeb734",
-      "changes": "Local path or hostname normalized. Original source digest retained."
+      "destination_sha256": "f5ca7444f58ee677d0ae502b2b151b2dafd5329ca1ca0c0facd23a077137c723",
+      "changes": "byte-identical copy"
     },
     {
       "source": "CLGN_contest_rebuild_20261208\\results\\ce_kd_scratch_20261209\\manifest.json",

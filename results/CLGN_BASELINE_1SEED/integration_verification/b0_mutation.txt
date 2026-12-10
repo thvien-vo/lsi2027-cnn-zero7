@@ -1,2 +1,0 @@
-FATAL: reports\clgn\rtl\tb.sv:64: stage conv1 index 0
-       Time: 21445  Scope: tb
