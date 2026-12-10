@@ -2,7 +2,31 @@
 
 A small convolutional neural network that classifies 32x32 RGB images into four classes (**cat, dog, deer, horse**), implemented on an **AMD Spartan-7 XC7S25** FPGA (`xc7s25csga225-1`) on the **ZERO7** board, which plugs onto a **Raspberry Pi 5** as a HAT. The Raspberry Pi sends images over SPI and reads back the predicted label and the cycle count.
 
-This repository is an entry for the **30th LSI Design Contest**. Work is in progress; the float baseline (M01) is done, quantization and RTL come next.
+This repository is an entry for the **30th LSI Design Contest**. Work is in progress. The current logic-native track is the frozen four-block CLGN baseline below; the INT8 CNN and legacy L01/L02 flows remain available as references.
+
+## Current logic-native baseline: CLGN (four padded blocks)
+
+The standalone CLGN core is now reproducible from a bundled frozen model. It is a
+four-class contest adaptation, not an exact reproduction of the paper's CIFAR-10 model.
+
+| Model | Role | Hard test | LUT / FF (archived post-route OOC, 100 MHz) |
+|---|---|---:|---:|
+| B0 CE epoch181, one seed | Primary baseline | 60.000% | 9,906 / 15,360 |
+| KD epoch72, tau20 | Separate candidate | 60.975% | 8,953 / 13,439 |
+| CE epoch75, tau20 | Matched KD control | 55.375% | Not measured |
+
+See [model contract, quick start, provenance and limits](results/CLGN_BASELINE_1SEED/README.md).
+No teacher is used in inference. Results are core simulation/OOC measurements;
+ZERO7/SPI board operation and power are not established here. The original L01
+feasibility files, legacy three-block L02, INT8 CNN and shared interfaces are preserved.
+
+```text
+python scripts/clgn.py describe
+python scripts/clgn.py golden
+python scripts/clgn.py generate
+python scripts/clgn.py verify
+python scripts/run_clgn_core.py --mutation
+```
 
 ## Target
 
@@ -127,7 +151,7 @@ python scripts/sweep_conv_ooc.py        # Vivado OOC, 17 configurations -> repor
 python scripts/cycles_conv3x3.py        # cycle table from the simulation logs -> reports/M03_cycles.csv
 ```
 
-## L02: convolutional logic gate network (no int8, no DSP)
+## Legacy L02: three-block convolutional logic gate network (no int8, no DSP)
 
 A second track next to the int8 CNN: a convolutional differentiable logic gate network (Petersen et al., NeurIPS 2024). Every node is a learned 2-input Boolean gate, so the hardware has no multipliers and no DSP48E1. Details: [`results/L02/L02_lgn.md`](results/L02/L02_lgn.md).
 
@@ -159,7 +183,8 @@ python scripts/run_lgn_core.py                   # cocotb, 50 images (--quick: 4
 - M08 – Architecture co-search
 - M09 – Real images and camera
 - M10 – Report and demo
-- L01 – Logic gate network feasibility (done); L02 – trained logic gate network core, bit-exact RTL (done, Vivado pending)
+- L01 – Logic gate feasibility (legacy); L02 – three-block trained logic core (legacy).
+- CLGN – four-block B0 baseline and separate KD candidate, portable golden/generator/RTL checks; archived routed core results. Board/SPI integration remains pending.
 
 ## License
 
