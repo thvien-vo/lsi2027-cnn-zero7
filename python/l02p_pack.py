@@ -216,6 +216,29 @@ def emulate(img, net, p, trees, heads):
     return int(np.argmax(counts)), counts, pooled
 
 
+XC7S25_BRAM36 = 45          # Spartan-7 XC7S25: 45 RAMB36 (90 RAMB18), 14,600 LUT, 80 DSP48E1
+TOP_BRAM36 = 1.0            # top level: img_buffer 1,024 x 24 (one RAMB36); SPI uses none
+
+
+def bram36(depth, width):
+    """RAMB36 needed for a depth x width memory, best aspect ratio, RAMB18 counted as 0.5
+    (what Vivado reaches for one memory; it can only be equal or worse with cascading)."""
+    best = float("inf")
+    for d, w, unit in [(32768, 1, 1), (16384, 2, 1), (8192, 4, 1), (4096, 9, 1), (2048, 18, 1), (1024, 36, 1),
+                       (512, 72, 1), (16384, 1, .5), (8192, 2, .5), (4096, 4, .5), (2048, 9, .5), (1024, 18, .5),
+                       (512, 36, .5)]:
+        best = min(best, -(-depth // d) * -(-width // w) * unit)
+    return best
+
+
+def memories(p):
+    """(name, depth, width) of every memory of lgnp_core."""
+    k = p["k"]
+    return [("trees", p["nt"], p["tw"]), ("head", sum(p["hg"]), p["hw"]), ("M0", p["c0"] * 32, 32),
+            ("M1", k[0] * 16, 16), ("M2", k[1] * 8, 8), ("M3", k[2] * 4, 4), ("M4", k[3] * 2, 2),
+            ("H1", p["hg"][0], 1)]
+
+
 def cycles(p):
     """Core cycles per image: load 1,024 pixels + C0 row writes per image row, S + 1 per tree,
     one per head gate, small fixed overheads (pipeline drain per block and head layer)."""
@@ -231,6 +254,9 @@ def main():
     ap.add_argument("--out", default=os.path.join(ROOT, "rtl", "mem", "l02p"))
     ap.add_argument("--check", type=int, default=0, help="emulate N test vectors against golden")
     ap.add_argument("--vectors", default=os.path.join(ROOT, "tb", "vectors"))
+    ap.add_argument("--max-bram", type=float, default=42.0,
+                    help="refuse networks whose core + top level need more RAMB36 than this "
+                         "(XC7S25 has 45; default keeps 3 spare)")
     args = ap.parse_args()
     if args.ckpt:
         from l02_lgn import export
@@ -238,6 +264,12 @@ def main():
         export(argparse.Namespace(ckpt=args.ckpt, out=args.json))
     net = golden.load(args.json)
     p = plan(net)
+    mems = memories(p)
+    total = sum(bram36(d, w) for _, d, w in mems) + TOP_BRAM36
+    print("block RAM (RAMB36): " + ", ".join(f"{n} {d}x{w} {bram36(d, w):g}" for n, d, w in mems)
+          + f", top {TOP_BRAM36:g}; total {total:g} of {XC7S25_BRAM36} on the XC7S25")
+    if total > args.max_bram:
+        sys.exit(f"L02P_PACK_TOO_BIG: {total:g} RAMB36 > --max-bram {args.max_bram:g}; use a smaller network")
     trees, heads = pack_trees(net, p), pack_head(net, p)
     os.makedirs(args.out, exist_ok=True)
     write_mem(os.path.join(args.out, "lgnp_tree.mem"), trees, p["tw"])

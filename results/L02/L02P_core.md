@@ -40,6 +40,18 @@ Phase 5 showed that the L02 network underfits and that width is what helps: padd
 - Block RAM: 15 RAMB36 + 37 RAMB18, about 33.5 of 45 BRAM36.
 - Not yet run: Vivado synthesis, place, route and timing at 100 MHz (`-tclargs core_p` and `top_p` in scripts/synth_l02.tcl).
 
+## Fit on the ZERO7 (XC7S25CSGA225-1)
+The 2027 rules (lsi-contest.com, shiyou_1.html) require every entry to fit the XC7S25CSGA225-1 of the ZERO7 and to include its synthesis report. They set no other limit. Speed, circuit size and originality are judged. L02-P grows with the network only in block RAM: the LUT and FF count of the engine does not depend on the network size. `python/l02p_pack.py` now prints the RAMB36 count of every memory (best aspect ratio, RAMB18 = 0.5) and refuses a network above `--max-bram` (default 42 of 45, leaving 3 spare):
+
+| Network | Trees + head | RAMB36 (core + top) | Fits |
+|---|---|---|---|
+| w96 (96/384/1,536/3,072, head 8,192/4,096) | 5,088 + 12,288 | 30.5 | yes |
+| **w128 (deployed)** | 6,784 + 12,288 | **35.5** (trees 17.5, head 12, maps 5, top 1) | yes, 9.5 spare |
+| w160 (160/640/2,560/5,120) | 8,480 + 12,288 | 45.5 | no |
+| w128 with head 16,384/8,192 | 6,784 + 24,576 | 47.5 | no |
+
+So w128 is the largest size we use; phase 6 only trains w96 and w128 longer. Yosys gives 33.5 RAMB36 for the core alone (15 RAMB36 + 37 RAMB18), the same as this count without the top level. The Vivado report (`synth_l02.tcl top_p`) is the number to submit.
+
 ## Speed
 - At 100 MHz, 0.66 ms of compute per image, 1.64 ms per image through SPI; the hardwired L02 needs 0.99 ms.
 - Cycles: load 1,696, trees 51,840, head 12,288.
