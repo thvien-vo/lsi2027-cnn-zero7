@@ -1,207 +1,18 @@
-# ZERO7 — CNN reference and CLGN baseline
+# lsi2027-cnn-zero7
 
 FPGA image classification for the **30th LSI Design Contest**, targeting the
 **ZERO7 / AMD Spartan-7 XC7S25** (`xc7s25csga225-1`). The task is to classify
 **32 × 32 RGB images into cat, dog, deer and horse**.
 
-**This branch develops L02: a logic-native CLGN baseline.** It contains the trained
-model, independent Python golden model, Python-to-RTL generator, streaming Verilog
-core, verification fixtures and archived post-route reports. The complete M04
-INT8 CNN foundation from main is also retained as a separate reference.
+The project includes an INT8 streaming CNN with SPI and top-level logic, L01
+logic-gate feasibility experiments, and the L02 CLGN baseline with trained models,
+a Python golden model, an RTL generator and a streaming logic-gate core.
 
-| Flow | Purpose | Current evidence |
-|---|---|---|
-| **L02 CLGN — current branch focus** | Boolean logic-tree image classifier | Frozen B0 and KD models, bit-exact core simulation and archived routed core results |
-| M01–M04 INT8 CNN — reference | Arithmetic CNN with MAC, requantization, max pooling and FC | Existing golden/RTL/SPI/top simulation and routed reports from main |
-| L01 — feasibility reference | Earlier logic-gate experiments | Preserved for reference; not the current CLGN baseline |
-
-The existing `top_logic` / `top_zero7` still instantiate the **INT8** `cnn_core`.
-CLGN is currently a separately verified core; CLGN SPI/board deployment is pending.
-
-**Start here:** [CLGN architecture](#clgn-architecture) ·
-[Results](#clgn-results) · [Run it](#run-the-clgn-baseline) ·
-[Verification](#clgn-verification-and-status) · [Files](#clgn-source-map) ·
-[Detailed report](results/CLGN_BASELINE/README.md).
-
-## L02 CLGN baseline
-
-CLGN uses convolutional logic-gate networks inspired by LogicTreeNet. Instead of
-the multiply-accumulate convolution in the INT8 reference, each spatial filter
-is a small tree of two-input Boolean gates. Training selects the gate functions;
-the exported model fixes both gates and connections. A generator translates that
-frozen model into synthesizable RTL, which FPGA tools map to LUTs and registers.
-
-This is a **four-class contest adaptation**, not an exact reproduction of a
-published ten-class CIFAR-10 model. B0 is the baseline; KD is a separate
-teacher–student candidate with the same inference architecture. The teacher is
-used only during training and is not part of the FPGA core.
-
-### CLGN architecture
-
-<p align="center">
-  <img src="results/figures/clgn_architecture.png" alt="CLGN: RGB input, thermometer encoder, four logic-tree convolution and OR-pooling blocks, Boolean head, class counts and argmax" width="900">
-</p>
-
-[Vector version of the CLGN diagram](results/figures/clgn_architecture.svg).
-
-| Stage | Operation | Output per image |
-|---|---|---|
-| Encoder | Compare each R/G/B value with 64, 128 and 192 | 32 × 32 × 9 bits |
-| Block 1 | 3×3 logic-tree conv, padding 1, then 2×2 OR pool | 16 × 16 × 16 bits |
-| Block 2 | 3×3 logic-tree conv, padding 1, then 2×2 OR pool | 8 × 8 × 64 bits |
-| Block 3 | 3×3 logic-tree conv, padding 1, then 2×2 OR pool | 4 × 4 × 256 bits |
-| Block 4 | 3×3 logic-tree conv, padding 1, then 2×2 OR pool | 2 × 2 × 512 bits |
-| Flatten | Pixel-major order | 2,048 bits |
-| Logic head | Three Boolean layers | 8,192 → 4,096 → 2,048 bits |
-| Classifier | Four groups of 512 votes, then argmax | Four 10-bit counts and one 2-bit label |
-
-Each convolution tree has eight leaf inputs and seven two-input gates in three
-levels. OR pooling combines each 2×2 binary neighborhood. The head is also Boolean
-logic, rather than the INT8 reference's arithmetic FC. The final popcount counts
-active votes per class; argmax chooses the largest count, using the lowest class
-index on a tie. Class order is **0 cat / 1 dog / 2 deer / 3 horse**.
-
-The streaming core accepts a pixel on `in_valid && in_ready` and holds a result
-stable while `out_valid && !out_ready`. It supports one frame in flight and a
-synchronous active-high reset. See the [model and interface contract](results/CLGN_BASELINE/README.md#model-contract)
-for byte/bit packing, padding and count layout.
-
-### CLGN results
-
-Checkpoints are selected using **hard validation accuracy**. Test accuracy below
-is on the separate **4,000-image test set**; it is not the RTL fixture pass rate.
-The training split uses 18,000 training images and 2,000 validation images.
-
-| Model | Role | Selected epoch / budget | Hard validation | Hard test |
-|---|---|---:|---:|---:|
-| **B0 CE, tau ≈ 14.142** | **Primary frozen baseline** | 181 / 200 | **60.40%** | **60.000%** |
-| CE, tau 20 | Matched control for KD | 75 / 200 | 55.65% | 55.375% |
-| KD, tau 20 | Separate teacher–student candidate | 72 / 200 | 60.00% | 60.975% |
-
-KD improves test accuracy by **5.600 percentage points over its matched CE tau20
-control**. B0 used a different training protocol and is not that matched control.
-These are single-seed results (seed 2027); they do not establish a CLGN accuracy
-ceiling or a seed-robust improvement. The earlier 63.125% head/wire-optimized model
-is outside this baseline package.
-
-**Archived post-route core results**, Vivado 2022.2, `xc7s25csga225-1`, 100 MHz:
-
-| Core | LUT | FF | DSP | BRAM | Setup WNS | Hold WHS |
-|---|---:|---:|---:|---:|---:|---:|
-| B0 CE epoch181 | 9,906 | 15,360 | 0 | 0 | +0.899 ns | +0.046 ns |
-| KD epoch72 | 8,953 | 13,439 | 0 | 0 | +0.911 ns | +0.074 ns |
-
-LUT use includes distributed memory / SRLs. These are **standalone core OOC
-measurements from the archived source runs**, not new measurements after merging
-main and not full-board utilization or I/O timing closure. Core simulation gives
-a steady period of **1,243 cycles/result** and first-input-to-result latency of
-**1,207 cycles** without stalls; SPI transfer time is not included.
-
-Sources: [B0 accuracy](results/CLGN_BASELINE/b0/source_summary.json),
-[CE/KD test comparison](results/CLGN_BASELINE/ce_kd_tau20/test_comparison.json),
-[B0 route utilization](results/CLGN_BASELINE/b0/archived_ooc/route_util.rpt),
-[B0 timing](results/CLGN_BASELINE/b0/archived_ooc/route_timing.rpt),
-[KD utilization](results/CLGN_BASELINE/ce_kd_tau20/archived_ooc/route_util.rpt),
-[KD timing](results/CLGN_BASELINE/ce_kd_tau20/archived_ooc/route_timing.rpt).
-
-### Run the CLGN baseline
-
-Run commands from the repository root. **No retraining, dataset download, GPU or
-teacher is needed to check the bundled inference model.**
-
-| Task | Requirements |
-|---|---|
-| Describe model, Python golden, generate RTL | Python 3.10+ and NumPy |
-| Verify against bundled PyTorch checkpoint | Add PyTorch |
-| Simulate CLGN RTL | Add Icarus Verilog (`iverilog` and `vvp` on PATH, or `IVERILOG` / `VVP`) |
-| Repeat core placement and routing | Vivado 2022.2 with Spartan-7 device support |
-
-```text
-python -m pip install numpy
-python python/l02_lgn.py describe
-python python/l02_golden.py
-python python/l02_gen_rtl.py
-python scripts/run_lgn_core.py --mutation
-python scripts/check_clgn_contracts.py
-```
-
-`describe` prints the frozen architecture. `l02_golden.py` produces reference
-counts/labels for the bundled fixtures. `l02_gen_rtl.py` writes a generated copy
-to `reports/L02/generated/clgn_core.v`; it does not replace the checked-in core.
-The RTL runner compares the checked-in B0 core against the independent golden
-model; the contract runner also exercises count 512 and argmax ties.
-
-Optional checkpoint verification, after installing PyTorch:
-
-```text
-python python/l02_lgn.py verify
-```
-
-All default commands select **B0**. To check the separate KD candidate:
-
-```text
-python scripts/clgn.py golden --model models/clgn/kd_scratch_ep72/model.json
-python scripts/run_clgn_core.py --model models/clgn/kd_scratch_ep72/model.json --core rtl/l02/variants/kd_scratch_ep72/clgn_core.v --out reports/L02/kd_rtl --mutation
-```
-
-Optional Vivado core runs, writing fresh reports separately:
-
-```text
-vivado -mode batch -source scripts/lgn_core_ooc.tcl -tclargs b0_ep181
-vivado -mode batch -source scripts/clgn_ooc.tcl -tclargs kd_scratch_ep72
-```
-
-The full repository dependencies for the INT8, training and cocotb flows are in
-`requirements.txt`. CLGN's stage-checking RTL runner uses an Icarus/SystemVerilog
-harness; it does not require cocotb. The M04 reference tests below use cocotb.
-
-### CLGN verification and status
-
-| Work item | Status and evidence |
-|---|---|
-| Frozen model, golden, generator and RTL | Included; B0 is the default, KD is explicitly selected |
-| Core correctness after main synchronization | B0 and KD each pass 16 images × 2 modes, stage/count/label, valid/ready, stalls, reset and mutation checks |
-| Boundary contracts | Diagnostic models check count 512 and lowest-index argmax ties |
-| INT8 reference regression after main synchronization | FC; gather C16/32/64; CNN quick (5 full-rate + 3 stalled images, watchdog); top quick (2 SPI images): PASS |
-| Routed CLGN core | Archived B0 and KD setup/hold reports included |
-| CLGN connected to ZERO7 SPI/top and tested on board | Pending; the existing top remains the INT8 reference |
-
-The 16 fixtures comprise four validation images and twelve synthetic patterns;
-**they check implementation correctness, not accuracy**. Mutation testing
-deliberately changes a gate in a temporary core and verifies that the comparison
-detects it. The fixed baseline is preserved.
-
-See [integration evidence](results/CLGN_BASELINE/integration_checks.json),
-[post-merge checks and logs](results/CLGN_BASELINE/main_sync/README.md),
-[B0 RTL checks](results/CLGN_BASELINE/main_sync/b0_rtl.json),
-[KD RTL checks](results/CLGN_BASELINE/main_sync/kd_rtl.json) and
-[fixture provenance](tb/fixtures/clgn/provenance.json).
-
-### CLGN source map
-
-| Path | Purpose |
-|---|---|
-| [`rtl/mem/l02/lgn.json`](rtl/mem/l02/lgn.json) | Frozen B0 gate functions, wiring and configuration |
-| [`models/clgn/b0_ep181/`](models/clgn/b0_ep181/) | Bundled B0 checkpoint and fixed train/validation split |
-| [`python/clgn/`](python/clgn/) | Model, independent golden, RTL generator, verification and optional CE training |
-| [`rtl/l02/clgn_core.v`](rtl/l02/clgn_core.v) | Current B0 streaming CLGN core |
-| [`rtl/l02/`](rtl/l02/) | CLGN padding, window and OR-pool helpers; separate KD RTL variant |
-| [`models/clgn/kd_scratch_ep72/`](models/clgn/kd_scratch_ep72/) | Separate frozen KD model |
-| [`tb/fixtures/clgn/`](tb/fixtures/clgn/) | Portable correctness fixtures and their provenance |
-| [`results/CLGN_BASELINE/`](results/CLGN_BASELINE/) | Detailed report, training provenance, accuracy, archived PPA and integration evidence |
-
-Use the supplied runners to select exactly one `clgn_core` definition; do not
-compile every file under `rtl/` together. The earlier three-block L02 remains in
-Git history; **the active L02 is this four-block CLGN**. L01 stays as a feasibility
-reference. Optional CE training reproduction and its data-cache requirements are
-documented in the [detailed report](results/CLGN_BASELINE/README.md#optional-training-reproduction-not-run-during-integration).
-
-## M01–M04: INT8 CNN (existing main implementation)
-
-The sections below document the INT8 CNN already present on main, including its
-figures, SPI/top flow and results. They are kept here because this branch builds
-CLGN on the same repository foundation. The CLGN architecture and results are
-documented above; this section describes the existing INT8 implementation.
+[M01 float CNN](#running-m01-float-baseline) ·
+[M03 convolution RTL](#running-m03-convolution-rtl) ·
+[M04 streaming CNN and SPI](#running-m04-pooling-fully-connected-layer-spi-top-level) ·
+[L01 logic-gate feasibility](#l01-logic-gate-feasibility) ·
+[L02 CLGN baseline](#l02-clgn-baseline)
 
 ## Target
 
@@ -392,7 +203,190 @@ python scripts/make_readme_figure.py    # -> results/figures/predictions_grid.pn
 - M10 – Report and demo
 
 - L01 – Logic gate feasibility reference.
-- L02 – CLGN four-block B0 baseline and separate KD candidate; model/golden/RTL and archived post-route results. Previous L02 remains in Git history. CLGN board/SPI integration remains pending.
+- L02 – CLGN four-block baseline: model, golden, generator, RTL and routed core results; board/SPI integration pending.
+
+## L01: Logic-gate feasibility
+
+L01 evaluates how small Boolean logic trees and popcount structures map onto the
+Spartan-7 FPGA. It includes 256-tree banks with three gate/leaf configurations and
+a pipelined 1,024-bit popcount. These are hardware building-block experiments;
+the image-classification network is described in L02 below.
+
+- [Generator](python/gen_logic_tree.py): produces depth-three tree banks and popcount RTL.
+- [RTL modules](rtl/l01/): tree-bank variants and the popcount implementation.
+- [Generation metadata](rtl/l01/l01_gen_meta.json): tree count, channel count and gate distributions.
+- [Vivado OOC script](scripts/l01_ooc.tcl): synthesizes and places an individual module.
+
+## L02 CLGN baseline
+
+CLGN uses convolutional logic-gate networks inspired by LogicTreeNet. Instead of
+the multiply-accumulate convolution in the INT8 reference, each spatial filter
+is a small tree of two-input Boolean gates. Training selects the gate functions;
+the exported model fixes both gates and connections. A generator translates that
+frozen model into synthesizable RTL, which FPGA tools map to LUTs and registers.
+
+This is a **four-class contest adaptation**, not an exact reproduction of a
+published ten-class CIFAR-10 model. B0 is the baseline; KD is a separate
+teacher–student candidate with the same inference architecture. The teacher is
+used only during training and is not part of the FPGA core.
+
+### CLGN architecture
+
+<p align="center">
+  <img src="results/figures/clgn_architecture.png" alt="CLGN: RGB input, thermometer encoder, four logic-tree convolution and OR-pooling blocks, Boolean head, class counts and argmax" width="900">
+</p>
+
+[Vector version of the CLGN diagram](results/figures/clgn_architecture.svg).
+
+| Stage | Operation | Output per image |
+|---|---|---|
+| Encoder | Compare each R/G/B value with 64, 128 and 192 | 32 × 32 × 9 bits |
+| Block 1 | 3×3 logic-tree conv, padding 1, then 2×2 OR pool | 16 × 16 × 16 bits |
+| Block 2 | 3×3 logic-tree conv, padding 1, then 2×2 OR pool | 8 × 8 × 64 bits |
+| Block 3 | 3×3 logic-tree conv, padding 1, then 2×2 OR pool | 4 × 4 × 256 bits |
+| Block 4 | 3×3 logic-tree conv, padding 1, then 2×2 OR pool | 2 × 2 × 512 bits |
+| Flatten | Pixel-major order | 2,048 bits |
+| Logic head | Three Boolean layers | 8,192 → 4,096 → 2,048 bits |
+| Classifier | Four groups of 512 votes, then argmax | Four 10-bit counts and one 2-bit label |
+
+Each convolution tree has eight leaf inputs and seven two-input gates in three
+levels. OR pooling combines each 2×2 binary neighborhood. The head is also Boolean
+logic, rather than the INT8 reference's arithmetic FC. The final popcount counts
+active votes per class; argmax chooses the largest count, using the lowest class
+index on a tie. Class order is **0 cat / 1 dog / 2 deer / 3 horse**.
+
+The streaming core accepts a pixel on `in_valid && in_ready` and holds a result
+stable while `out_valid && !out_ready`. It supports one frame in flight and a
+synchronous active-high reset. See the [model and interface contract](results/CLGN_BASELINE/README.md#model-contract)
+for byte/bit packing, padding and count layout.
+
+### CLGN results
+
+Checkpoints are selected using **hard validation accuracy**. Test accuracy below
+is on the separate **4,000-image test set**; it is not the RTL fixture pass rate.
+The training split uses 18,000 training images and 2,000 validation images.
+
+| Model | Role | Selected epoch / budget | Hard validation | Hard test |
+|---|---|---:|---:|---:|
+| **B0 CE, tau ≈ 14.142** | **Primary frozen baseline** | 181 / 200 | **60.40%** | **60.000%** |
+| CE, tau 20 | Matched control for KD | 75 / 200 | 55.65% | 55.375% |
+| KD, tau 20 | Separate teacher–student candidate | 72 / 200 | 60.00% | 60.975% |
+
+KD improves test accuracy by **5.600 percentage points over its matched CE tau20
+control**. B0 used a different training protocol and is not that matched control.
+These are single-seed results (seed 2027); they do not establish a CLGN accuracy
+ceiling or a seed-robust improvement.
+
+**Archived post-route core results**, Vivado 2022.2, `xc7s25csga225-1`, 100 MHz:
+
+| Core | LUT | FF | DSP | BRAM | Setup WNS | Hold WHS |
+|---|---:|---:|---:|---:|---:|---:|
+| B0 CE epoch181 | 9,906 | 15,360 | 0 | 0 | +0.899 ns | +0.046 ns |
+| KD epoch72 | 8,953 | 13,439 | 0 | 0 | +0.911 ns | +0.074 ns |
+
+LUT use includes distributed memory / SRLs. These are **standalone core OOC
+measurements from archived Vivado runs**; they do not establish full-board
+utilization or I/O timing closure. Core simulation gives
+a steady period of **1,243 cycles/result** and first-input-to-result latency of
+**1,207 cycles** without stalls; SPI transfer time is not included.
+
+Sources: [B0 accuracy](results/CLGN_BASELINE/b0/source_summary.json),
+[CE/KD test comparison](results/CLGN_BASELINE/ce_kd_tau20/test_comparison.json),
+[B0 route utilization](results/CLGN_BASELINE/b0/archived_ooc/route_util.rpt),
+[B0 timing](results/CLGN_BASELINE/b0/archived_ooc/route_timing.rpt),
+[KD utilization](results/CLGN_BASELINE/ce_kd_tau20/archived_ooc/route_util.rpt),
+[KD timing](results/CLGN_BASELINE/ce_kd_tau20/archived_ooc/route_timing.rpt).
+
+### Run the CLGN baseline
+
+Run commands from the repository root. **No retraining, dataset download, GPU or
+teacher is needed to check the bundled inference model.**
+
+| Task | Requirements |
+|---|---|
+| Describe model, Python golden, generate RTL | Python 3.10+ and NumPy |
+| Verify against bundled PyTorch checkpoint | Add PyTorch |
+| Simulate CLGN RTL | Add Icarus Verilog (`iverilog` and `vvp` on PATH, or `IVERILOG` / `VVP`) |
+| Repeat core placement and routing | Vivado 2022.2 with Spartan-7 device support |
+
+```text
+python -m pip install numpy
+python python/l02_lgn.py describe
+python python/l02_golden.py
+python python/l02_gen_rtl.py
+python scripts/run_lgn_core.py --mutation
+python scripts/check_clgn_contracts.py
+```
+
+`describe` prints the frozen architecture. `l02_golden.py` produces reference
+counts/labels for the bundled fixtures. `l02_gen_rtl.py` writes a generated copy
+to `reports/L02/generated/clgn_core.v`; it does not replace the checked-in core.
+The RTL runner compares the checked-in B0 core against the independent golden
+model; the contract runner also exercises count 512 and argmax ties.
+
+Optional checkpoint verification, after installing PyTorch:
+
+```text
+python python/l02_lgn.py verify
+```
+
+All default commands select **B0**. To check the separate KD candidate:
+
+```text
+python scripts/clgn.py golden --model models/clgn/kd_scratch_ep72/model.json
+python scripts/run_clgn_core.py --model models/clgn/kd_scratch_ep72/model.json --core rtl/l02/variants/kd_scratch_ep72/clgn_core.v --out reports/L02/kd_rtl --mutation
+```
+
+Optional Vivado core runs, writing fresh reports separately:
+
+```text
+vivado -mode batch -source scripts/lgn_core_ooc.tcl -tclargs b0_ep181
+vivado -mode batch -source scripts/clgn_ooc.tcl -tclargs kd_scratch_ep72
+```
+
+The full repository dependencies for the INT8, training and cocotb flows are in
+`requirements.txt`. CLGN's stage-checking RTL runner uses an Icarus/SystemVerilog
+harness; it does not require cocotb. The M04 reference tests below use cocotb.
+
+### CLGN verification and status
+
+| Work item | Status and evidence |
+|---|---|
+| Frozen model, golden, generator and RTL | Included; B0 is the default, KD is explicitly selected |
+| CLGN core regression | B0 and KD each pass 16 images × 2 modes, stage/count/label, valid/ready, stalls, reset and mutation checks |
+| Boundary contracts | Diagnostic models check count 512 and lowest-index argmax ties |
+| INT8 CNN regression | FC; gather C16/32/64; CNN quick (5 full-rate + 3 stalled images, watchdog); top quick (2 SPI images): PASS |
+| Routed CLGN core | Archived B0 and KD setup/hold reports included |
+| CLGN connected to ZERO7 SPI/top and tested on board | Pending; the existing top remains the INT8 reference |
+
+The 16 fixtures comprise four validation images and twelve synthetic patterns;
+**they check implementation correctness, not accuracy**. Mutation testing
+deliberately changes a gate in a temporary core and verifies that the comparison
+detects it. The fixed baseline is preserved.
+
+See [integration evidence](results/CLGN_BASELINE/integration_checks.json),
+[RTL regression reports and logs](results/CLGN_BASELINE/main_sync/README.md),
+[B0 RTL checks](results/CLGN_BASELINE/main_sync/b0_rtl.json),
+[KD RTL checks](results/CLGN_BASELINE/main_sync/kd_rtl.json) and
+[fixture provenance](tb/fixtures/clgn/provenance.json).
+
+### CLGN source map
+
+| Path | Purpose |
+|---|---|
+| [`rtl/mem/l02/lgn.json`](rtl/mem/l02/lgn.json) | Frozen B0 gate functions, wiring and configuration |
+| [`models/clgn/b0_ep181/`](models/clgn/b0_ep181/) | Bundled B0 checkpoint and fixed train/validation split |
+| [`python/clgn/`](python/clgn/) | Model, independent golden, RTL generator, verification and optional CE training |
+| [`rtl/l02/clgn_core.v`](rtl/l02/clgn_core.v) | Current B0 streaming CLGN core |
+| [`rtl/l02/`](rtl/l02/) | CLGN padding, window and OR-pool helpers; separate KD RTL variant |
+| [`models/clgn/kd_scratch_ep72/`](models/clgn/kd_scratch_ep72/) | Separate frozen KD model |
+| [`tb/fixtures/clgn/`](tb/fixtures/clgn/) | Portable correctness fixtures and their provenance |
+| [`results/CLGN_BASELINE/`](results/CLGN_BASELINE/) | Detailed report, training provenance, accuracy, archived PPA and integration evidence |
+
+Use the supplied runners to select exactly one `clgn_core` definition; do not
+compile every file under `rtl/` together. Optional CE training reproduction and
+its data-cache requirements are documented in the
+[detailed report](results/CLGN_BASELINE/README.md#optional-training-reproduction).
 
 ## License
 

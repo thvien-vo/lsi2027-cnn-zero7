@@ -1,5 +1,13 @@
-# Sync main into clgn-baseline while retaining the CLGN L02 flow
+# Add the four-block CLGN baseline
 
-Bring main's complete M04 foundation into clgn-baseline: clock/reset, image buffer, INT8 core/top, updated FC argmax and spec, test scripts, figures and reports. Keep the four-block CLGN L02 model/generator/RTL and KD candidate unchanged. README retains main's M04 results and clearly labels the added CLGN flow.
+Provide a reproducible logic-native image-classification implementation for the
+four contest classes: frozen B0 and KD models, independent golden inference,
+RTL generation, a streaming core and verification fixtures. Document the L01
+building-block experiments and L02 architecture, accuracy, core utilization,
+timing, commands and source files.
 
-All main files are present; only README combines branch-specific content. This is a merge into the development branch, not into main. Main's top still selects the INT8 cnn_core; CLGN SPI/board integration is not claimed by this sync. Test results and scope are recorded in main_sync/checks.json.
+B0 and KD each pass 16 fixtures in two modes with stage/count/label, stall/reset
+and mutation checks. INT8 regression covers FC, gather C16/32/64, CNN quick
+(5 full-rate + 3 stalled images and watchdog), and top quick (2 SPI images).
+Accuracy and routed core PPA come from archived measurements. CLGN SPI/board
+integration is pending. See main_sync/checks.json for the exact verification scope.

@@ -1,18 +1,18 @@
 # L02 — CLGN baseline
 
-L02 is the current four-block CLGN flow. L01 and the INT8 CNN remain independent references. The previous three-block L02 is retained in Git history, not as another active L02 implementation.
-This is a four-class contest adaptation, not an exact reproduction of a published
-CIFAR-10 model. Team code, assistant-run experiments and this integration must not
-be presented as evidence that a learner personally designed or mastered every block.
+L02 implements a four-block convolutional logic-gate network for 32×32 RGB image
+classification into cat, dog, deer and horse. The package includes frozen B0 and
+KD models, a Python golden model, an RTL generator and a streaming Verilog core.
+It is a four-class contest adaptation, not an exact reproduction of a published
+ten-class CIFAR-10 model.
 
-## Repository foundation
+## Implementations
 
-This branch includes main's complete M04 foundation at commit `6b5f6fad02fe1f91be42c17eebfa68ac9e74016c`:
-clock/reset, image buffer, INT8 streaming core/top, test runners, figures and
-[the M04 report](../M04/M04_top.md). L02 CLGN is developed on top of that foundation.
-The main top_logic/top_zero7 still select the INT8 cnn_core; importing them does not
-connect CLGN to SPI or establish CLGN board operation. The CLGN model and core
-remain unchanged by this merge. The old three-block L02 remains in Git history.
+CLGN uses Boolean logic-tree convolutions, OR pooling, a Boolean head and class
+vote counting. The INT8 CNN uses arithmetic convolutions, max pooling and FC;
+its system-level design is described in [the M04 report](../M04/M04_top.md).
+`top_logic` and `top_zero7` currently instantiate the INT8 `cnn_core`. CLGN core
+verification is complete within the scope below; CLGN SPI/board integration is pending.
 
 ## Frozen models and measured scope
 
@@ -26,12 +26,10 @@ Both measured cores use zero DSP and zero BRAM; LUTRAM/SRL are included in LUT u
 The KD-minus-CE test delta is +5.600 percentage points on the matched tau20 pair.
 B0 is a different training protocol and is not that matched control. A single seed
 does not establish seed robustness or a model accuracy ceiling. Teacher is training-only.
-The earlier 63.125% test model used head/wire/root optimization; it is not the frozen
-baseline imported here and its PPA does not belong to either core above.
 
-PPA is **archived source evidence**, not a new run of the portable Tcl entry point.
-The integrated RTL is unchanged apart from line endings; model JSON is byte-identical.
-Raw source and destination hashes are in [source_manifest.json](source_manifest.json).
+PPA values are from **archived Vivado runs of the standalone cores**. Raw reports
+are linked below; model and RTL provenance is recorded in
+[source_manifest.json](source_manifest.json).
 Period 1,243 cycles/result and latency 1,207 cycles are core simulation measurements.
 At 100 MHz that period implies about 80,451 results/s with continuous source/sink,
 not a measured ZERO7/SPI or Raspberry Pi rate. Board integration, I/O timing, power
@@ -50,7 +48,7 @@ Input pixels are row-major, R in bits 7:0, G in 15:8, B in 23:16. The core accep
 pixels only on in_valid && in_ready. It emits one out_label and out_count per frame;
 class c count is out_count[c*10 +: 10]. Ties select the lowest class index.
 Output stays stable while out_valid && !out_ready. Reset is synchronous active-high;
-one frame is in flight. SPI framing and the board clock wrapper are not changed here.
+one frame is in flight. The core interface is separate from SPI framing and the board clock wrapper.
 
 The B0 [canonical JSON](../../rtl/mem/l02/lgn.json) SHA256 is
 `9389cb6a56c5d75e98139c0d64ab566c33528cdab9ce6ed9e413213209c6dacc`.
@@ -62,7 +60,7 @@ definition; do not glob the entire rtl directory into the build.
 
 ## Run from a fresh checkout
 
-Use the repository requirements with Python 3.10+ (the source environment used
+Use the repository requirements with Python 3.10+ (the recorded environment used
 Python 3.13, PyTorch 2.7.1 and NumPy). NumPy alone is enough for describe/golden/generate.
 PyTorch is needed for checkpoint verification, export and optional training.
 Icarus Verilog is needed for RTL checks: put iverilog and vvp on PATH, or set
@@ -105,7 +103,7 @@ The Tcl runs through route_design and reports both setup and hold after routing.
 External I/O paths are false-pathed as in the archived source runs; this does not
 prove timing closure of a board design. Only a standalone core is built.
 
-## Optional training reproduction (not run during integration)
+## Optional training reproduction
 
 B0 used fixed wires seed2027, A-gate logit5 initialization, AdamW LR0.02 / WD0.002,
 effective batch128 / microbatch128, per-image reflect-crop4 and flip, and tau about14.142.
@@ -129,7 +127,7 @@ Checkpoint selection uses validation; test results above were evaluated only aft
 selection. B0's source report also evaluated epoch200 diagnostically; it was not
 used to replace the validation-selected checkpoint.
 
-## Evidence and preservation
+## Verification reports
 
 - [Integration checks](integration_checks.json) and [original file hashes](original_files_before.json).
 - B0: [source summary](b0/source_summary.json), [source RTL checks](b0/archived_verification/result.json),
@@ -138,4 +136,6 @@ used to replace the validation-selected checkpoint.
   [source KD RTL checks](ce_kd_tau20/archived_rtl.json), [source KD utilization](ce_kd_tau20/archived_ooc/route_util.rpt),
   [source KD timing](ce_kd_tau20/archived_ooc/route_timing.rpt).
 
-The current branch imports main's M04 foundation unchanged, with README combining the two flows. L02-specific entry points select CLGN; L01 and shared INT8/SPI/clock/reset modules match main. See [main synchronization checks](main_sync/README.md). The previous L02 is retained at commit 38c8abe and on the l02-clgn branch; no duplicate legacy directory is needed. No repository-wide RTL glob is added.
+[RTL regression reports and logs](main_sync/README.md) cover both CLGN variants
+and the INT8 FC/CNN/top tests. Use the supplied runners to select the appropriate
+core and its dependencies.
