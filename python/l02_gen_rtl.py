@@ -92,6 +92,8 @@ def gen(net, mutate=None, tm=None):
     assert S >= 1 and (S & (S - 1)) == 0, "time-multiplexing factor must be a power of 2"
     luts = sorted({c["n"] for c in net["convs"] if c.get("kind") == "lut"})
     assert not (luts and S > 1), "LUT kernels are not time-multiplexed"
+    pad = bool(net.get("pad"))
+    assert not (pad and S > 1), "zero padding is not time-multiplexed"
     if S > 1:
         for layer in net["convs"]:
             assert layer["k"] % S == 0
@@ -108,7 +110,7 @@ def gen(net, mutate=None, tm=None):
     k3 = convs[-1]["k"]
     sizes = [32]
     for _ in convs:
-        sizes.append((sizes[-1] - 2) // 2)                          # 32 -> 15 -> 6 -> 2
+        sizes.append((sizes[-1] - (0 if pad else 2)) // 2)          # 32 -> 15 -> 6 -> 2, padded 32 -> 16 -> 8 -> 4 -> 2
     assert sizes[-1] == 2, sizes
     if mutate:
         b, k, i = mutate
@@ -179,9 +181,17 @@ def gen(net, mutate=None, tm=None):
     remap = lambda c: c                                              # noqa: E731
     for b, layer in enumerate(convs, 1):
         k, hw = layer["k"], sizes[b - 1]
+        ho = hw if pad else hw - 2
         w("")
         w(f"    // ---------------------------------------------------------- block {b}: "
-          f"{hw}x{hw}x{c_in} -> {hw - 2}x{hw - 2}x{k} -> OR pool -> {sizes[b]}x{sizes[b]}x{k}")
+          f"{hw}x{hw}x{c_in}{' -> zero pad' if pad else ''} -> {ho}x{ho}x{k} -> OR pool -> {sizes[b]}x{sizes[b]}x{k}")
+        if pad:
+            w(f"    wire             pd{b}_v, pd{b}_rdy;")
+            w(f"    wire [{c_in - 1}:0] pd{b}_d;")
+            w(f"    pad1 #(.W({hw}), .H({hw}), .DW({c_in})) u_pad{b} (")
+            w(f"        .clk_sys(clk_sys), .rst(rst), .in_valid({src_v}), .in_ready(pd{b}_rdy), .in_data({src_d}),")
+            w(f"        .out_valid(pd{b}_v), .out_data(pd{b}_d));")
+            src_v, src_d, hw = f"pd{b}_v", f"pd{b}_d", hw + 2
         w(f"    wire             w{b}_v;")
         w(f"    wire [{9 * c_in - 1}:0] w{b}_d;")
         w(f"    window3x3 #(.W({hw}), .H({hw}), .DW({c_in})) u_win{b} (")
@@ -328,7 +338,8 @@ def gen(net, mutate=None, tm=None):
     w("    assign out_valid = (n_q != 2'd0);")
     w(f"    assign out_label = fifo[rp_q][{4 * cw + 1}:{4 * cw}];")
     w(f"    assign out_count = fifo[rp_q][{4 * cw - 1}:0];")
-    w("    assign in_ready  = (n_q == 2'd0)" + (f" && (gap_q == {pw_ph}'d0);" if S > 1 else ";"))
+    w("    assign in_ready  = (n_q == 2'd0)" + (f" && (gap_q == {pw_ph}'d0)" if S > 1 else "")
+      + (" && pd1_rdy;" if pad else ";"))
     w("    always @(posedge clk_sys) begin")
     w("        if (cnt_v) fifo[wp_q] <= {lab_w, cnt_q};")
     w("        if (rst) begin")

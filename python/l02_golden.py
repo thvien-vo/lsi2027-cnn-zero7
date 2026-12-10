@@ -2,7 +2,7 @@
 
 Reads the exported network rtl/mem/l02/lgn.json (python/l02_lgn.py export) and computes
 exactly what rtl/l02/lgn_core.v computes: thermometer bits, depth-3 tree convolutions
-(3x3, no padding), 2x2 OR pooling (odd last row/column dropped), random 2-input gate layers,
+(3x3, no padding or zero padding), 2x2 OR pooling (odd last row/column dropped), random 2-input gate layers,
 popcount per class, argmax (smallest index on ties).
 
 Gate i (difflogic order) on bits a, b: c0 + c1*a + c2*b + c3*a*b with GATE_COEF[i] below,
@@ -108,6 +108,8 @@ def infer(img, net, layers=False):
     x = encode(img, net["thr"], net.get("color", "rgb"))
     for b, layer in enumerate(net["convs"], 1):
         conv = lut_conv if layer.get("kind") == "lut" else tree_conv
+        if net.get("pad"):
+            x = np.pad(x, ((0, 0), (0, 0), (1, 1), (1, 1)))           # zero padding
         x = or_pool(conv(x, layer))
         out[f"pool{b}"] = x
     x = x.transpose(0, 2, 3, 1).reshape(x.shape[0], -1)              # pixel-major p*K3 + k

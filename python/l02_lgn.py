@@ -433,7 +433,7 @@ class GateLayer(nn.Module):
 class LGN(nn.Module):
     def __init__(self, t=7, ks=(64, 128, 256), head=(2048, 1024), tau=10.0, seed=2027,
                  param="raw", sampling="soft", gtemp=1.0, cand_conv=1, cand_head=1, two_ch=True,
-                 res=None, share=1, head_share=1, color="rgb", thr=None, node="tree", lut_n=6, lut_mode="fd"):
+                 res=None, share=1, head_share=1, color="rgb", thr=None, node="tree", lut_n=6, lut_mode="fd", pad=False):
         super().__init__()
         rng = np.random.default_rng(seed)
         self.thr = thr if thr is not None else thresholds(t)
@@ -442,7 +442,8 @@ class LGN(nn.Module):
                     "param": param, "sampling": sampling, "gtemp": gtemp,
                     "cand_conv": cand_conv, "cand_head": cand_head, "two_ch": two_ch, "res": res,
                     "share": share, "head_share": head_share,
-                    "color": color, "thr": self.thr, "node": node, "lut_n": lut_n, "lut_mode": lut_mode}
+                    "color": color, "thr": self.thr, "node": node, "lut_n": lut_n, "lut_mode": lut_mode,
+                    "pad": pad}
         self.gfn = GateFn(param, sampling, gtemp, res)
         c = 3 * t
         self.convs = nn.ModuleList()
@@ -453,7 +454,12 @@ class LGN(nn.Module):
             else:
                 self.convs.append(TreeConv(c, k, rng, self.gfn, cand_conv, two_ch, share))
             c = k
-        n = 4 * ks[-1]                                            # 2x2 pixels after pool 3
+        self.pad = pad
+        hw = 32
+        for _ in ks:
+            hw = (hw + (2 if pad else 0) - 2) // 2                # 3x3 conv (zero padding or none), pool 2x2
+        assert hw == 2, f"the head needs 2x2 pixels after the last pool, got {hw}x{hw} (3 blocks, or 4 with --pad)"
+        n = 4 * ks[-1]                                            # 2x2 pixels after the last pool
         self.head = nn.ModuleList()
         for m in head:
             self.head.append(GateLayer(n, m, rng, self.gfn, cand_head, head_share))
@@ -471,7 +477,7 @@ class LGN(nn.Module):
     def from_cfg(cfg):
         keys = ["t", "ks", "head", "tau", "seed", "param", "sampling", "gtemp",
                 "cand_conv", "cand_head", "two_ch", "res", "share", "head_share", "color", "thr",
-                "node", "lut_n", "lut_mode"]
+                "node", "lut_n", "lut_mode", "pad"]
         return LGN(**{k: cfg[k] for k in keys if k in cfg})
 
     def load_state(self, state):
@@ -485,6 +491,8 @@ class LGN(nn.Module):
         self.load_state_dict(fixed)
 
     def _block(self, conv, x, hard):
+        if self.pad:
+            x = F.pad(x, (1, 1, 1, 1))                           # zero padding: output size = input size
         return F.max_pool2d(conv(x, hard), 2)                    # OR pool = max t-conorm
 
     def forward(self, x_u8, hard=False):
@@ -570,7 +578,7 @@ def train(args):
     thr = quantile_thresholds(xtr, args.t, args.color) if args.thr == "quantile" else None
     model = LGN(args.t, args.k, args.head, args.tau, args.seed, args.param, args.sampling,
                 args.gtemp, args.cand_conv, args.cand_head, not args.any_ch, args.res,
-                args.share, args.head_share, args.color, thr, args.node, args.lut_n, args.lut_mode).to(dev)
+                args.share, args.head_share, args.color, thr, args.node, args.lut_n, args.lut_mode, args.pad).to(dev)
     model.ckpt_blocks = args.ckpt_blocks
     model.act_dtype = {"none": torch.float32, "bf16": torch.bfloat16, "fp16": torch.float16}[args.half]
     if dev.startswith("cuda") and args.half == "bf16":
@@ -663,6 +671,7 @@ def export(args):
          "note": "gate order = difflogic (0 false, 1 and, ..., 15 true); see python/l02_golden.py"}
     gfn = model.gfn
     d["color"] = model.color
+    d["pad"] = model.pad
     for conv in model.convs:
         if isinstance(conv, LutConv):
             bits = (conv.tt > 0).long()                                       # K,2,2^n
@@ -707,7 +716,7 @@ def main():
     ap.add_argument("--lr", type=float, default=0.02)
     ap.add_argument("--wd", type=float, default=0.002)
     ap.add_argument("--t", type=int, default=7, help="thresholds per colour channel")
-    ap.add_argument("--k", type=int, nargs=3, default=[64, 128, 256], help="trees per conv block")
+    ap.add_argument("--k", type=int, nargs="+", default=[64, 128, 256], help="trees per conv block (3 blocks, or 4 with --pad)")
     ap.add_argument("--head", type=int, nargs="+", default=[2048, 1024], help="gate layer widths")
     ap.add_argument("--tau", type=float, default=10.0)
     ap.add_argument("--seed", type=int, default=2027)
@@ -733,6 +742,8 @@ def main():
     ap.add_argument("--lut-mode", choices=["fd", "ml"], default="fd",
                     help="LUT training: fd = exact lookup + finite-difference gradient (DWN, cheap), "
                          "ml = multilinear interpolation (exact relaxation, 2^n x memory)")
+    ap.add_argument("--pad", action="store_true",
+                    help="zero-padded 3x3 kernels (give 4 blocks with --k: 32 -> 16 -> 8 -> 4 -> 2, as the paper)")
     ap.add_argument("--any-ch", action="store_true", help="tree leaves from any channel (not 2)")
     ap.add_argument("--teacher", default="", help="float CNN checkpoint for distillation")
     ap.add_argument("--kd-alpha", type=float, default=0.7)

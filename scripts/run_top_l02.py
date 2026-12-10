@@ -16,7 +16,7 @@ from cocotb_tools.runner import get_runner
 root = Path(__file__).resolve().parent.parent
 rtl = root / "rtl"
 SRC = [rtl / "l02" / "top_logic_l02.v", rtl / "img_buffer.v", rtl / "spi_frame.v", rtl / "spi_slave.v",
-       rtl / "sync2ff.v", rtl / "l02" / "lgn_core.v", rtl / "l02" / "orpool2.v", rtl / "window3x3.v",
+       rtl / "sync2ff.v", rtl / "l02" / "lgn_core.v", rtl / "l02" / "orpool2.v", rtl / "l02" / "pad1.v", rtl / "window3x3.v",
        rtl / "line_buffer.v"]
 
 os.environ.update(NIMG="2" if "--quick" in sys.argv else "10")

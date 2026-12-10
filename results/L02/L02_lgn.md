@@ -152,7 +152,20 @@ Phases 1-3 stopped near 60% test whatever the width, head or recipe, so phase 4 
 
 Checks: `l02_selftest.py` (golden == PyTorch hard for YCoCg + per-channel thresholds, LUT6 fd/ml, LUT4 with any-channel leaves); `run_lgn_core.py --json` on a random LUT6 + YCoCg network: 50 images bit-exact, a flipped table bit is detected (`--mutate 1:0:0` FAIL; 1:3:63 is masked because that table entry is never addressed). Yosys, random 64/128/256 + 2,048/1,024 network: tree kernels 5,360 LUT, LUT6 kernels 6,168 LUT (+15%). `--tm S` does not support LUT kernels.
 
-CPU check only (10,000 training images, 6 epochs, 16/32/64 kernels): LUT6 kernels learn faster (33.9% vs 26.6% after epoch 1) but end equal (44.9% vs 44.7% test). The GPU runs at the deployed size decide.
+`--pad` (with 4 values for `--k`): zero-padded 3x3 kernels and 4 blocks, 32 -> 16 -> 8 -> 4 -> 2, the layout of the paper (appendix A.1); without it the 3 blocks shrink 32 -> 30 -> 15 -> 13 -> 6 -> 4 -> 2 and lose the image border each time. RTL: `rtl/l02/pad1.v` in front of every window sends the border zeros by itself and the inner pixels from a 4-entry FIFO; the core then takes one image every 1,156 cycles (34 x 34) instead of 1,024. Checks: self-test (tree and LUT6, padded), `run_lgn_core.py --json` on random padded 4-block tree and LUT6 + YCoCg networks: 50 images bit-exact, back to back and with random gaps / a slow reader; `--mutate 4:3:6` FAIL as expected; `iverilog -Wall` clean. Yosys, random networks with head 2,048/1,024: padded 64/128/256/512 7,375 LUT (50.5%), padded 32/128/256/512 7,231 LUT, unpadded 64/128/256 4,896 LUT.
+
+CPU check only (10,000 training images, 6 epochs, head 2,000, test accuracy of the best validation epoch; small networks, so only the ranking means something):
+
+| Network | Test |
+|---|---|
+| 3 blocks 16/32/64, tree kernels (deployed layout) | 44.67% |
+| 3 blocks 16/32/64, LUT6 kernels | 44.92% |
+| 4 padded blocks 16/32/64/64, tree kernels | 47.30% |
+| same + YCoCg + quantile thresholds | **47.95%** |
+| 4 padded blocks, LUT6 kernels | 46.50% |
+| 4 padded blocks, LUT6 kernels + YCoCg + quantile | 45.07% |
+
+The padded 4-block layout gives the largest gain; LUT6 kernels learn faster in the first epoch (33.9% vs 26.6%) but do not end higher here. The GPU runs at the deployed size (`scripts/l02_p4.sh`, padded runs first) decide.
 
 ## Files
 | File | Role |
@@ -161,6 +174,7 @@ CPU check only (10,000 training images, 6 epochs, 16/32/64 kernels): LUT6 kernel
 | `python/l02_golden.py` | bit-exact NumPy model of the hard network |
 | `python/l02_gen_rtl.py` | generates `rtl/l02/lgn_core.v` (and mutated copies for the test) |
 | `rtl/l02/orpool2.v` | 2x2 OR pooling on a bit stream |
+| `rtl/l02/pad1.v` | zero padding of a pixel stream (`--pad` networks) |
 | `rtl/l02/lgn_core.v` | generated core; regenerate after every new export |
 | `tb/test_lgn_core.py`, `scripts/run_lgn_core.py` | cocotb test |
 | `scripts/lgn_core_ooc.tcl` | Vivado OOC synthesis + placement on xc7s25 |

@@ -27,10 +27,10 @@ sys.path.insert(0, os.path.join(ROOT, "python"))
 from l02_gen_rtl import gen  # noqa: E402
 
 
-def random_net(t, ks, head, seed=0, frac_pass=0.0):
+def random_net(t, ks, head, seed=0, frac_pass=0.0, pad=False):
     rng = np.random.default_rng(seed)
     thr = [int(round(256 * i / (t + 1))) for i in range(1, t + 1)]
-    net = {"cfg": {"t": t}, "thr": thr, "convs": [], "head": []}
+    net = {"cfg": {"t": t}, "thr": thr, "convs": [], "head": [], "pad": pad}
     c = 3 * t
 
     def ops(shape):
@@ -61,8 +61,9 @@ def estimate(net, keep=None):
         f.write(text)
     shutil.copy(os.path.join(ROOT, "rtl", "window3x3.v"), d)
     shutil.copy(os.path.join(ROOT, "rtl", "l02", "orpool2.v"), d)
+    shutil.copy(os.path.join(ROOT, "rtl", "l02", "pad1.v"), d)
     shutil.copy(os.path.join(ROOT, "rtl", "line_buffer.v"), d)
-    ys = ("read_verilog line_buffer.v window3x3.v orpool2.v lgn_core.v; "
+    ys = ("read_verilog line_buffer.v window3x3.v orpool2.v pad1.v lgn_core.v; "
           "synth_xilinx -family xc7 -top lgn_core -flatten; stat")
     r = subprocess.run(["yowasp-yosys", "-q", "-p", ys + "; tee -o stat.txt stat"], cwd=d,
                        capture_output=True, text=True)
@@ -93,7 +94,8 @@ def estimate(net, keep=None):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--json")
-    ap.add_argument("--random", type=int, nargs=3)
+    ap.add_argument("--random", type=int, nargs="+", help="trees per block (3 blocks, 4 with --pad)")
+    ap.add_argument("--pad", action="store_true", help="random nets: zero-padded blocks")
     ap.add_argument("--head", type=int, nargs="+", default=[2048, 1024])
     ap.add_argument("--t", type=int, default=7)
     ap.add_argument("--pass-frac", type=float, default=0.0, help="random nets: fraction of pass-through gates")
@@ -103,7 +105,7 @@ def main():
         net = json.load(open(args.json))
         tag = args.json
     else:
-        net = random_net(args.t, args.random, args.head, frac_pass=args.pass_frac)
+        net = random_net(args.t, args.random, args.head, frac_pass=args.pass_frac, pad=args.pad)
         tag = f"random t={args.t} k={args.random} head={args.head} pass={args.pass_frac}"
     e = estimate(net)
     if args.raw:

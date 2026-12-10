@@ -37,7 +37,7 @@ if js:
 os.environ.update(NVEC=str(nvec))
 runner = get_runner("icarus")
 runner.build(sources=[root / "rtl" / "line_buffer.v", root / "rtl" / "window3x3.v",
-                      root / "rtl" / "l02" / "orpool2.v", core],
+                      root / "rtl" / "l02" / "orpool2.v", root / "rtl" / "l02" / "pad1.v", core],
              hdl_toplevel="lgn_core", build_dir=build, always=True, timescale=("1ns", "1ps"))
 res = runner.test(hdl_toplevel="lgn_core", test_module="test_lgn_core", test_dir=str(root / "tb"), build_dir=build)
 r = ET.parse(res).getroot()

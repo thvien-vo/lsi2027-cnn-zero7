@@ -14,7 +14,7 @@ module lgn_core (
 );
     wire in_fire = in_valid && in_ready;
 
-    // thermometer: bit c*7 + i = (colour c >= threshold i)
+    // thermometer: bit c*7 + i = (colour c >= threshold c,i)
     wire [20:0] enc_w;
     assign enc_w[0] = (in_data[7:0] >= 8'd32);
     assign enc_w[1] = (in_data[7:0] >= 8'd64);

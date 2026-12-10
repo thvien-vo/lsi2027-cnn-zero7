@@ -22,6 +22,7 @@ proc note {fh msg} { puts $fh $msg; puts "L02_CHECK $msg" }
 read_verilog [file join $root rtl line_buffer.v]
 read_verilog [file join $root rtl window3x3.v]
 read_verilog [file join $root rtl l02 orpool2.v]
+read_verilog [file join $root rtl l02 pad1.v]
 read_verilog [file join $root rtl l02 lgn_core.v]
 if {$mode eq "top"} {
     foreach f {sync2ff spi_slave spi_frame img_buffer rst_sync clk_rst} {

@@ -34,6 +34,8 @@ CASES = [
     dict(param="light", sampling="soft", share=2, head_share=2),
     dict(param="raw", sampling="soft", color="ycocg", thr=[[5, 60, 200], [100, 128, 150], [90, 128, 170]]),
     dict(param="raw", sampling="soft", node="lut", lut_n=6),
+    dict(param="raw", sampling="soft", pad=True, ks=[4, 8, 8, 16]),
+    dict(param="light", sampling="soft", pad=True, ks=[4, 8, 8, 16], node="lut", color="ycocg"),
     dict(param="raw", sampling="soft", node="lut", lut_n=6, lut_mode="ml"),
     dict(param="light", sampling="soft", node="lut", lut_n=4, two_ch=False, color="ycocg"),
 ]
@@ -55,7 +57,9 @@ def main():
     rng = np.random.default_rng(1)
     img = torch.from_numpy(rng.integers(0, 256, (64, 3, 32, 32), dtype=np.uint8))
     for case in CASES:
-        m = LGN(t=3, ks=(8, 16, 16), head=(64, 32), **case)
+        kw = dict(case)
+        ks = kw.pop("ks", (8, 16, 16))
+        m = LGN(t=3, ks=ks, head=(64, 32), **kw)
         with torch.no_grad():
             for n, p in m.named_parameters():
                 p.copy_(torch.randn_like(p) * 3)
