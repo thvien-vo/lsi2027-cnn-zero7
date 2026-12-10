@@ -1,0 +1,21 @@
+% System overview for the README (part (a) of architecture.tex, without the zoom-in lines).
+% Shared style: arch_style.tex; body: arch_system_body.tex.
+% Build from the repository root (MiKTeX or TeX Live; build/ is a scratch folder):
+%   pdflatex -interaction=nonstopmode -halt-on-error -output-directory=build figures/arch_system.tex
+%   pdftocairo -svg build/arch_system.pdf results/figures/arch_system.svg
+%   pdftocairo -png -r 300 -singlefile build/arch_system.pdf results/figures/arch_system
+\documentclass[tikz,border=10pt]{standalone}
+\makeatletter\def\input@path{{./}{figures/}}\makeatother
+\input{arch_style}
+
+\begin{document}
+\begin{tikzpicture}
+\def\archsystitle{System overview}
+\input{arch_system_body}
+
+% legend: only the colours of this figure
+\node[anchor=north, inner sep=0pt] at ($(current bounding box.south)+(0,-0.45)$)
+     {\archlegend{dsp/{compute, DSP48E1}, lut/{logic, LUT}, mem/memory,
+                  rpi/{host (Raspberry Pi)}, itf/interface, clkc/{clock / reset}}};
+\end{tikzpicture}
+\end{document}

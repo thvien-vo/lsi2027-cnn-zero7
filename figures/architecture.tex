@@ -1,0 +1,102 @@
+% Architecture figure for the report: (a) system overview (Raspberry Pi 5 + ZERO7), (b) one
+% conv3x3 layer, joined by zoom-in lines. The README uses the split versions arch_system.tex
+% and arch_conv.tex. Shared style: arch_style.tex; part (a): arch_system_body.tex.
+% Widths and types follow rtl/cnn_core.v, rtl/conv3x3.v, rtl/line_buffer.v, rtl/requant.v.
+% Build from the repository root (MiKTeX or TeX Live; build/ is a scratch folder):
+%   pdflatex -interaction=nonstopmode -halt-on-error -output-directory=build figures/architecture.tex
+%   pdftocairo -svg build/architecture.pdf results/figures/architecture.svg
+%   pdftocairo -png -r 300 -singlefile build/architecture.pdf results/figures/architecture
+\documentclass[tikz,border=10pt]{standalone}
+\makeatletter\def\input@path{{./}{figures/}}\makeatother
+\input{arch_style}
+
+\begin{document}
+\begin{tikzpicture}
+% =========================================================================================
+% (a) system overview
+% =========================================================================================
+\def\archsystitle{(a) System overview}
+\input{arch_system_body}
+
+% =========================================================================================
+% (b) conv3x3 layer, zoomed in
+% =========================================================================================
+\begin{scope}[shift={(21.6,-6.5)}]
+  \def\yA{13.3}  % line buffer / window
+  \def\yB{10.6}  % broadcast bar
+  \def\yM{7.0}   % MAC lanes
+  \def\yR{2.6}   % requant / FIFO
+
+  \node[bmem, minimum width=4.5cm, minimum height=1.35cm] (lb)  at (3.35, \yA) {\nm{line buffer}{2 rows, LUTRAM}};
+  \node[wr, anchor=west] at ($(lb.west)+(0.06,0)$) (lbwr) {WR Port};
+  \node[rd, anchor=east] at ($(lb.east)+(-0.06,0)$) (lbrd) {RD Port};
+  \node[bmem, minimum width=4.5cm, minimum height=1.35cm] (win) at (8.85, \yA) {\nm{window3x3}{3$\times$3$\times$C regs}};
+  \node[wr, anchor=west] at ($(win.west)+(0.06,0)$) (wnwr) {WR Port};
+  \node[rd, anchor=east] at ($(win.east)+(-0.06,0)$) (wnrd) {RD Port};
+  \draw[wire, bmark={0.75}{above=3.5pt}{8C}] (-0.2, \yA) -- (lbwr.west);
+  \node[bl, anchor=north west] at (-0.25, \yA-0.15) {pixel,};
+  \node[bl, anchor=north west] at (-0.25, \yA-0.47) {uint8};
+  \draw[wire, bh=16C] (lbrd.east) -- (wnwr.west);
+  \draw[line] (0.15, \yA) -- (0.15, \yA+1.15);
+  \draw[wire] (0.15, \yA+1.15) -| (win.north);
+  \fill (0.15, \yA) circle (0.07);
+  \node[bl, above=1pt] at (5.6, \yA+1.15) {current pixel};
+
+  % broadcast bar
+  \node[blk, fill=bus, text=black, minimum width=8.4cm, minimum height=0.55cm, font=\small\bfseries]
+       (bc) at (6.95, \yB) {Broadcast \normalfont x[k] to all P lanes};
+  \draw[wire, bmark={0.35}{right=4pt}{8}] (wnrd.east) -- ++(0.9,0) |- (bc.east);
+  \node[bl, anchor=west] at ($(wnrd.east)+(1.05,-1.75)$) {uint8};
+
+  % weight ROM
+  \node[bmem, minimum width=2.2cm, minimum height=3.0cm] (rom) at (1.05, \yM) {};
+  \node[anchor=north, align=center, font=\small] at ($(rom.north)+(0,-0.12)$) {\textbf{Weight ROM}\\[-1pt]{\scriptsize BRAM}};
+  \node[anchor=south, align=center, font=\scriptsize] at ($(rom.south)+(0,0.1)$) {P$\times$int8\\[-2pt]per word};
+  \node[rd, anchor=east] at ($(rom.east)+(-0.06,-0.2)$) (romrd) {RD Port};
+
+  % MAC lanes: front lane + 7 copies behind
+  \node[bdsp, minimum width=8.4cm, minimum height=3.0cm] (lane) at (6.95, \yM) {};
+  \stack{lane}{7}{dsp}{0.13}
+  \node[op] (mul) at (4.4, \yM-0.2) {$\times$};
+  \node[op] (add) at (7.4, \yM-0.2) {$+$};
+  \node[wl, below=3pt] at (mul.south) {DSP48E1};
+  \node[wl, anchor=north west] at ($(add.south)+(0.3,-0.05)$) {acc 25b};
+  \node[font=\bfseries, text=white, anchor=south east] at ($(lane.south east)+(-0.25,0.2)$) {$\times$8 (P lanes)};
+  \draw[wire] (bc.south -| mul) -- node[bl, right=3pt, pos=0.15] {uint8} (mul.north);
+  \draw[wire, bmark={0.16}{above=3.5pt}{64}] (romrd.east) -- (mul.west);
+  \node[wl, above=2pt] at ($(mul.west)+(-0.6,0)$) {int8};
+  \draw[wire] (mul.east) -- node[wl, above=2pt] {int16} (add.west);
+  \draw[wire] (add.east) -- ++(0.8,0) |- ($(add.north)+(0,0.55)$) -- (add.north);
+  \node[wl, anchor=south west] at ($(add.north)+(0.15,0.55)$) {bias at k = 0};
+
+  % requant and output FIFO
+  \node[brq, minimum width=2.6cm, minimum height=1.3cm] (rq) at (7.4, \yR) {\nm{requant}{(acc$\cdot$M) $\gg$ n, 1 DSP}};
+  \draw[wire] (add.south) -- node[bl, right=3pt, pos=0.62] {int25, shadow reg} (rq.north);
+  \foreach \i in {0,...,7} \node[cell] (ff\i) at (9.55+\i*0.32, \yR) {};
+  \node[fit=(ff0)(ff7), inner sep=0pt] (fifo) {};
+  \node[bl, anchor=north] at ($(fifo.south)+(0,-0.05)$) {2P = 16 entries};
+  \node[font=\small\bfseries, anchor=south] at ($(fifo.north)+(0,0.05)$) {out FIFO};
+  \draw[wire] (rq.east) -- (fifo.west);
+  \draw[wire, bh=8] (fifo.east) -- ++(1.0,0) node[bl, right=2pt] {uint8};
+
+  \begin{pgfonlayer}{frames}
+    \node[frame, inner xsep=0.35cm, inner ysep=0.35cm,
+          fit={(lb)(win)(rom)(fifo)($(lane.north east)+(0.95,0.95)$)($(fifo.east)+(1.95,0)$)
+              ($(lb.north)+(0,1.6)$)($(rq.south)+(0,-0.3)$)}] (zb) {};
+  \end{pgfonlayer}
+  \node[anchor=south west, font=\large\bfseries] at ($(zb.north west)+(0,0.25)$) {(b) conv3x3 layer, P = 8};
+\end{scope}
+
+% ---- zoom-in lines from conv3 to (b) ----
+\begin{pgfonlayer}{zoom}
+  \draw[dashed, line width=1pt] ($(c3.north west)+(-0.04,0.42)$) rectangle ($(c3.south east)+(0.4,-0.12)$);
+  \draw[dashed, line width=1pt] ($(c3.north east)+(0.4,0.42)$) -- (zb.north west);
+  \draw[dashed, line width=1pt] ($(c3.south east)+(0.4,-0.12)$) -- (zb.south west);
+\end{pgfonlayer}
+
+% ---- legend (one row, every colour of the figure) ----
+\node[anchor=west, inner sep=0pt] at (-5.6,-7.7) {\archlegend{dsp/{compute, DSP48E1}, lut/{logic, LUT},
+  mem/memory, rdp/{read port}, wrp/{write port}, bus/broadcast, rq/requantization,
+  rpi/{host (Raspberry Pi)}, itf/interface, clkc/{clock / reset}}};
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,85 @@
+% Body of the system overview, shared by architecture.tex (part a) and arch_system.tex.
+% Uses figures/arch_style.tex. \archsystitle holds the title. Defines node c3 (conv3), which
+% architecture.tex uses for its zoom-in lines.
+\def\yS{4.2}     % SPI / result row
+\def\yI{2.0}     % image buffer
+\def\yC{-1.6}    % cnn_core chain
+\def\yL{-4.9}    % LED
+\def\hc{1.5}     % height of the chain blocks
+
+% ---- Raspberry Pi 5 ----
+\node[font=\bfseries] (pititle) at (-3.9, \yS+5.1) {Raspberry Pi 5};
+\node[bpi, minimum width=2.8cm, minimum height=1.1cm] (cam)  at (-3.9, \yS+4.0) {\nm{Webcam}{USB camera}};
+\node[bpi, minimum width=2.8cm, minimum height=1.1cm] (cv)   at (-3.9, \yS+2.0) {\nm{OpenCV}{resize 32$\times$32 RGB}};
+\node[bpi, minimum width=2.8cm, minimum height=1.1cm] (spim) at (-3.9, \yS)     {\nm{SPI0 master}{SCLK $\le$ clk\_sys/4}};
+\draw[wire] (cam.south) -- (cv.north);
+\draw[wire] (cv.south) -- node[bl, right=4pt] {3,072 B} (spim.north);
+\begin{pgfonlayer}{frames}
+  \node[draw=black, line width=1.3pt, rounded corners=3pt, fill=rpibg, shad, inner sep=0.3cm,
+        fit=(pititle)(cam)(spim)] (pi) {};
+\end{pgfonlayer}
+
+% ---- FPGA: interface row ----
+\node[bitf, minimum width=2.6cm, minimum height=1.1cm] (spi) at (1.9, \yS) {\nm{spi\_frame}{2-FF sync, mode 0}};
+\node[bitf, minimum width=2.7cm, minimum height=1.1cm] (res) at (6.6, \yS) {\nm{result}{+ cycle counter}};
+\node[bclk, minimum width=3.0cm, minimum height=1.0cm, inner xsep=6pt, font=\scriptsize] (clk) at (13.6, \yS+2.0)
+     {\nm{clk\_rst}{MMCM 20$\rightarrow$100 MHz}};
+% image buffer drawn as a row of cells
+\foreach \i in {0,...,7} \node[cell] (ib\i) at (0.78+\i*0.32, \yI) {};
+\node[fit=(ib0)(ib7), inner sep=0pt] (img) {};
+\node[anchor=west, align=left, font=\small] at (3.35, \yI) {\textbf{img\_buffer}\\[-1pt]{\scriptsize 3,072 B BRAM}};
+
+\draw[wire] ($(spim.east)+(0,0.22)$) -- node[bl, above=1pt, pos=0.42] {SCLK, MOSI, CE0} ($(spi.west)+(0,0.22)$);
+\draw[wire] ($(spi.west)+(0,-0.22)$) -- node[bl, below=1pt, pos=0.58] {MISO, done} ($(spim.east)+(0,-0.22)$);
+\draw[wire, bv=8] (spi.south) -- (img.north);
+\draw[wire] (res.west) -- node[bl, above=2pt] {6 B frame} (spi.east);
+\draw[wire] ($(clk.north)+(0,1.5)$) -- node[bl, right=3pt, pos=0.25] {20 MHz, pin B13} (clk.north);
+\node[bl, anchor=west] at ($(clk.east)+(0.12,0)$) {clk\_sys, rst $\rightarrow$ all blocks};
+
+% ---- cnn_core chain (one row) ----
+\node[bdsp, minimum width=1.3cm, minimum height=\hc cm] (c1) at (1.90,  \yC) {\nm{conv1}{P=8}};
+\node[blut, minimum width=0.6cm, minimum height=\hc cm] (g1) at (3.85,  \yC) {\textbf{G}};
+\node[blut, minimum width=1.1cm, minimum height=\hc cm] (p1) at (5.40,  \yC) {\nm{pool1}{2$\times$2}};
+\node[bdsp, minimum width=1.3cm, minimum height=\hc cm] (c2) at (7.30,  \yC) {\nm{conv2}{P=8}};
+\node[blut, minimum width=0.6cm, minimum height=\hc cm] (g2) at (9.25,  \yC) {\textbf{G}};
+\node[blut, minimum width=1.1cm, minimum height=\hc cm] (p2) at (10.80, \yC) {\nm{pool2}{2$\times$2}};
+\node[bdsp, minimum width=1.3cm, minimum height=\hc cm] (c3) at (12.70, \yC) {\nm{conv3}{P=8}};
+\node[blut, minimum width=0.6cm, minimum height=\hc cm] (g3) at (14.65, \yC) {\textbf{G}};
+\node[blut, minimum width=1.1cm, minimum height=\hc cm] (p3) at (16.20, \yC) {\nm{pool3}{2$\times$2}};
+\node[blut, minimum width=1.7cm, minimum height=\hc cm] (fc) at (18.35, \yC) {\nm{fc\_argmax}{256$\rightarrow$4}};
+\stack{c1}{2}{dsp}{0.12}
+\stack{c2}{2}{dsp}{0.12}
+\stack{c3}{2}{dsp}{0.12}
+
+\draw[wire, bmark={0.3}{right=4pt}{24}]  (img.south) -- (c1.north);
+\draw[wire, bh=8]   ($(c1.east)+(0.24,0)$) -- (g1.west);
+\draw[wire, bh=128] (g1.east) -- (p1.west);
+\draw[wire, bh=128] (p1.east) -- (c2.west);
+\draw[wire, bh=8]   ($(c2.east)+(0.24,0)$) -- (g2.west);
+\draw[wire, bh=256] (g2.east) -- (p2.west);
+\draw[wire, bh=256] (p2.east) -- (c3.west);
+\draw[wire, bh=8]   ($(c3.east)+(0.24,0)$) -- (g3.west);
+\draw[wire, bh=512] (g3.east) -- (p3.west);
+\draw[wire, bh=512] (p3.east) -- (fc.west);
+
+\node[bio, minimum width=1.7cm, minimum height=0.9cm] (led) at (18.35, \yL) {\textbf{LED}\\[-1pt]{\scriptsize\strut}};
+\foreach \dx/\c in {-0.42/ledr, 0/ledg, 0.42/ledb}
+  \draw[fill=\c, draw=black, line width=0.8pt] ($(led.center)+(\dx,-0.2)$) circle (0.13);
+\draw[wire, bv=2] (fc.south) -- (led.north);
+\coordinate (fcup) at (18.35, \yS);
+\draw[wire, bmark={0.62}{above=3.5pt}{2}] (fc.north) -- (fcup) -- (res.east);
+\node[bl, above=3.5pt] at (11.0, \yS) {label, valid};
+
+\begin{pgfonlayer}{frames}
+  \node[frame, inner xsep=0.3cm, inner ysep=0.35cm, fit={(c1)(fc)($(c3.north)+(0,0.95)$)}] (core) {};
+\end{pgfonlayer}
+\node[anchor=north west, font=\small\bfseries] at ($(core.north west)+(1.25,-0.12)$)
+     {cnn\_core \normalfont(valid/ready streaming)};
+\begin{pgfonlayer}{fpgabg}
+  \node[draw=black, dashed, line width=1.4pt, rounded corners=4pt, fill=fpgabg, inner xsep=0.4cm, inner ysep=0.45cm,
+        fit=(spi)(img)(core)(led)(clk)] (fpga) {};
+\end{pgfonlayer}
+\node[anchor=north west, font=\bfseries] at ($(fpga.north west)+(0.3,-0.2)$)
+     {ZERO7 -- Spartan-7 XC7S25 @ 100 MHz};
+
+\node[anchor=south west, font=\large\bfseries] at ($(pi.north west)+(0,0.25)$) {\archsystitle};

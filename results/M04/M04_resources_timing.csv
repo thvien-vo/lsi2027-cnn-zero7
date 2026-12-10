@@ -1,0 +1,5 @@
+design,fc_argmax,LUT,LUT_pct,FF,BRAM36,DSP,latch,WNS_ns,TNS_ns,failing_endpoints,total_endpoints,WHS_ns,worst_setup_path,logic_levels,util_report,timing_report
+cnn_core OOC STALL_TEST=0,before fix,6646,45.52,7572,11,29,0,-0.425,-0.730,2,24672,0.027,u_fc/acc_q_reg[1][9] -> u_fc/out_label_reg[0],16,reports/M04_core_route_util_before_argmax.rpt,reports/M04_core_route_timing_before_argmax.rpt
+cnn_core OOC STALL_TEST=0,after fix,6618,45.33,7606,11,29,0,1.201,0.000,0,24706,0.038,u_conv3/ci_q_reg[3] -> u_conv3/u_mac/g_lane[6].acc_q_reg/A[2],6,reports/M04_core_route_util.rpt,reports/M04_core_route_timing.rpt
+top_zero7,before fix,6779,46.43,7727,12,29,0,0.152,0.000,0,25418,0.024,u_logic/u_core/u_fc/acc_q_reg[0][1] -> u_logic/u_core/u_fc/out_label_reg[0],16,reports/M04_top_route_util_before_argmax.rpt,reports/M04_top_route_timing_before_argmax.rpt
+top_zero7,after fix,6749,46.23,7761,12,29,0,0.576,0.000,0,25452,0.033,u_clk_rst/u_rst/rst_q_reg -> u_logic/u_core/u_pool3/col_q_reg[0],1,reports/M04_top_route_util.rpt,reports/M04_top_route_timing.rpt

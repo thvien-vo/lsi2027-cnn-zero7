@@ -1,0 +1,120 @@
+{
+  "status": "PASS",
+  "date": "2026-12-10",
+  "operation": "merge origin/main into clgn-baseline",
+  "main_commit": "6b5f6fad02fe1f91be42c17eebfa68ac9e74016c",
+  "clgn_before_merge": "3d1ded68c1dc4fc0d3a5d70dd0fb5481637f5c5a",
+  "main_tracked_files": 584,
+  "missing_main_files": [],
+  "main_files_different": [
+    "README.md"
+  ],
+  "main_files_identical": 583,
+  "conflicts_resolved": [
+    "README.md"
+  ],
+  "frozen_CLGN_files_byte_unchanged": [
+    "rtl/mem/l02/lgn.json",
+    "rtl/l02/clgn_core.v",
+    "models/clgn/kd_scratch_ep72/model.json",
+    "rtl/l02/variants/kd_scratch_ep72/clgn_core.v"
+  ],
+  "source_mapping_hashes_checked": 31,
+  "m04_regressions": {
+    "status": "PASS",
+    "cases": [
+      {
+        "name": "fc",
+        "argv": [
+          "scripts/run_fc.py"
+        ],
+        "exit_code": 0,
+        "status": "PASS",
+        "result_lines": [
+          "RESULT fc_argmax vectors: TESTS=2 PASS=2 FAIL=0",
+          "RESULT fc_argmax ties: TESTS=1 PASS=1 FAIL=0"
+        ],
+        "seconds": 4.6539435386657715,
+        "log": "merge_main_serial_fc.log"
+      },
+      {
+        "name": "cnn",
+        "argv": [
+          "scripts/run_cnn_core.py",
+          "--quick"
+        ],
+        "exit_code": 0,
+        "status": "PASS",
+        "result_lines": [
+          "RESULT chan_gather_c16: TESTS=2 PASS=2 FAIL=0",
+          "RESULT chan_gather_c32: TESTS=2 PASS=2 FAIL=0",
+          "RESULT chan_gather_c64: TESTS=2 PASS=2 FAIL=0",
+          "RESULT cnn_core_nostall: TESTS=1 PASS=1 FAIL=0",
+          "RESULT cnn_core_stall: TESTS=2 PASS=2 FAIL=0"
+        ],
+        "seconds": 234.73736715316772,
+        "log": "merge_main_serial_cnn.log"
+      },
+      {
+        "name": "top",
+        "argv": [
+          "scripts/run_top.py",
+          "--quick"
+        ],
+        "exit_code": 0,
+        "status": "PASS",
+        "result_lines": [
+          "RESULT rst_sync: TESTS=1 PASS=1 FAIL=0",
+          "RESULT img_buffer: TESTS=2 PASS=2 FAIL=0",
+          "RESULT top_logic: TESTS=1 PASS=1 FAIL=0"
+        ],
+        "seconds": 35.11833357810974,
+        "log": "merge_main_serial_top.log"
+      }
+    ],
+    "execution": "sequential; no shared tb/results.xml races",
+    "environment": {
+      "cocotb": "2.1.0",
+      "cocotbext-spi": "0.6.2",
+      "numpy": "2.5.5"
+    },
+    "note": "Initial parallel top-run XML collection failed; these clean serial runs supersede that attempt."
+  },
+  "clgn_regressions": {
+    "b0": "b0_rtl.json",
+    "kd": "kd_rtl.json"
+  },
+  "pipe_model": "PASS: five M03 measurements and FC measurement reproduced",
+  "original_clone_files_preserved": 561,
+  "original_files_changed": [
+    ".gitignore",
+    "README.md",
+    "python/l02_gen_rtl.py",
+    "python/l02_golden.py",
+    "python/l02_lgn.py",
+    "results/L02/L02_lgn.md",
+    "rtl/fc_argmax.v",
+    "rtl/l02/orpool2.v",
+    "rtl/mem/l02/lgn.json",
+    "scripts/lgn_core_ooc.tcl",
+    "scripts/lint_m04.py",
+    "scripts/pipe_model.py",
+    "scripts/run_lgn_core.py",
+    "spec/system_spec.md",
+    "tb/test_fc.py"
+  ],
+  "original_files_retired": [
+    "results/L02/L02_train_hist.json",
+    "rtl/l02/lgn_core.v",
+    "tb/test_lgn_core.py"
+  ],
+  "limits": [
+    "M04 --quick: CNN 5 full-rate + 3 stalled images; top 2 SPI images.",
+    "CLGN fixtures: 16 images x 2 modes per model; not an accuracy estimate.",
+    "Initial parallel cocotb run collided on tb/results.xml; clean sequential runs supersede it.",
+    "Main top still instantiates INT8 cnn_core; CLGN board/SPI integration not performed.",
+    "No training, test accuracy rerun, fresh Vivado/PPA, board run or power measurement.",
+    "Verible/Verilator lint not run: tools unavailable.",
+    "No push, PR or merge into main."
+  ]
+}
