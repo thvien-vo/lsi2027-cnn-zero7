@@ -1,10 +1,10 @@
 # L02 — CLGN baseline
 
-L02 is now the four-block CLGN baseline, with B0 epoch181 as the default model
-and KD epoch72 as a separate comparison candidate.
+L02 implements a four-block convolutional logic-gate network. The default model
+is trained with cross-entropy and selected at epoch 181. A separate
+teacher–student distilled model is selected at epoch 72.
 
 See the [baseline report and commands](../CLGN_BASELINE/README.md).
-The old three-block L02 is preserved in [Git history](https://github.com/thvien-vo/lsi2027-cnn-zero7/tree/38c8abe21027d48c6645a2e125130ccff0e06a53).
 
 ```text
 python python/l02_lgn.py describe
