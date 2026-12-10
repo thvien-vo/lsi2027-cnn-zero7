@@ -191,7 +191,7 @@ Wider networks: phases 1-3 only widened with shared wiring (`--share`), and the 
 | p5_w96 | padded 96/384/1,536/3,072, head 8,192/4,096 | 80 | 66.15% |
 | p5_w128 | padded 128/512/2,048/4,096, head 8,192/4,096 | 80 | **66.65%** |
 
-Width is the lever: +5.3 points from 4x / 8x wider unshared networks (p5_w128: train 68.0%, test 66.25% on 2,000 images each, still underfitting). These networks need the BRAM-programmed core. Phase 6 (`scripts/l02_p6.sh`) trains both 160 epochs.
+Width is the lever: +5.3 points from 4x / 8x wider unshared networks (p5_w128: train 68.0%, test 66.25% on 2,000 images each, still underfitting). These networks need the BRAM-programmed core, built and verified in `results/L02/L02P_core.md` (p5_w128 deployed, 66.65% in hardware). Phase 6 (`scripts/l02_p6.sh`) trains both 160 epochs.
 
 ## Files
 | File | Role |

@@ -1,0 +1,49 @@
+"""L02-P - cocotb test of rtl/l02p/lgnp_core.v against python/l02_golden.py.
+Usage: python scripts/run_lgnp_core.py [--json NET.json] [--n N] [--mutate TREE:BIT]
+  --json  : exported padded network (default rtl/mem/l02p/lgnp.json); packed into the build directory
+  --n     : images in the back-to-back test (default 4)
+  --mutate: flip bit BIT of tree word TREE in the packed tree memory; the test must FAIL
+"""
+
+import os
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+from cocotb_tools.runner import get_runner
+
+root = Path(__file__).resolve().parent.parent
+
+
+def opt(name, default=None):
+    return sys.argv[sys.argv.index(name) + 1] if name in sys.argv else default
+
+
+js = Path(opt("--json", root / "rtl" / "mem" / "l02p" / "lgnp.json")).resolve()
+nvec, mut = int(opt("--n", "4")), opt("--mutate")
+build = root / "reports" / ("sim_lgnp_core_mut" if mut else "sim_lgnp_core")
+mem = build / "mem"
+mem.mkdir(parents=True, exist_ok=True)
+out = subprocess.run([sys.executable, str(root / "python" / "l02p_pack.py"), "--json", str(js), "--out", str(mem)],
+                     check=True, capture_output=True, text=True).stdout
+print(out, end="")
+cyc = int(out.split("total ~")[1].split()[0])
+if mut:
+    t, b = (int(v) for v in mut.split(":"))
+    lines = (mem / "lgnp_tree.mem").read_text().split()
+    nd = len(lines[0])
+    lines[t] = f"{int(lines[t], 16) ^ (1 << b):0{nd}x}"
+    (mem / "lgnp_tree.mem").write_text("\n".join(lines) + "\n")
+os.environ.update(NVEC=str(nvec), L02P_JSON=str(js), L02P_CYCLES=str(int(cyc * 1.2) + 2000))
+runner = get_runner("icarus")
+runner.build(sources=[root / "rtl" / "l02p" / "lgnp_mem.v", mem / "lgnp_enc.v", root / "rtl" / "l02p" / "lgnp_core.v"],
+             includes=[mem], hdl_toplevel="lgnp_core", build_dir=build, always=True, timescale=("1ns", "1ps"),
+             parameters={"TREE_FILE": f'"{mem / "lgnp_tree.mem"}"', "HEAD_FILE": f'"{mem / "lgnp_head.mem"}"'})
+res = runner.test(hdl_toplevel="lgnp_core", test_module="test_lgnp_core", test_dir=str(root / "tb"), build_dir=build)
+r = ET.parse(res).getroot()
+fails = len(r.findall(".//failure")) + len(r.findall(".//error"))
+n = len(r.findall(".//testcase"))
+tag = (" MUTATED " + mut if mut else "") + " json=" + js.name
+print(f"RESULT lgnp_core images={nvec}{tag}: TESTS={n} PASS={n - fails} FAIL={fails}")
+sys.exit(1 if fails else 0)

@@ -10,7 +10,8 @@ For each image:
      done back to 0, LEDs = label, reported cycles = cycles seen by the monitor
      (write of image byte 0 -> lgn_core out_valid), and the compute part (first pixel accepted
      by lgn_core -> out_valid) is the same for every image.
-Environment: NIMG (default 10), IMAGES (comma-separated image numbers).
+Environment: NIMG (default 10), IMAGES (comma-separated image numbers), L02_JSON (network of the
+golden; rtl/mem/l02p/lgnp.json for the BRAM-programmed core).
 """
 
 import json
@@ -42,7 +43,7 @@ LED = {0: (1, 0, 0), 1: (0, 1, 0), 2: (0, 0, 1), 3: (1, 1, 1)}
 def golden_label(img_bytes):
     """img_XXX.hex holds bytes in (row, column, channel) order."""
     x = np.array(img_bytes, dtype=np.uint8).reshape(32, 32, 3).transpose(2, 0, 1)[None]
-    net = json.load(open(ROOT / "rtl" / "mem" / "l02" / "lgn.json"))
+    net = json.load(open(os.environ.get("L02_JSON", ROOT / "rtl" / "mem" / "l02" / "lgn.json")))
     return int(l02_golden.infer(x, net)[0][0])
 
 

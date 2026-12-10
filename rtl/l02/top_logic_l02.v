@@ -1,5 +1,6 @@
 // L02 variant of rtl/top_logic.v: the same SPI frame logic, image buffer, cycle counter and
 // LEDs, with the logic gate network core rtl/l02/lgn_core.v instead of cnn_core (no DSP48E1).
+// With `define L02P the BRAM-programmed core rtl/l02p/lgnp_core.v is used instead (same ports).
 // Only the core instance differs from top_logic.v; the Pi side (spec section 6) is unchanged.
 //   spi_frame (spec section 6) -> img_buffer (1,024 x 24) -> lgn_core -> result
 // cycles (spec v7, section 6): the count restarts in the cycle in which image byte 0 is written
@@ -45,7 +46,12 @@ module top_logic_l02 (
 
     wire         core_valid;
     wire [1:0]   core_label;
+`ifdef L02P
+    // BRAM-programmed core (rtl/l02p): network in rtl/mem/l02p/lgnp_tree.mem, lgnp_head.mem
+    lgnp_core u_core (
+`else
     lgn_core u_core (
+`endif
         .clk_sys(clk_sys), .rst(rst),
         .in_valid(pix_valid), .in_ready(pix_ready), .in_data(pix_data),
         .out_valid(core_valid), .out_ready(1'b1),
