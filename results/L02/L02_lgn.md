@@ -182,6 +182,17 @@ p4_pad measured on 4,000 images of each split: train 63.67% (hard) / 65.58% (sof
 
 Wider networks: phases 1-3 only widened with shared wiring (`--share`), and the unshared wide runs ran out of GPU memory. Phase 5 trains padded 96/384/1,536/3,072 and 128/512/2,048/4,096 networks (head 8,192/4,096) with half batches and block checkpointing if needed. They do not fit as hardwired logic. They would fit a BRAM-programmed core (estimate for 128/512/2,048/4,096: 6,784 trees x 92 bits of wiring and gates + 12,288 head gates x 32 bits = about 1.0 Mbit, 28 of 45 BRAM36; one tree on a whole row of pixels per cycle is about 45,000 cycles for the trees, within the ~99,000 cycles an image takes over SPI). That core is only worth building if these runs clearly beat p4_pad.
 
+### Phase 5 GPU results
+| Run | Network | Epochs | Test |
+|---|---|---|---|
+| p4_pad | padded 64/128/256/512, head 2,048/1,024, quantile thresholds | 80 | 61.38% |
+| p5_learn | same, learned thresholds | 80 | 61.40% |
+| p5_long | same | 200 | 62.95% |
+| p5_w96 | padded 96/384/1,536/3,072, head 8,192/4,096 | 80 | 66.15% |
+| p5_w128 | padded 128/512/2,048/4,096, head 8,192/4,096 | 80 | **66.65%** |
+
+Width is the lever: +5.3 points from 4x / 8x wider unshared networks (p5_w128: train 68.0%, test 66.25% on 2,000 images each, still underfitting). These networks need the BRAM-programmed core. Phase 6 (`scripts/l02_p6.sh`) trains both 160 epochs.
+
 ## Files
 | File | Role |
 |---|---|
@@ -196,6 +207,7 @@ Wider networks: phases 1-3 only widened with shared wiring (`--share`), and the 
 | `python/l02_selftest.py` | golden == PyTorch hard forward for every training option |
 | `python/l02_teacher.py` | ResNet-18 teacher for distillation (PC only) |
 | `scripts/l02_gpu_sweep.sh` | GPU training sweep (teacher, recipes, wider / shared-wiring networks) |
+| `scripts/l02_p6.sh` | GPU runs of phase 6 (wide networks, 160 epochs) |
 | `scripts/l02_p5.sh` | GPU sweep of phase 5 (learned thresholds, 4x / 8x wider unshared networks, longer training) |
 | `scripts/l02_p4.sh` | GPU sweep of phase 4 (YCoCg, quantile thresholds, LUT6 kernels, learnable wiring) |
 | `scripts/l02_yosys_est.py` | Yosys estimate of a generated core (trained or random network) |
