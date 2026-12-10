@@ -38,14 +38,11 @@ used only during training and is not part of the FPGA core.
 
 ### CLGN architecture
 
-```mermaid
-flowchart TD
-    A["32 x 32 RGB image, uint8"] --> B["Thermometer encoder: 3 thresholds per color, 9 bits per pixel"]
-    B --> C["Four blocks: padded 3x3 logic-tree convolution, then 2x2 OR pooling"]
-    C --> D["Flatten 2 x 2 x 512 bits; logic head 8192 -> 4096 -> 2048"]
-    D --> E["GroupSum / popcount: 512 votes for each of 4 classes"]
-    E --> F["Argmax: class label and four class counts"]
-```
+<p align="center">
+  <img src="results/figures/clgn_architecture.png" alt="CLGN: RGB input, thermometer encoder, four logic-tree convolution and OR-pooling blocks, Boolean head, class counts and argmax" width="900">
+</p>
+
+[Vector version of the CLGN diagram](results/figures/clgn_architecture.svg).
 
 | Stage | Operation | Output per image |
 |---|---|---|
@@ -199,11 +196,12 @@ Git history; **the active L02 is this four-block CLGN**. L01 stays as a feasibil
 reference. Optional CE training reproduction and its data-cache requirements are
 documented in the [detailed report](results/CLGN_BASELINE/README.md#optional-training-reproduction-not-run-during-integration).
 
-## INT8 reference retained from main
+## M01–M04: INT8 CNN (existing main implementation)
 
-The following sections retain the shared target, M01–M04 arithmetic CNN flow,
-figures and results. Its max pooling, arithmetic FC and DSP-based convolution
-describe the **INT8 reference**, independently of the CLGN results above.
+The sections below document the INT8 CNN already present on main, including its
+figures, SPI/top flow and results. They are kept here because this branch builds
+CLGN on the same repository foundation. The CLGN architecture and results are
+documented above; this section describes the existing INT8 implementation.
 
 ## Target
 

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="920" viewBox="0 0 1200 920" role="img" aria-labelledby="title desc">
+<title id="title">L02 CLGN inference architecture</title>
+<desc id="desc">RGB input, thermometer encoding, four padded logic-tree convolution and OR-pooling blocks, Boolean head, class vote counting and argmax.</desc>
+<rect width="1200" height="920" fill="#f6f8fc"/>
+<text x="45" y="54" text-anchor="start" font-family="Segoe UI,Arial,sans-serif" font-size="32" font-weight="700" fill="#19324d">L02 CLGN · inference datapath</text>
+<text x="45" y="88" text-anchor="start" font-family="Segoe UI,Arial,sans-serif" font-size="22" font-weight="400" fill="#52667a">Four-class baseline and KD candidate share this architecture.</text>
+<rect x="330" y="112" width="540" height="84" rx="14" fill="#ffffff" stroke="#c7d3e0" stroke-width="2"/>
+<text x="600" y="149" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="27" font-weight="700" fill="#19324d">32 × 32 RGB image</text>
+<text x="600" y="181" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="22" font-weight="400" fill="#19324d">uint8 · R / G / B</text>
+<path d="M600,196 L600,224" stroke="#506d88" stroke-width="3" fill="none"/>
+<polygon points="600,224 593,213 607,213" fill="#506d88"/>
+<rect x="235" y="228" width="730" height="92" rx="14" fill="#e7f1ff" stroke="#98bbeb" stroke-width="2"/>
+<text x="600" y="267" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="27" font-weight="700" fill="#19324d">Thermometer encoder</text>
+<text x="600" y="301" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="22" font-weight="400" fill="#19324d">Thresholds 64 / 128 / 192 per color → 9 bits per pixel</text>
+<path d="M600,320 L600,348" stroke="#506d88" stroke-width="3" fill="none"/>
+<polygon points="600,348 593,337 607,337" fill="#506d88"/>
+<rect x="32" y="352" width="1136" height="182" rx="14" fill="#edf6f2" stroke="#a6ccba" stroke-width="2"/>
+<text x="600" y="388" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="700" fill="#19324d">Each block: padded 3×3 logic-tree conv → 2×2 OR pool</text>
+<rect x="52" y="413" width="232" height="99" rx="14" fill="#ffffff" stroke="#c7d3e0" stroke-width="2"/>
+<text x="168" y="449" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="700" fill="#19324d">Block 1</text>
+<text x="168" y="483" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="21" font-weight="400" fill="#19324d">16 × 16 × 16 bits</text>
+<path d="M284,461 L326,461" stroke="#506d88" stroke-width="3" fill="none"/>
+<polygon points="326,461 315,454 315,468" fill="#506d88"/>
+<rect x="340" y="413" width="232" height="99" rx="14" fill="#ffffff" stroke="#c7d3e0" stroke-width="2"/>
+<text x="456" y="449" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="700" fill="#19324d">Block 2</text>
+<text x="456" y="483" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="21" font-weight="400" fill="#19324d">8 × 8 × 64 bits</text>
+<path d="M572,461 L614,461" stroke="#506d88" stroke-width="3" fill="none"/>
+<polygon points="614,461 603,454 603,468" fill="#506d88"/>
+<rect x="628" y="413" width="232" height="99" rx="14" fill="#ffffff" stroke="#c7d3e0" stroke-width="2"/>
+<text x="744" y="449" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="700" fill="#19324d">Block 3</text>
+<text x="744" y="483" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="21" font-weight="400" fill="#19324d">4 × 4 × 256 bits</text>
+<path d="M860,461 L902,461" stroke="#506d88" stroke-width="3" fill="none"/>
+<polygon points="902,461 891,454 891,468" fill="#506d88"/>
+<rect x="916" y="413" width="232" height="99" rx="14" fill="#ffffff" stroke="#c7d3e0" stroke-width="2"/>
+<text x="1032" y="449" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="700" fill="#19324d">Block 4</text>
+<text x="1032" y="483" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="21" font-weight="400" fill="#19324d">2 × 2 × 512 bits</text>
+<path d="M600,534 L600,562" stroke="#506d88" stroke-width="3" fill="none"/>
+<polygon points="600,562 593,551 607,551" fill="#506d88"/>
+<rect x="175" y="566" width="850" height="100" rx="14" fill="#edeafb" stroke="#b7a9df" stroke-width="2"/>
+<text x="600" y="605" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="27" font-weight="700" fill="#19324d">Flatten + Boolean logic head</text>
+<text x="600" y="643" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="23" font-weight="400" fill="#19324d">2,048 input bits → 8,192 → 4,096 → 2,048 bits</text>
+<path d="M600,666 L600,694" stroke="#506d88" stroke-width="3" fill="none"/>
+<polygon points="600,694 593,683 607,683" fill="#506d88"/>
+<rect x="235" y="698" width="730" height="86" rx="14" fill="#fff4dc" stroke="#dbc18b" stroke-width="2"/>
+<text x="600" y="734" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="700" fill="#19324d">GroupSum / popcount</text>
+<text x="600" y="769" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="22" font-weight="400" fill="#19324d">512 votes per class → four 10-bit class counts</text>
+<path d="M600,784 L600,812" stroke="#506d88" stroke-width="3" fill="none"/>
+<polygon points="600,812 593,801 607,801" fill="#506d88"/>
+<rect x="235" y="816" width="730" height="65" rx="14" fill="#ffffff" stroke="#c7d3e0" stroke-width="2"/>
+<text x="600" y="854" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="700" fill="#19324d">Argmax → label: cat / dog / deer / horse</text>
+<text x="600" y="909" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="18" font-weight="400" fill="#52667a">Standalone core; CLGN SPI / board integration is pending.</text>
+</svg>
