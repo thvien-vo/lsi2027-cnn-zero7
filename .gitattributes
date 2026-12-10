@@ -1,0 +1,15 @@
+python/clgn/*.py text eol=lf
+scripts/*clgn*.py text eol=lf
+scripts/clgn_ooc.tcl text eol=lf
+rtl/clgn/** text eol=lf
+models/clgn/**/model.json -text
+models/clgn/**/*.pt -text
+models/clgn/** -text
+results/CLGN_BASELINE_1SEED/** -text
+tb/fixtures/clgn/** -text
+
+# Frozen evidence keeps source bytes, including CRLF and Vivado report padding.
+models/clgn/** whitespace=cr-at-eol
+results/CLGN_BASELINE_1SEED/** whitespace=cr-at-eol
+tb/fixtures/clgn/** whitespace=cr-at-eol
+results/CLGN_BASELINE_1SEED/**/archived_ooc/*.rpt whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
