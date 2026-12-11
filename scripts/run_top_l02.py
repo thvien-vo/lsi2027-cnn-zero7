@@ -29,8 +29,8 @@ kw = {}
 if l02p:
     mem = rtl / "mem" / "l02p"
     SRC = SRC[:5] + [rtl / "l02p" / "lgnp_mem.v", mem / "lgnp_enc.v", rtl / "l02p" / "lgnp_core.v"]
-    kw = {"includes": [mem], "defines": {"L02P": 1, "LGNP_TREE_FILE": f'"{mem / "lgnp_tree.mem"}"',
-                                         "LGNP_HEAD_FILE": f'"{mem / "lgnp_head.mem"}"'}}
+    defs = {f"LGNP_{k.upper()}{e}_FILE": f'"{mem / f"lgnp_{k}{e}.mem"}"' for k in ("tree", "head") for e in (0, 1)}
+    kw = {"includes": [mem], "defines": {"L02P": 1, **defs}}
     os.environ["L02_JSON"] = str(mem / "lgnp.json")
 runner = get_runner("icarus")
 runner.build(sources=SRC, hdl_toplevel="top_logic_l02", build_dir=build, always=True, timescale=("1ns", "1ps"), **kw)

@@ -32,15 +32,17 @@ print(out, end="")
 cyc = int(out.split("total ~")[1].split()[0])
 if mut:
     t, b = (int(v) for v in mut.split(":"))
-    lines = (mem / "lgnp_tree.mem").read_text().split()
+    npar = int(out.split("PAR ")[1].split(";")[0])
+    f = mem / f"lgnp_tree{t % npar}.mem"                      # tree t: file t % PAR, word t // PAR
+    lines = f.read_text().split()
     nd = len(lines[0])
-    lines[t] = f"{int(lines[t], 16) ^ (1 << b):0{nd}x}"
-    (mem / "lgnp_tree.mem").write_text("\n".join(lines) + "\n")
+    lines[t // npar] = f"{int(lines[t // npar], 16) ^ (1 << b):0{nd}x}"
+    f.write_text("\n".join(lines) + "\n")
 os.environ.update(NVEC=str(nvec), L02P_JSON=str(js), L02P_CYCLES=str(int(cyc * 1.2) + 2000))
 runner = get_runner("icarus")
 runner.build(sources=[root / "rtl" / "l02p" / "lgnp_mem.v", mem / "lgnp_enc.v", root / "rtl" / "l02p" / "lgnp_core.v"],
              includes=[mem], hdl_toplevel="lgnp_core", build_dir=build, always=True, timescale=("1ns", "1ps"),
-             parameters={"TREE_FILE": f'"{mem / "lgnp_tree.mem"}"', "HEAD_FILE": f'"{mem / "lgnp_head.mem"}"'})
+             parameters={f"{k.upper()}{e}_FILE": f'"{mem / f"lgnp_{k}{e}.mem"}"' for k in ("tree", "head") for e in (0, 1)})
 res = runner.test(hdl_toplevel="lgnp_core", test_module="test_lgnp_core", test_dir=str(root / "tb"), build_dir=build)
 r = ET.parse(res).getroot()
 fails = len(r.findall(".//failure")) + len(r.findall(".//error"))

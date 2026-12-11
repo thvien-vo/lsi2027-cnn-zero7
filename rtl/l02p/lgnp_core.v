@@ -1,8 +1,9 @@
 // L02-P: BRAM-programmed convolutional logic gate network core (padded 4-block networks of
 // python/l02_lgn.py --pad). Same ports as the hardwired rtl/l02/lgn_core.v.
-// The network is data, not logic: tree wiring and gates in lgnp_tree.mem, head gates in
-// lgnp_head.mem, sizes in lgnp_cfg.vh, thresholds in lgnp_enc.v (python/l02p_pack.py writes all
-// four). Bit-exact with python/l02_golden.py.
+// The network is data, not logic: tree wiring and gates in lgnp_tree<e>.mem, head gates in
+// lgnp_head<e>.mem (e = engine: tree / head gate i is in file i mod PAR, word i / PAR), sizes in
+// lgnp_cfg.vh, thresholds in lgnp_enc.v (python/l02p_pack.py writes them all). Bit-exact with
+// python/l02_golden.py.
 //
 // Feature maps are bit rows: word (channel c, row r) of bank Mb holds the pixels of that row,
 // bit x = column x. M0 = thermometer bits of the image (32 x 32), M1..M4 = pooled outputs of
@@ -19,15 +20,23 @@
 // Head: PAR gates per cycle. Layer 1 reads 2 bits of M4, layer 2 two bits of the layer-1 outputs
 // (bank H1) and adds its outputs to the count of their class (G gates per class, in order).
 // out_label = first class with the largest count.
-`ifndef LGNP_TREE_FILE
-`define LGNP_TREE_FILE "lgnp_tree.mem"
+`ifndef LGNP_TREE0_FILE
+`define LGNP_TREE0_FILE "lgnp_tree0.mem"
 `endif
-`ifndef LGNP_HEAD_FILE
-`define LGNP_HEAD_FILE "lgnp_head.mem"
+`ifndef LGNP_TREE1_FILE
+`define LGNP_TREE1_FILE "lgnp_tree1.mem"
+`endif
+`ifndef LGNP_HEAD0_FILE
+`define LGNP_HEAD0_FILE "lgnp_head0.mem"
+`endif
+`ifndef LGNP_HEAD1_FILE
+`define LGNP_HEAD1_FILE "lgnp_head1.mem"
 `endif
 module lgnp_core #(
-    parameter TREE_FILE = `LGNP_TREE_FILE,          // Vivado: read_mem the files, names are enough
-    parameter HEAD_FILE = `LGNP_HEAD_FILE
+    parameter TREE0_FILE = `LGNP_TREE0_FILE,        // Vivado: read_mem the files, names are enough
+    parameter TREE1_FILE = `LGNP_TREE1_FILE,
+    parameter HEAD0_FILE = `LGNP_HEAD0_FILE,
+    parameter HEAD1_FILE = `LGNP_HEAD1_FILE
 ) (
     clk_sys, rst, in_valid, in_ready, in_data, out_valid, out_ready, out_label, out_count
 );
@@ -51,6 +60,10 @@ module lgnp_core #(
     localparam A4 = clog2(K4 * 2);
     localparam AT = clog2(NT);
     localparam AH = clog2(HG1 + HG2);
+    localparam NTE = NT / PAR;                  // words per tree ROM (one ROM per engine)
+    localparam NHE = (HG1 + HG2) / PAR;         // words per head ROM
+    localparam ATE = clog2(NTE);
+    localparam AHE = clog2(NHE);
     localparam AG = clog2(HG1);
     localparam KW = clog2(K4 + 1);              // tree counter width (K4 is the largest block)
     localparam NW = clog2(HG1 + 1);             // head gate counter width (HG1 >= HG2)
@@ -126,15 +139,29 @@ module lgnp_core #(
     wire load_cur  = ((st_q == ST_PREP) && (dr_q == 3'd1)) || (fetch && last_row);
     wire head_rd   = (st_q == ST_HEAD) || (st_q == ST_HDRAIN);
 
-    // ------------------------------------------------------------------ ROMs (port e -> engine e)
-    wire [AT-1:0] tr_a0 = tb_w + (tp_q + (fetch ? 1'b1 : 1'b0)) * PAR;
-    wire [TW-1:0] tr_q0, tr_q1;
-    lgnp_rom #(.DW(TW), .AW(AT), .DEPTH(NT), .FILE(TREE_FILE)) u_trees (
-        .clk_sys(clk_sys), .addr_a(tr_a0), .dout_a(tr_q0), .addr_b(tr_a0 + 1'b1), .dout_b(tr_q1));
-    wire [AH-1:0] hd_a0 = (hl_q ? HG1 : 0) + hn_q * PAR;
-    wire [HW-1:0] hd_q0, hd_q1;
-    lgnp_rom #(.DW(HW), .AW(AH), .DEPTH(HG1 + HG2), .FILE(HEAD_FILE)) u_head (
-        .clk_sys(clk_sys), .addr_a(hd_a0), .dout_a(hd_q0), .addr_b(hd_a0 + 1'b1), .dout_b(hd_q1));
+    // ------------------------------------------------------------------ ROMs (ROM e -> engine e)
+    // tree PAR*j + e of the network is word j of tree ROM e (block bases are multiples of PAR)
+    wire [AT-1:0]  tr_g  = tb_w / PAR + tp_q + (fetch ? 1'b1 : 1'b0);
+    wire [ATE-1:0] tr_a  = tr_g[ATE-1:0];
+    wire [TW-1:0]  tr_q0, tr_q1;
+    lgnp_rom #(.DW(TW), .AW(ATE), .DEPTH(NTE), .FILE(TREE0_FILE)) u_trees0 (
+        .clk_sys(clk_sys), .addr(tr_a), .dout(tr_q0));
+    wire [AH-1:0]  hd_g  = (hl_q ? HG1 / PAR : 0) + hn_q;
+    wire [AHE-1:0] hd_a  = hd_g[AHE-1:0];
+    wire [HW-1:0]  hd_q0, hd_q1;
+    lgnp_rom #(.DW(HW), .AW(AHE), .DEPTH(NHE), .FILE(HEAD0_FILE)) u_head0 (
+        .clk_sys(clk_sys), .addr(hd_a), .dout(hd_q0));
+    generate
+        if (PAR > 1) begin : g_rom1
+            lgnp_rom #(.DW(TW), .AW(ATE), .DEPTH(NTE), .FILE(TREE1_FILE)) u_trees1 (
+                .clk_sys(clk_sys), .addr(tr_a), .dout(tr_q1));
+            lgnp_rom #(.DW(HW), .AW(AHE), .DEPTH(NHE), .FILE(HEAD1_FILE)) u_head1 (
+                .clk_sys(clk_sys), .addr(hd_a), .dout(hd_q1));
+        end else begin : g_rom1_none
+            assign tr_q1 = {TW{1'b0}};
+            assign hd_q1 = {HW{1'b0}};
+        end
+    endgenerate
 
     // ------------------------------------------------------------------ per-engine signals
     wire [15:0] rda_w [0:1];                    // conv read addresses (channel c0, c1)

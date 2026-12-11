@@ -9,11 +9,13 @@ and each leaf is one of those 6 rows shifted by -1, 0 or +1 column. 7 gates act 
 in parallel; two conv rows are OR-pooled into one output row. Per tree: S + 1 cycles.
 
 Files written to --out (default rtl/mem/l02p):
-  lgnp_tree.mem   one word per tree, blocks in order, LSB first:
+  lgnp_tree<e>.mem  one word per tree, blocks in order, LSB first; with PAR engines tree i is
+                  word i // PAR of file e = i % PAR (one single-port block ROM per engine):
                   c0 [CW] | c1 [CW] | 8 x leaf {sel, dy[2], dx[2]} | 7 x op[4]
                   (leaf j reads channel sel ? c1 : c0 at row r + dy - 1, column x + dx - 1;
                    ops 0-3 on leaf pairs, 4-5 on their results, 6 = root, as l02_golden.tree_conv)
-  lgnp_head.mem   one word per head gate, layer 1 then layer 2: a [AW] | b [AW] | op[4].
+  lgnp_head<e>.mem  one word per head gate, layer 1 then layer 2, split like the trees:
+                  a [AW] | b [AW] | op[4].
                   Layer 1 a / b = 2 * (block-4 word address) + column; layer 2 a / b = index into
                   the layer-1 outputs. Layer-2 gates are in class order, g per class.
   lgnp_cfg.vh     localparams of the network (sizes, widths, bases)
@@ -62,7 +64,8 @@ def plan(net, par=1):
     p["hw"] = 2 * p["aw"] + 4
     p["cntw"] = clog2(p["g"] + 1)
     p["par"] = par
-    assert par in (1, 2) and all(k % par == 0 for k in p["k"]) and p["g"] % par == 0 and p["hg"][0] % par == 0
+    assert par in (1, 2) and all(k % par == 0 for k in p["k"]) and p["g"] % par == 0
+    assert all(h % par == 0 for h in p["hg"])
     return p
 
 
@@ -235,9 +238,10 @@ def bram36(depth, width):
 
 
 def memories(p):
-    """(name, depth, width, copies) of every memory of lgnp_core (feature-map banks: one copy per engine)."""
+    """(name, depth, width, copies) of every memory of lgnp_core: per engine one tree ROM and one head
+    ROM (words e, e + PAR, ...) and one copy of every feature-map bank."""
     k, c = p["k"], p["par"]
-    return [("trees", p["nt"], p["tw"], 1), ("head", sum(p["hg"]), p["hw"], 1), ("M0", p["c0"] * 32, 32, c),
+    return [("trees", p["nt"] // c, p["tw"], c), ("head", sum(p["hg"]) // c, p["hw"], c), ("M0", p["c0"] * 32, 32, c),
             ("M1", k[0] * 16, 16, c), ("M2", k[1] * 8, 8, c), ("M3", k[2] * 4, 4, c), ("M4", k[3] * 2, 2, c),
             ("H1", p["hg"][0], 1, c)]
 
@@ -264,9 +268,9 @@ def main():
     ap.add_argument("--par", type=int, choices=[1, 2], default=2,
                     help="trees and head gates per cycle (2 = twice as fast, one more copy of the "
                          "feature-map memories); falls back to 1 if 2 does not fit --max-bram")
-    ap.add_argument("--max-bram", type=float, default=42.0,
+    ap.add_argument("--max-bram", type=float, default=43.0,
                     help="refuse networks whose core + top level need more RAMB36 than this "
-                         "(XC7S25 has 45; default keeps 3 spare)")
+                         "(XC7S25 has 45; the default keeps 2 spare)")
     args = ap.parse_args()
     if args.ckpt:
         from l02_lgn import export
@@ -286,8 +290,12 @@ def main():
         sys.exit(f"L02P_PACK_TOO_BIG: {total:g} RAMB36 > --max-bram {args.max_bram:g}; use a smaller network")
     trees, heads = pack_trees(net, p), pack_head(net, p)
     os.makedirs(args.out, exist_ok=True)
-    write_mem(os.path.join(args.out, "lgnp_tree.mem"), trees, p["tw"])
-    write_mem(os.path.join(args.out, "lgnp_head.mem"), heads, p["hw"])
+    for f in ("lgnp_tree.mem", "lgnp_head.mem", "lgnp_tree1.mem", "lgnp_head1.mem"):   # stale files
+        if os.path.exists(os.path.join(args.out, f)):
+            os.remove(os.path.join(args.out, f))
+    for e in range(p["par"]):
+        write_mem(os.path.join(args.out, f"lgnp_tree{e}.mem"), trees[e::p["par"]], p["tw"])
+        write_mem(os.path.join(args.out, f"lgnp_head{e}.mem"), heads[e::p["par"]], p["hw"])
     with open(os.path.join(args.out, "lgnp_cfg.vh"), "w") as f:
         f.write(cfg_vh(p))
     with open(os.path.join(args.out, "lgnp_enc.v"), "w") as f:

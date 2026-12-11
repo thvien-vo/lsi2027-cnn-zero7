@@ -13,7 +13,7 @@ Phase 5 showed that the L02 network underfits and that width is what helps: padd
   - OR-pool two conv rows and the column pairs, and write one output word.
 - One tree takes S + 1 cycles (S = input width). The next tree's word is read meanwhile.
 - Head: one gate per cycle. Layer 1 reads 2 bits of M4, layer 2 reads 2 bits of the layer-1 outputs (1-bit RAM). Each layer-2 output is added to the count of its class.
-- **PAR engines** (`--par 2`, the default): two engines work side by side on trees 2j and 2j+1, and the head does 2 gates per cycle. Each engine reads its own copy of the feature-map banks through both ports. Both engines write every copy, engine 0 through port A and engine 1 through port B. Both ports of the tree and head ROMs are used. This halves the cycles for one more copy of M0..M4 and H1 (+5 RAMB36). The packer falls back to PAR 1 if PAR 2 exceeds `--max-bram`.
+- **PAR engines** (`--par 2`, the default): two engines work side by side on trees 2j and 2j+1, and the head does 2 gates per cycle. Each engine reads its own copy of the feature-map banks through both ports. Both engines write every copy, engine 0 through port A and engine 1 through port B. The tree and head words are split over one single-port ROM per engine (tree / gate i in ROM i mod PAR), so no dual-port ROM is needed; every memory carries `ram_style` / `rom_style = "block"` so that Vivado maps it to block RAM. This halves the cycles for one more copy of M0..M4 and H1 (+5 RAMB36). The packer falls back to PAR 1 if PAR 2 exceeds `--max-bram`.
 - Same ports as lgn_core. top_logic_l02.v uses it with `define L02P`.
 - A new network only needs new memory files: `python3 python/l02p_pack.py --json NET.json` writes lgnp_tree.mem, lgnp_head.mem, lgnp_cfg.vh (sizes) and lgnp_enc.v (colour transform and thresholds). No RTL change is needed while the sizes still fit the memories.
 
@@ -40,21 +40,22 @@ Phase 5 showed that the L02 network underfits and that width is what helps: padd
 ## Resources (estimate, Yosys synth_xilinx, core only, p5_w128)
 | | PAR 1 | PAR 2 (default) |
 |---|---|---|
-| LUT | 3,183 (22%) | 4,983 (34%) |
+| LUT | 3,183 (22%) | 4,983 (34%); 4,270 (29%) with the split ROMs |
 | FF | 1,529 | 2,220 |
-| Block RAM | 15 RAMB36 + 37 RAMB18 = 33.5 | 19 RAMB36 + 39 RAMB18 = 38.5 |
+| Block RAM | 15 RAMB36 + 37 RAMB18 = 33.5 | 19 RAMB36 + 39 RAMB18 = 38.5 (one dual-port ROM); 28 RAMB36 + 26 RAMB18 = 41 (ROMs split per engine, now) |
 | DSP48E1 | 0 | 0 |
 
-Vivado (synthesis, place, route, timing at 100 MHz: `-tclargs core_p` / `top_p` in scripts/synth_l02.tcl) not run yet.
+Vivado (synthesis, place, route, timing at 100 MHz: `-tclargs core_p` / `top_p` in scripts/synth_l02.tcl) not run yet. A review reported that the version with one dual-port ROM per network ended at 29,605 LUT in Vivado 2022.2 (the ROMs built from LUTs); the ROMs are now single-port, one per engine, with `rom_style = "block"`. The Vivado report decides.
 
 ## Fit on the ZERO7 (XC7S25CSGA225-1)
-The 2027 rules (lsi-contest.com, shiyou_1.html) require every entry to fit the XC7S25CSGA225-1 of the ZERO7 and to include its synthesis report. They set no other limit. Speed, circuit size and originality are judged. L02-P grows with the network only in block RAM: the LUT and FF count of the engine does not depend on the network size. `python/l02p_pack.py` now prints the RAMB36 count of every memory (best aspect ratio, RAMB18 = 0.5) and refuses a network above `--max-bram` (default 42 of 45, leaving 3 spare):
+The 2027 rules (lsi-contest.com, shiyou_1.html) require every entry to fit the XC7S25CSGA225-1 of the ZERO7 and to include its synthesis report. They set no other limit. Speed, circuit size and originality are judged. L02-P grows with the network only in block RAM: the LUT and FF count of the engine does not depend on the network size. `python/l02p_pack.py` now prints the RAMB36 count of every memory (best aspect ratio, RAMB18 = 0.5) and refuses a network above `--max-bram` (default 43 of 45, leaving 2 spare; it falls back to PAR 1 when PAR 2 does not fit):
 
 | Network | Trees + head | RAMB36 (core + top) | Fits |
 |---|---|---|---|
 | w96 (96/384/1,536/3,072, head 8,192/4,096) | 5,088 + 12,288 | 30.5 | yes |
 | **w128 (deployed), PAR 1** | 6,784 + 12,288 | 35.5 (trees 17.5, head 12, maps 5, top 1) | yes, 9.5 spare |
-| **w128 (deployed), PAR 2** | 6,784 + 12,288 | **40.5** (maps 10) | yes, 4.5 spare |
+| **w128 (deployed), PAR 2**, ROMs split per engine | 6,784 + 12,288 | **43** (trees 2 x 10, head 2 x 6, maps 10, top 1) | yes, 2 spare |
+| w96, PAR 2, ROMs split | 5,088 + 12,288 | 38 | yes, 7 spare |
 | w160 (160/640/2,560/5,120) | 8,480 + 12,288 | 45.5 | no |
 | w128 with head 16,384/8,192 | 6,784 + 24,576 | 47.5 | no |
 

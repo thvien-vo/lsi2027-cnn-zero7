@@ -29,7 +29,7 @@ if {$l02p} {
     read_verilog [file join $root rtl l02p lgnp_mem.v]
     read_verilog [file join $mem lgnp_enc.v]
     read_verilog [file join $root rtl l02p lgnp_core.v]
-    read_mem [list [file join $mem lgnp_tree.mem] [file join $mem lgnp_head.mem]]
+    read_mem [glob [file join $mem lgnp_*.mem]]
     set sargs [list -include_dirs [list $mem] -verilog_define L02P]
 } else {
     read_verilog [file join $root rtl line_buffer.v]
