@@ -18,6 +18,23 @@ Network: baseline width_mult = 2 (channels 16/32/64, 24,496 weights, spec v2). f
 | Fake-quant (Brevitas) | 81.65% (81.62% printed by `qat.py`) |
 | Integer golden model | 81.65% |
 
+## Longer training (December 2026): same network and RTL, new weights
+Float 150 epochs (`python/train_float.py --width-mult 2 --epochs 150 --tag _w2_long`), then QAT
+30 epochs (`python/qat.py --float-ckpt python/out/float_best_w2_long.pt --epochs 30 --out
+python/out/qat_best_w2_long.pt`), exported with `python/export.py`, `python/pack_weights.py`,
+`python/make_vectors.py --ckpt python/out/qat_best_w2_long.pt`. One seed (2027).
+
+| Run (4,000 test images) | Float | Fake-quant | Integer golden |
+|---|---|---|---|
+| Deployed before (M01 60 epochs + QAT 20) | 81.40% | 81.65% | 81.65% |
+| **Long (150 + 30 epochs)** | 82.88% | 83.45% | **83.40%** (golden = fake-quant labels on 99.83%) |
+| Long + distillation from the L02 ResNet-18 teacher (93.6%), alpha 0.9, T 4 | 82.40% | 82.42% | |
+
+The ResNet-18 teacher did not help this small network (the gap between a 93.6% teacher and a
+6,488-weight student is large); the gain comes from the longer schedule. `rtl/mem` and
+`tb/vectors` now hold the long-trained network; `scripts/run_cnn_core.py`: 50 images bit-exact at
+all 7 points, with and without stalls.
+
 ## Requantization parameters (`rtl/mem/quant_params.json`)
 | Layer | M range | n range | max relative error of M/2^n | accumulator bound (< 2^31) |
 |---|---|---|---|---|
