@@ -18,4 +18,4 @@ localparam integer G     = 1024;
 localparam integer AW    = 14;      // head index width
 localparam integer HW    = 32;      // head word width
 localparam integer CNTW  = 11;
-localparam integer PAR   = 2;      // trees / head gates per cycle (engines)
+localparam integer PAR   = 1;      // trees / head gates per cycle (engines)

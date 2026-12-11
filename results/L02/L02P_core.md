@@ -47,26 +47,35 @@ Phase 5 showed that the L02 network underfits and that width is what helps: padd
 
 Vivado (synthesis, place, route, timing at 100 MHz: `-tclargs core_p` / `top_p` in scripts/synth_l02.tcl) not run yet. A review reported that the version with one dual-port ROM per network ended at 29,605 LUT in Vivado 2022.2 (the ROMs built from LUTs); the ROMs are now single-port, one per engine, with `rom_style = "block"`. The Vivado report decides.
 
+## Vivado 2022.2 (XC7S25CSGA225-1, 100 MHz, scripts/synth_l02.tcl top_p)
+| Version | Result | LUT | FF | Block RAM (of 45) | DSP | WNS |
+|---|---|---|---|---|---|---|
+| **PAR 1, p5_w128, whole top level (SPI, image buffer, core)** | **placed and routed** | **1,836 (12.6%)** | **1,592** | **44.5** (43 RAMB36 + 3 RAMB18) | **0** | **+0.577 ns** |
+| PAR 2, ROMs split per engine | synthesis: does not fit | 3,760 | 2,246 | 46 (44 + 4 RAMB18) | 0 | - |
+
+Core alone in the routed design: 1,663 LUT, 1,311 FF, 42 RAMB36 + 3 RAMB18; the head ROM takes 16 RAMB36 (12,288 x 32 as 16K x 2 blocks).
+Vivado does not cascade block RAMs in depth by default: it picks one configuration deep enough for the whole memory and puts blocks side by side for the width.
+`python/l02p_pack.py` now counts block RAM that way (44.5 for PAR 1, 47 for PAR 2), limits a network to 45, and falls back to PAR 1, so the deployed packing is PAR 1 again.
+The earlier counts (35.5 / 40.5 / 43) assumed the best aspect ratio and were 8 to 9 RAMB36 too low.
+The way to free block RAM is the hash wiring (`--wire hash`): 28 bits per tree and 4 bits per head gate instead of 90 and 32.
+
 ## Fit on the ZERO7 (XC7S25CSGA225-1)
-The 2027 rules (lsi-contest.com, shiyou_1.html) require every entry to fit the XC7S25CSGA225-1 of the ZERO7 and to include its synthesis report. They set no other limit. Speed, circuit size and originality are judged. L02-P grows with the network only in block RAM: the LUT and FF count of the engine does not depend on the network size. `python/l02p_pack.py` now prints the RAMB36 count of every memory (best aspect ratio, RAMB18 = 0.5) and refuses a network above `--max-bram` (default 43 of 45, leaving 2 spare; it falls back to PAR 1 when PAR 2 does not fit):
+The 2027 rules (lsi-contest.com, shiyou_1.html) require every entry to fit the XC7S25CSGA225-1 of the ZERO7 and to include its synthesis report. They set no other limit. Speed, circuit size and originality are judged. L02-P grows with the network only in block RAM: the LUT and FF count of the engine does not depend on the network size. `python/l02p_pack.py` prints the RAMB36 count of every memory (Vivado's mapping, RAMB18 = 0.5) and refuses a network above `--max-bram` (default 45); it falls back to PAR 1 when PAR 2 does not fit:
 
-| Network | Trees + head | RAMB36 (core + top) | Fits |
+| Network | Trees + head | RAMB36 (core + top, Vivado-style count) | Fits |
 |---|---|---|---|
-| w96 (96/384/1,536/3,072, head 8,192/4,096) | 5,088 + 12,288 | 30.5 | yes |
-| **w128 (deployed), PAR 1** | 6,784 + 12,288 | 35.5 (trees 17.5, head 12, maps 5, top 1) | yes, 9.5 spare |
-| **w128 (deployed), PAR 2**, ROMs split per engine | 6,784 + 12,288 | **43** (trees 2 x 10, head 2 x 6, maps 10, top 1) | yes, 2 spare |
-| w96, PAR 2, ROMs split | 5,088 + 12,288 | 38 | yes, 7 spare |
-| w160 (160/640/2,560/5,120) | 8,480 + 12,288 | 45.5 | no |
-| w128 with head 16,384/8,192 | 6,784 + 24,576 | 47.5 | no |
+| **w128 (deployed), PAR 1** | 6,784 + 12,288 | **44.5** (trees 22.5, head 16, maps 5, top 1); Vivado: 44.5 | yes, routed |
+| w128, PAR 2 | 6,784 + 12,288 | 47; Vivado: 46 | no |
+| w96, PAR 1 | 5,088 + 12,288 | 44.5 (the same block shapes) | yes |
 
-So w128 is the largest size we use; phase 6 only trains w96 and w128 longer. Yosys gives 33.5 (PAR 1) and 38.5 (PAR 2) RAMB36 for the core alone, within one RAMB36 of this count without the top level. The Vivado report (`synth_l02.tcl top_p`) is the number to submit.
+With the stored wiring, w128 with PAR 1 is the largest network that fits. Yosys (33.5 / 41 RAMB36) packs more tightly than Vivado and is not a fit check. The Vivado report (`synth_l02.tcl top_p`) is the number to submit.
 
 ## Speed (100 MHz)
 | | Core cycles | Image through SPI | Time per image |
 |---|---|---|---|
 | hardwired L02 (rtl/l02, 3-block network) | ~1,000 | 99,253 | 0.99 ms |
-| L02-P PAR 1 | 65,864 | 164,145 | 1.64 ms |
-| **L02-P PAR 2** | **33,800** | **132,081** | **1.32 ms** |
+| **L02-P PAR 1 (deployed, routed)** | **65,864** | **164,145** | **1.64 ms** |
+| L02-P PAR 2 (does not fit with stored wiring) | 33,800 | 132,081 | 1.32 ms |
 
 PAR 2 cycles: load 1,696, trees 25,920, head 6,144. The SPI transfer of the image (98,278 cycles) is now the larger part.
 Ways to go further, not done yet:

@@ -227,13 +227,18 @@ TOP_BRAM36 = 1.0            # top level: img_buffer 1,024 x 24 (one RAMB36); SPI
 
 
 def bram36(depth, width):
-    """RAMB36 needed for a depth x width memory, best aspect ratio, RAMB18 counted as 0.5
-    (what Vivado reaches for one memory; it can only be equal or worse with cascading)."""
+    """RAMB36 needed for a depth x width memory the way Vivado maps it by default: one block RAM
+    configuration deep enough for the whole depth (no depth cascading), as many in parallel as the
+    width needs; a RAMB18 counts 0.5. Checked against Vivado 2022.2 on L02-P p5_w128 (PAR 1: 45
+    counted, 44.5 placed and routed; PAR 2: 47 counted, 46 after synthesis)."""
     best = float("inf")
-    for d, w, unit in [(32768, 1, 1), (16384, 2, 1), (8192, 4, 1), (4096, 9, 1), (2048, 18, 1), (1024, 36, 1),
-                       (512, 72, 1), (16384, 1, .5), (8192, 2, .5), (4096, 4, .5), (2048, 9, .5), (1024, 18, .5),
-                       (512, 36, .5)]:
-        best = min(best, -(-depth // d) * -(-width // w) * unit)
+    for d, w, unit in [(512, 72, 1), (1024, 36, 1), (2048, 18, 1), (4096, 9, 1), (8192, 4, 1), (16384, 2, 1),
+                       (32768, 1, 1), (512, 36, .5), (1024, 18, .5), (2048, 9, .5), (4096, 4, .5), (8192, 2, .5),
+                       (16384, 1, .5)]:
+        if d >= depth:
+            best = min(best, -(-width // w) * unit)
+    if best == float("inf"):                                  # deeper than 32K: 32K x 1 blocks in depth
+        best = -(-depth // 32768) * width
     return best
 
 
@@ -268,9 +273,9 @@ def main():
     ap.add_argument("--par", type=int, choices=[1, 2], default=2,
                     help="trees and head gates per cycle (2 = twice as fast, one more copy of the "
                          "feature-map memories); falls back to 1 if 2 does not fit --max-bram")
-    ap.add_argument("--max-bram", type=float, default=43.0,
+    ap.add_argument("--max-bram", type=float, default=45.0,
                     help="refuse networks whose core + top level need more RAMB36 than this "
-                         "(XC7S25 has 45; the default keeps 2 spare)")
+                         "(XC7S25 has 45; the count follows Vivado's mapping and is 0.5 to 1 above it)")
     args = ap.parse_args()
     if args.ckpt:
         from l02_lgn import export
