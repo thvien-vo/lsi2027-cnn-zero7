@@ -12,12 +12,15 @@
 # 49.4% hash vs 50.3% random, within noise. 80 epochs (p6: no gain after ~60).
 # Run from the repo root on the GPU:  nohup bash scripts/l02_p7.sh > p7.out 2>&1 &   (about 5 hours)
 # A run that runs out of GPU memory is retried with half the batch and --ckpt-blocks.
+# Pause: pkill -f l02_p7.sh; pkill -f "l02_lgn.py train"   (or Ctrl+C in the foreground).
+# Continue: start the script again; finished runs are skipped and the stopped run continues
+# after its last full epoch (--resume, python/out/sweep/<run>_last.pt), with the same result.
 # Each run appends a line to python/out/sweep/summary_p7.txt.
 set -u
 cd "$(dirname "$0")/.."
 D=python/out/sweep
 mkdir -p $D
-C="--device cuda --half bf16 --cosine --print-every 10 --teacher python/out/l02_teacher.pt --epochs 80"
+C="--device cuda --half bf16 --cosine --print-every 10 --teacher python/out/l02_teacher.pt --epochs 80 --resume"
 NET="--pad --color ycocg --thr learn --wire hash"
 
 run() {
@@ -29,6 +32,7 @@ run() {
     r=$(grep RESULT $D/$name.log | tail -1)
     if [ -n "$r" ]; then echo "$name $r | bs $bs $*" >> $D/summary_p7.txt; return; fi
     grep -q "OutOfMemory" $D/$name.log || return
+    rm -f $D/${name}_last.pt                   # a smaller batch starts again from epoch 1
     bs=$((bs / 2)); set -- "$@" --ckpt-blocks
   done
 }

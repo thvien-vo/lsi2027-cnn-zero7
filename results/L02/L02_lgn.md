@@ -204,6 +204,10 @@ Self-test passes (hash wiring with a 3-layer head). CPU check (padded 16/32/64/6
 
 Block RAM with generated wiring (PAR 2): w128 with the present head 19.5 RAMB36; w128 with a 3-layer head 32,768/16,384/8,192 (the paper's head structure) 27; k = 256 with that head 40.5. All are under the 42 limit. The core and the packer do not support hash wiring yet: that comes only if phase 7 beats p5_w128.
 
+Phase 7 so far: p7_w128_hash 66.12% test (hash wiring costs nothing against p5_w128's 66.65%: the difference is within noise), p7_w128_h3 66.33% (a 3-layer head 32,768/16,384/8,192 does not help). p7_w256_h3 is running.
+
+`--resume` (used by `scripts/l02_p7.sh`): the full training state (weights, optimizer, schedule, random state, history) is saved after every epoch in `<ckpt>_last.pt` (through a temporary file, so Ctrl+C cannot leave it half written). Running the same command again continues after the last full epoch. CPU check: a run stopped after epoch 3 of 4 and resumed gives the same epoch-4 loss and the same result as an uninterrupted run.
+
 ## Files
 | File | Role |
 |---|---|

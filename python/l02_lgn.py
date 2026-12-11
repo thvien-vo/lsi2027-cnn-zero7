@@ -659,9 +659,21 @@ def train(args):
     print(f"L02 config {model.cfg}, gates: conv {sum(7 * k for k in args.k)} per pixel, "
           f"head {sum(args.head)}, device {dev}, params {sum(p.numel() for p in model.parameters())}",
           flush=True)
-    best, hist = -1.0, []
+    best, hist, start = -1.0, [], 1
+    last = args.ckpt.replace(".pt", "_last.pt")                 # state after the last full epoch
+    if args.resume and os.path.exists(last):
+        lk = torch.load(last, map_location=dev, weights_only=False)
+        model.load_state_dict(lk["state"])
+        opt.load_state_dict(lk["opt"])
+        if sched is not None:
+            sched.load_state_dict(lk["sched"])
+        best, hist, start = lk["best"], lk["hist"], lk["epoch"] + 1
+        torch.set_rng_state(lk["rng"])
+        if lk["cuda_rng"] is not None and dev.startswith("cuda"):
+            torch.cuda.set_rng_state(lk["cuda_rng"])
+        print(f"resumed from {last}: epoch {lk['epoch']} done, best val(hard) {best * 100:.2f}%", flush=True)
     nex = int(args.kd_extra * args.bs)
-    for ep in range(1, args.epochs + 1):
+    for ep in range(start, args.epochs + 1):
         model.train()
         t0 = time.time()
         perm = torch.randperm(len(xtr), device=dev)
@@ -701,6 +713,13 @@ def train(args):
         if ep % args.print_every == 0 or tag or ep == args.epochs:
             print(f"epoch {ep:3d} loss {hist[-1]['loss']:.4f} val(hard) {va * 100:.2f}% "
                   f"{hist[-1]['s']:.0f}s pass-through {hist[-1]['pass']}{tag}", flush=True)
+        if args.resume:                       # written to a temporary file first: Ctrl+C cannot break it
+            torch.save({"state": model.state_dict(), "opt": opt.state_dict(),
+                        "sched": sched.state_dict() if sched is not None else None, "epoch": ep,
+                        "best": best, "hist": hist, "rng": torch.get_rng_state(),
+                        "cuda_rng": torch.cuda.get_rng_state() if dev.startswith("cuda") else None},
+                       last + ".tmp")
+            os.replace(last + ".tmp", last)
     ck = torch.load(args.ckpt, map_location=dev)
     model.load_state_dict(ck["state"])
     te = accuracy(model, xte, yte, dev, args.eval_bs)
@@ -708,6 +727,8 @@ def train(args):
     with open(args.ckpt.replace(".pt", "_hist.json"), "w") as f:
         json.dump({"cfg": model.cfg, "args": vars(args), "hist": hist, "best_epoch": ck["epoch"],
                    "val_hard": ck["val"], "test_hard": te}, f, indent=1)
+    if os.path.exists(last):
+        os.remove(last)
     print(f"RESULT val {ck['val'] * 100:.2f} test {te * 100:.2f} ckpt {args.ckpt}")
     print("L02_TRAIN_DONE")
 
@@ -796,6 +817,9 @@ def main():
     ap.add_argument("--lut-mode", choices=["fd", "ml"], default="fd",
                     help="LUT training: fd = exact lookup + finite-difference gradient (DWN, cheap), "
                          "ml = multilinear interpolation (exact relaxation, 2^n x memory)")
+    ap.add_argument("--resume", action="store_true",
+                    help="save the full training state after every epoch (<ckpt>_last.pt) and, if that "
+                         "file exists, continue from it: stop with Ctrl+C, run the same command again")
     ap.add_argument("--wire", choices=["random", "hash"], default="random",
                     help="hash: wiring from python/l02_wire.py, which the BRAM-programmed core can "
                          "regenerate instead of storing (head sizes powers of 2)")
