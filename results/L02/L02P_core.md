@@ -59,6 +59,18 @@ Vivado does not cascade block RAMs in depth by default: it picks one configurati
 The earlier counts (35.5 / 40.5 / 43) assumed the best aspect ratio and were 8 to 9 RAMB36 too low.
 The way to free block RAM is the hash wiring (`--wire hash`): 28 bits per tree and 4 bits per head gate instead of 90 and 32.
 
+Before training a padded network, `python/l02_lgn.py train` now prints the block RAM L02-P would need (same count, `l02p_pack.fit`) and stops if it does not fit with one engine (`--no-fit-check` to train anyway). Examples:
+
+| Network | PAR 1 | PAR 2 |
+|---|---|---|
+| p5_w128 / w96 (stored wiring) | 44.5 | 47 |
+| p7_w128_hash | 15 | 20 |
+| p7_w128_h3 (hash, 3-layer head) | 22 | 28 |
+| p7_w256_h3 (hash, 3-layer head, 68.53%) | 32.5 | 42 |
+| k = 256 with stored wiring, head 16,384/8,192 | 89.5 (refused) | 98 |
+
+Hash wiring and 3-layer heads still have to be added to the L02-P RTL.
+
 ## Fit on the ZERO7 (XC7S25CSGA225-1)
 The 2027 rules (lsi-contest.com, shiyou_1.html) require every entry to fit the XC7S25CSGA225-1 of the ZERO7 and to include its synthesis report. They set no other limit. Speed, circuit size and originality are judged. L02-P grows with the network only in block RAM: the LUT and FF count of the engine does not depend on the network size. `python/l02p_pack.py` prints the RAMB36 count of every memory (Vivado's mapping, RAMB18 = 0.5) and refuses a network above `--max-bram` (default 45); it falls back to PAR 1 when PAR 2 does not fit:
 

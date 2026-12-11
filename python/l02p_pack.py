@@ -255,6 +255,23 @@ def bram_total(p):
     return sum(bram36(d, w) * c for _, d, w, c in memories(p)) + TOP_BRAM36
 
 
+def fit(ks, head, t=7, wire="random", par=1):
+    """Block RAM (RAMB36, Vivado's mapping, with the top level) of L02-P for a padded 4-block
+    network before training it: trees ks, head layer sizes head, t thresholds per colour.
+    wire="hash": wiring generated on the chip, 28 bits per tree and 4 bits per head gate."""
+    c0 = 3 * t
+    cin = [c0] + list(ks[:3])
+    if wire == "hash":
+        tw, hw = 28, 4
+    else:
+        tw = 2 * clog2(max(cin)) + 68
+        hw = 2 * max(clog2(4 * ks[3]), clog2(max(head))) + 4
+    m = [(sum(ks) // par, tw, par), (sum(head) // par, hw, par), (c0 * 32, 32, par), (ks[0] * 16, 16, par),
+         (ks[1] * 8, 8, par), (ks[2] * 4, 4, par), (ks[3] * 2, 2, par)]
+    m += [(h, 1, par) for h in head[:-1]]                       # outputs of every head layer but the last
+    return sum(bram36(d, w) * c for d, w, c in m) + TOP_BRAM36
+
+
 def cycles(p):
     """Core cycles per image: load 1,024 pixels + C0 row writes per image row, S + 1 per tree,
     one per head gate, small fixed overheads (pipeline drain per block and head layer)."""

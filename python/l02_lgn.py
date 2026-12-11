@@ -659,6 +659,15 @@ def train(args):
     print(f"L02 config {model.cfg}, gates: conv {sum(7 * k for k in args.k)} per pixel, "
           f"head {sum(args.head)}, device {dev}, params {sum(p.numel() for p in model.parameters())}",
           flush=True)
+    if args.pad and args.node == "tree" and len(args.k) == 4:   # will it fit the BRAM-programmed core?
+        import l02p_pack
+        need = {par: l02p_pack.fit(args.k, args.head, args.t, args.wire, par) for par in (1, 2)}
+        print(f"L02-P on the XC7S25 (Vivado-style count, 45 RAMB36): PAR 1 needs {need[1]:g}, PAR 2 {need[2]:g}"
+              + ("; hash wiring is not in the L02-P RTL yet" if args.wire == "hash" else "")
+              + ("; 3 head layers are not in the L02-P RTL yet" if len(args.head) != 2 else ""), flush=True)
+        if need[1] > l02p_pack.XC7S25_BRAM36 and not args.no_fit_check:
+            sys.exit(f"L02_TOO_BIG: this network needs {need[1]:g} RAMB36 even with one engine; the XC7S25 has "
+                     f"{l02p_pack.XC7S25_BRAM36}. Use a smaller --k / --head, --wire hash, or --no-fit-check.")
     best, hist, start = -1.0, [], 1
     last = args.ckpt.replace(".pt", "_last.pt")                 # state after the last full epoch
     if args.resume and os.path.exists(last):
@@ -817,6 +826,8 @@ def main():
     ap.add_argument("--lut-mode", choices=["fd", "ml"], default="fd",
                     help="LUT training: fd = exact lookup + finite-difference gradient (DWN, cheap), "
                          "ml = multilinear interpolation (exact relaxation, 2^n x memory)")
+    ap.add_argument("--no-fit-check", action="store_true",
+                    help="train even if the padded network does not fit L02-P on the XC7S25 (45 RAMB36)")
     ap.add_argument("--resume", action="store_true",
                     help="save the full training state after every epoch (<ckpt>_last.pt) and, if that "
                          "file exists, continue from it: stop with Ctrl+C, run the same command again")
