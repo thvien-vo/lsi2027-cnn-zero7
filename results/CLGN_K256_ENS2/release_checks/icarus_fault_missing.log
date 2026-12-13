@@ -1,0 +1,3 @@
+ERROR: cannot open expected.hex
+FATAL: tb/clgn_k256_ens2/tb_ens2_core.sv:79: Missing expected counts
+       Time: 0  Scope: tb_ens2_core

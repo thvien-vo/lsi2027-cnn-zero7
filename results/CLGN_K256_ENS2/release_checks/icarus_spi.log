@@ -1,0 +1,4 @@
+PASS SPI img 0: hdr=0x5a lbl=2 LEDs=(0,0,1) total_cycles=422129 (wait_done=323858)
+PASS SPI img 1: hdr=0x5a lbl=3 LEDs=(1,1,1) total_cycles=422129 (wait_done=323858)
+ENS2_TOP_SPI_SIM_PASS (2/2 exact)
+tb/clgn_k256_ens2/tb_ens2_top_spi.sv:159: $finish called at 8451875000 (1ps)

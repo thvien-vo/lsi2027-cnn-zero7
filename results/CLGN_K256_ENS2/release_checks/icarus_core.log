@@ -1,0 +1,10 @@
+PASS img 0: lbl=2 counts=[1810,1956,2198,2023] cycles=323848
+PASS img 1: lbl=3 counts=[2108,2133,2113,2227] cycles=323848
+PASS img 2: lbl=2 counts=[2102,2186,2326,2124] cycles=323906
+PASS img 3: lbl=0 counts=[1974,1764,1888,1667] cycles=323848
+PASS img 4: lbl=1 counts=[2050,2068,1922,1973] cycles=323848
+PASS img 5: lbl=1 counts=[2113,2251,2201,2203] cycles=323848
+PASS img 6: lbl=2 counts=[2003,1911,2349,1978] cycles=323848
+PASS img 7: lbl=1 counts=[2212,2424,2378,2263] cycles=323848
+ENS2_CORE_SIM_PASS (8/8 bit-exact)
+tb/clgn_k256_ens2/tb_ens2_core.sv:157: $finish called at 25909426000 (1ps)

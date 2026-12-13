@@ -1,0 +1,51 @@
+{
+  "name": "clgn-k256-ens2",
+  "description": "Four-block BRAM-programmed k=256 Hash-Wire CLGN 2-Model Sequential Ensemble for ZERO7 Spartan-7 XC7S25",
+  "architecture": {
+    "encoder": "YCoCg-R + Learned Thermometer T=7 (21 bits/px, dual learned thresholds enc0/enc1)",
+    "widths": [256, 1024, 4096, 8192],
+    "head": [32768, 16384, 8192],
+    "padding": true,
+    "wiring": "deterministic 16-bit on-chip hash-wire generator (0 BRAM wire storage)",
+    "hardware_engine": "folded sequential PAR=1 with unified 4-BRAM Ping-Pong feature/head RAM",
+    "ensemble_rule": "exact integer GroupSum accumulation cnt_total[c] = cnt_m0[c] + cnt_m1[c] (4x13-bit, max 4096)"
+  },
+  "models": {
+    "model0_p7_raw_ep36": {
+      "path": "models/clgn/k256_ens2/model0_p7_raw_ep36/checkpoint.pt",
+      "sha256": "8490c443983bc7cf3452acabe9ce1da339ef386527bcfad62d42e78148b97b36",
+      "epoch": 36,
+      "val_hard_acc_pct": 69.40
+    },
+    "model1_k256_light_ep71": {
+      "path": "models/clgn/k256_ens2/model1_k256_light_ep71/checkpoint.pt",
+      "sha256": "60360fb4270dd1a18b7445ccef9a1f9162405943e3771c6f78452e611f3ad563",
+      "epoch": 71,
+      "val_hard_acc_pct": 68.40
+    }
+  },
+  "evaluation": {
+    "split": "models/clgn/b0_ep181/split_indices.npz (18,000 train / 2,000 validation, seed=2027)",
+    "test_set_4000": "sealed (not evaluated)",
+    "ensemble_exact_int_val_acc_pct": 71.00
+  },
+  "verification": {
+    "core_sim": "ENS2_CORE_SIM_PASS (8/8 bit-exact, 323,848 cycles/frame = 3.24 ms @ 100 MHz)",
+    "top_spi_sim": "ENS2_TOP_SPI_SIM_PASS (2/2 exact, 422,129 total cycles incl. SPI transfer, wait_done=323,858)",
+    "vivado_full_board": {
+      "tool": "Vivado 2022.2",
+      "top": "top_zero7_l02",
+      "part": "xc7s25csga225-1",
+      "slice_luts": "2926 / 14600 (20.04%)",
+      "slice_registers_ff": "2372 / 29200 (8.12%)",
+      "latches": 0,
+      "bram_tiles": "43.5 / 45 (96.67%)",
+      "dsp48e1": "0 / 80 (0.00%)",
+      "wns_100mhz_ns": 0.099,
+      "whs_100mhz_ns": 0.059,
+      "vectorless_power_w": 0.244,
+      "bitstream_path": "results/CLGN_K256_ENS2/reports_zero7/top_zero7_k256_ens2.bit",
+      "bitstream_sha256": "5f411eddcfa4a67112dd7da519a77b1a7b30e6e648195c767609f84cfeaf5e12"
+    }
+  }
+}

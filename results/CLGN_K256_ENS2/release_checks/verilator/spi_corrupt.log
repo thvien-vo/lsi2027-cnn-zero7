@@ -1,0 +1,3 @@
+[4226025000] %Fatal: tb_ens2_top_spi.sv:143: Assertion failed in TOP.tb_ens2_top_spi: LED mismatch
+%Error: /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/tb/clgn_k256_ens2/tb_ens2_top_spi.sv:143: Verilog $stop
+Aborting...

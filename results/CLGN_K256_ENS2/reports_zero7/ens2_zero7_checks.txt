@@ -1,0 +1,5 @@
+latches after synthesis: 0
+DSP48 cells: 0
+MMCM cells: 1
+WNS clk_sys (routed, full board top_zero7_l02): 0.099 ns
+WHS clk_sys (routed, full board top_zero7_l02): 0.059 ns

@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-13",
+  "original_zip_sha256": "dbfa6c89a9baaf4f4684860e1c2d2b93722fbb45d6372f08fe3bb2881b023ca1",
+  "changed_original_files": [
+    "README.md",
+    "results/CLGN_K256_ENS2/README.md",
+    "scripts/run_clgn_k256_ens2_sim.py",
+    "tb/clgn_k256_ens2/tb_ens2_core.sv",
+    "tb/clgn_k256_ens2/tb_ens2_top_spi.sv"
+  ],
+  "hardware_rtl_rom_checkpoints_constraints_unchanged": true,
+  "vivado_rerun": false,
+  "core_frames": 8,
+  "spi_frames": 2,
+  "verilator_negative_tests": 4,
+  "icarus_final_core_negative_tests": 2,
+  "led_cycle_rtl_mutations_detected": 2,
+  "runner_unit_tests": 5,
+  "rom_export_matching_files": 9,
+  "validation_count": 2000,
+  "ensemble_correct": 1420,
+  "official_test_evaluated": false,
+  "physical_board_run": false
+}

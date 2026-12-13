@@ -1,0 +1,11 @@
+C:\Users\PCPV\AppData\Local\Programs\Python\Python313\Lib\traceback.py:269: ResourceWarning: unclosed file <_io.TextIOWrapper name=4 encoding='cp1251'>
+  tb.tb_frame.clear()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+...C:\Users\PCPV\Downloads\tliu-20261013T141201Z-1-001\tliu\AI\LSI contest 2027\audits\clgn_k256_ens2_release_20261213\clgn-k256-ens2\scripts\test_clgn_k256_runner.py:16: ResourceWarning: unclosed file <_io.TextIOWrapper name=4 encoding='cp1251'>
+  run_cmd([sys.executable, "-c", f"print({text!r});raise SystemExit({status})"],
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+..
+----------------------------------------------------------------------
+Ran 5 tests in 0.191s
+
+OK

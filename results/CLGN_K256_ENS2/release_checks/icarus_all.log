@@ -1,0 +1,18 @@
++ /usr/bin/iverilog -g2012 -I rtl/mem/l02p_ens2 -DENS2_TREE_B0="rtl/mem/l02p_ens2/tree_b0.mem" -DENS2_TREE_B1="rtl/mem/l02p_ens2/tree_b1.mem" -DENS2_TREE_B2="rtl/mem/l02p_ens2/tree_b2.mem" -DENS2_TREE_B3="rtl/mem/l02p_ens2/tree_b3.mem" -DENS2_HEAD_B0="rtl/mem/l02p_ens2/head_b0.mem" -DENS2_HEAD_B1="rtl/mem/l02p_ens2/head_b1.mem" -DENS2_HEAD_B2="rtl/mem/l02p_ens2/head_b2.mem" -DL02P -o /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/reports/CLGN_K256_ENS2/sim/sim_ens2_core.vvp rtl/l02p_ens2/lgnp_wire_gen.v rtl/l02p_ens2/lgnp_ens2_mem.v rtl/mem/l02p_ens2/lgnp_enc.v rtl/l02p_ens2/lgnp_core.v tb/clgn_k256_ens2/tb_ens2_core.sv
++ /usr/bin/vvp /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/reports/CLGN_K256_ENS2/sim/sim_ens2_core.vvp
+PASS img 0: lbl=2 counts=[1810,1956,2198,2023] cycles=323848
+PASS img 1: lbl=3 counts=[2108,2133,2113,2227] cycles=323848
+PASS img 2: lbl=2 counts=[2102,2186,2326,2124] cycles=323906
+PASS img 3: lbl=0 counts=[1974,1764,1888,1667] cycles=323848
+PASS img 4: lbl=1 counts=[2050,2068,1922,1973] cycles=323848
+PASS img 5: lbl=1 counts=[2113,2251,2201,2203] cycles=323848
+PASS img 6: lbl=2 counts=[2003,1911,2349,1978] cycles=323848
+PASS img 7: lbl=1 counts=[2212,2424,2378,2263] cycles=323848
+ENS2_CORE_SIM_PASS (8/8 bit-exact)
+tb/clgn_k256_ens2/tb_ens2_core.sv:157: $finish called at 25909426000 (1ps)
++ /usr/bin/iverilog -g2012 -I rtl/mem/l02p_ens2 -DENS2_TREE_B0="rtl/mem/l02p_ens2/tree_b0.mem" -DENS2_TREE_B1="rtl/mem/l02p_ens2/tree_b1.mem" -DENS2_TREE_B2="rtl/mem/l02p_ens2/tree_b2.mem" -DENS2_TREE_B3="rtl/mem/l02p_ens2/tree_b3.mem" -DENS2_HEAD_B0="rtl/mem/l02p_ens2/head_b0.mem" -DENS2_HEAD_B1="rtl/mem/l02p_ens2/head_b1.mem" -DENS2_HEAD_B2="rtl/mem/l02p_ens2/head_b2.mem" -DL02P -o /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/reports/CLGN_K256_ENS2/sim/sim_ens2_top_spi.vvp rtl/l02p_ens2/lgnp_wire_gen.v rtl/l02p_ens2/lgnp_ens2_mem.v rtl/mem/l02p_ens2/lgnp_enc.v rtl/l02p_ens2/lgnp_core.v rtl/sync2ff.v rtl/spi_slave.v rtl/spi_frame.v rtl/img_buffer.v rtl/l02/top_logic_l02.v tb/clgn_k256_ens2/tb_ens2_top_spi.sv
++ /usr/bin/vvp /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/reports/CLGN_K256_ENS2/sim/sim_ens2_top_spi.vvp
+PASS SPI img 0: hdr=0x5a lbl=2 LEDs=(0,0,1) total_cycles=422129 (wait_done=323858)
+PASS SPI img 1: hdr=0x5a lbl=3 LEDs=(1,1,1) total_cycles=422129 (wait_done=323858)
+ENS2_TOP_SPI_SIM_PASS (2/2 exact)
+tb/clgn_k256_ens2/tb_ens2_top_spi.sv:159: $finish called at 8451875000 (1ps)

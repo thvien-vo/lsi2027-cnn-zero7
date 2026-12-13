@@ -1,0 +1,4 @@
+FAIL img 0: got lbl=2 [1810,1956,2198,2023] exp lbl=2 [1811,1956,2198,2023]
+[3239306000] %Fatal: tb_ens2_core.sv:152: Assertion failed in TOP.tb_ens2_core: Count/label mismatch
+%Error: /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/tb/clgn_k256_ens2/tb_ens2_core.sv:152: Verilog $stop
+Aborting...

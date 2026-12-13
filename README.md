@@ -5,14 +5,16 @@ FPGA image classification for the **30th LSI Design Contest**, targeting the
 **32 × 32 RGB images into cat, dog, deer and horse**.
 
 The project includes an INT8 streaming CNN with SPI and top-level logic, L01
-logic-gate feasibility experiments, and the L02 CLGN baseline with trained models,
-a Python golden model, an RTL generator and a streaming logic-gate core.
+logic-gate feasibility experiments, the L02 CLGN baseline (`k=16` streaming core),
+and the L02 **`clgn-k256-ens2`** upgrade (BRAM-programmed `k=256` 2-model sequential
+ensemble integrated into the full ZERO7 board top `top_zero7_l02` at 100 MHz with 0 DSP).
 
 [M01 float CNN](#running-m01-float-baseline) ·
 [M03 convolution RTL](#running-m03-convolution-rtl) ·
 [M04 streaming CNN and SPI](#running-m04-pooling-fully-connected-layer-spi-top-level) ·
 [L01 logic-gate feasibility](#l01-logic-gate-feasibility) ·
-[L02 CLGN baseline](#l02-clgn-baseline)
+[L02 CLGN baseline](#l02-clgn-baseline) ·
+[L02 CLGN k256-ens2](#l02-clgn-k256-ens2)
 
 ## Target
 
@@ -396,6 +398,98 @@ compile every file under `rtl/` together. Optional CE training reproduction and
 its data-cache requirements are documented in the
 [detailed report](results/CLGN_BASELINE/README.md#optional-training-reproduction).
 
+## L02 CLGN k256-ens2
+
+`clgn-k256-ens2` upgrades L02 from the unrolled `k=16` streaming baseline (`60.40%`
+validation, OOC only) to a **BRAM-programmed `k=256` 2-model sequential ensemble**
+wired into the full ZERO7 board wrapper (`top_zero7_l02` with SPI Mode 0,
+`img_buffer`, 20→100 MHz MMCM and RGB LEDs), achieving **71.00% hard validation
+accuracy (+10.60 pp)** with **0 DSP48E1** and **full-board 100 MHz timing closure**.
+
+### Architectural and training upgrades over `k=16` CLGN
+
+| Area | `k=16` CLGN baseline | **`clgn-k256-ens2`** |
+|---|---|---|
+| Input encoding | Fixed RGB, 3 thresholds `[64, 128, 192]` (`9` bits/px) | Integer **`YCoCg-R` + Learned Thermometer (`T=7`, `21` bits/px)** with separate learned thresholds per model (`lgnp_enc2`) |
+| Conv widths & flatten | `16 / 64 / 256 / 512`, flatten `2,048` | **`256 / 1,024 / 4,096 / 8,192`** (`16×` wider), flatten `32,768` |
+| Boolean head & votes | `8,192 / 4,096 / 2,048` (`512` votes/class) | 3-layer **`32,768 / 16,384 / 8,192`** (`2,048` votes/class per model; `4,096` summed across 2 models) |
+| Interconnect wiring | Random fixed wiring table | Deterministic **16-bit on-chip hash-wire generator (`lgnp_wire_gen.v`)** — **0 BRAM** for routing tables |
+| Training & ensembling | Single model, CE (`60.40%`) or KD (`60.00%`) | Teacher–student KD (`ResNet-18 93.50%`) + **2-model sequential integer ensemble** (`p7_raw` + `k256_light`) summing exact `4×13-bit` GroupSum counts |
+| Hardware core | Unrolled streaming core (`9,906` LUT, `15,360` FF, OOC only) | **Folded BRAM-programmed core (`lgnp_core.v`, `PAR=1`)** with **unified 4-BRAM Ping-Pong feature/head RAM** and power-of-2 single-port op-only ROMs |
+| Board / SPI integration | Core OOC only | **Full-board `top_zero7_l02`** (SPI slave/frame, `img_buffer`, MMCM `20→100 MHz`, LEDs, pin XDC, bitstream) |
+
+### Models, accuracy and full-board Vivado 2022.2 results
+
+Evaluated on the fixed 18,000 train / 2,000 validation split
+(`models/clgn/b0_ep181/split_indices.npz`, `seed=2027`). **The 4,000-image CIFAR-10
+test set remains sealed (not evaluated here).**
+
+| Model | Recipe | Best epoch | Hard validation (2,000 imgs) |
+|---|---|---:|---:|
+| Model 0 (`p7_raw`) | Raw gate logits, KD from `ResNet-18` (`93.50%`), `YCoCg-R + LearnThr T=7`, `--wire hash --pad` | 36 | 69.40% |
+| Model 1 (`k256_light`) | Light parameterization, 2-phase training (65 ep soft KD + 15 ep hard-ST), same split & hash wiring | 71 | 68.40% |
+| **`clgn-k256-ens2` (hardware ensemble)** | Exact integer sum `cnt_m0[c] + cnt_m1[c]` (`4 × 13-bit`), lowest-index tie-break | — | **71.00%** *(+10.60 pp vs `k=16`)* |
+
+Full-board routed Vivado 2022.2 results for `top_zero7_l02` on `xc7s25csga225-1`
+(non-OOC, archived in [`results/CLGN_K256_ENS2/reports_zero7/`](results/CLGN_K256_ENS2/reports_zero7/)):
+
+| Metric | Measured (Post-Route Full Board) | Available (`XC7S25`) | Util / Status |
+|---|---:|---:|---|
+| Slice LUTs | **2,926** *(2,898 logic + 28 SRL)* | 14,600 | **20.04%** *(3.4× fewer than streaming `k=16` OOC, with different latency and BRAM usage)* |
+| Slice Registers (FF) | **2,372** *(0 latches)* | 29,200 | **8.12%** *(6.5× fewer than streaming `k=16` OOC, with different latency and BRAM usage)* |
+| Block RAM Tiles | **43.5** *(43 RAMB36E1 + 1 RAMB18E1)* | 45 | **96.67%** *(23.5 tree ROM + 14.0 head ROM + 4.0 Ping-Pong + 1.0 enc1 + 1.0 `img_buffer`)* |
+| DSP48E1 | **0** | 80 | **0.00%** |
+| MMCME2_ADV / Bonded IOB | **1 / 9** | 3 / 150 | 20 MHz → 100 MHz |
+| Timing @ 100 MHz (`clk_sys`) | **WNS +0.099 ns / WHS +0.059 ns** | 10.000 ns period | **PASS** *(5,221/5,221 nets routed, 0 errors)* |
+| On-chip power *(vectorless)* | **0.244 W** *(0.180 W dyn + 0.064 W static)* | — | Tj = 25.9 °C *(vectorless, not SAIF)* |
+| Simulated latency @ 100 MHz | **323,848 cycles** (`3.24 ms` core) | — | **422,129 cycles** (`4.22 ms` end-to-end incl. SPI) |
+| Bitstream | [`top_zero7_k256_ens2.bit`](results/CLGN_K256_ENS2/reports_zero7/top_zero7_k256_ens2.bit) | — | Generated cleanly *(on-board Pi 5 test pending)* |
+
+### Run `clgn-k256-ens2`
+
+Run from the repository root (no dataset download, GPU or teacher needed for simulation):
+
+```text
+python scripts/run_clgn_k256_ens2_sim.py --mode all     # 8/8 core + 2/2 full-SPI bit-exact checks (iverilog)
+python scripts/run_clgn_k256_ens2_sim.py --mode all --simulator verilator --negative-tests
+python scripts/test_clgn_k256_runner.py
+python scripts/check_clgn_k256_mutations.py            # isolated bad LED and cycle-counter variants
+python python/clgn_k256/pack_ens2.py                    # optional: regenerate .mem ROMs from bundled checkpoints
+vivado -mode batch -source scripts/build_clgn_k256_ens2_zero7.tcl
+```
+
+- `run_clgn_k256_ens2_sim.py` compiles and runs both `tb_ens2_core.sv` (`ENS2_CORE_SIM_PASS: 8/8 bit-exact`, checking `4×13-bit` counts, input bubbles, backpressure and mid-frame reset) and `tb_ens2_top_spi.sv` (`ENS2_TOP_SPI_SIM_PASS: 2/2 exact` over SPI Mode 0 on `top_logic_l02`).
+- `build_clgn_k256_ens2_zero7.tcl` writes fresh Vivado reports and bitstream to `reports/CLGN_K256_ENS2/` without overwriting the archived reports.
+
+### `clgn-k256-ens2` source map
+
+| Path | Purpose |
+|---|---|
+| [`models/clgn/k256_ens2/`](models/clgn/k256_ens2/) | Frozen Model 0 (`p7_raw` ep 36), Model 1 (`k256_light` ep 71), and `metadata.json` with SHA-256 provenance |
+| [`python/clgn_k256/`](python/clgn_k256/) | `YCoCg-R + LearnThr T=7` model, hash-wire generator, golden inference, and ROM packer (`pack_ens2.py`) |
+| [`rtl/l02p_ens2/`](rtl/l02p_ens2/) | Folded ensemble core (`lgnp_core.v`), power-of-2 BRAM ROM/Ping-Pong RAM (`lgnp_ens2_mem.v`), hash-wire generator (`lgnp_wire_gen.v`) |
+| [`rtl/l02/top_logic_l02.v`](rtl/l02/top_logic_l02.v), [`rtl/l02/top_zero7_l02.v`](rtl/l02/top_zero7_l02.v) | Full-board L02 SPI/LED/MMCM wrapper instantiating `lgnp_core` under `` `define L02P `` |
+| [`rtl/mem/l02p_ens2/`](rtl/mem/l02p_ens2/) | Packed op-only ROMs (`tree_b0..b3.mem`, `head_b0..b2.mem`), `lgnp_cfg.vh`, and dual encoder `lgnp_enc.v` |
+| [`spec/zero7_pins.xdc`](spec/zero7_pins.xdc) | ZERO7 (`xc7s25csga225-1`) pinout and clock constraints (`20 MHz → 100 MHz` + async SPI) |
+| [`tb/clgn_k256_ens2/`](tb/clgn_k256_ens2/), [`tb/fixtures/clgn_k256_ens2/`](tb/fixtures/clgn_k256_ens2/) | Core and full-SPI SystemVerilog testbenches + bit-exact validation vectors |
+| [`scripts/run_clgn_k256_ens2_sim.py`](scripts/run_clgn_k256_ens2_sim.py), [`scripts/build_clgn_k256_ens2_zero7.tcl`](scripts/build_clgn_k256_ens2_zero7.tcl) | One-command Icarus Verilog simulation runner and Vivado 2022.2 full-board build script |
+| [`results/CLGN_K256_ENS2/`](results/CLGN_K256_ENS2/) | Detailed report ([`README.md`](results/CLGN_K256_ENS2/README.md)), archived Vivado post-route reports and bitstream |
+
 ## License
 
 MIT, see [LICENSE](LICENSE).
+
+
+Validation can be reproduced from the frozen checkpoints and split with CPU-only NumPy/PyTorch inference. Use the original four-class NPZ, or use torchvision to download/read CIFAR-10 training images. The evaluator selects the saved 2,000 validation indices and never evaluates official test images. Counts are summed as integers and ties select the lowest class index. No training is performed.
+
+```text
+python python/clgn_k256/eval_ens2.py --data-npz path/to/four_classes.npz
+# Alternative input using torchvision
+python python/clgn_k256/eval_ens2.py --cifar-root python/out/cifar_raw
+```
+
+The evaluator writes predictions.csv and summary.json under reports/CLGN_K256_ENS2/validation, including input hashes, correct counts, and tool versions. The NPZ input contains train_all_x (uint8 NCHW or NHWC) and train_all_y (cat/dog/deer/horse mapped to 0/1/2/3). Dataset files are not included in the source archive.
+
+The simulation runner requires both a successful exit code and the expected PASS marker, saves build and simulation logs, and rejects missing or corrupt expected data with --negative-tests. The core checks output stability during backpressure. The SPI test compares RGB LEDs and serialized cycles with independently observed first-byte/result events. check_clgn_k256_mutations.py requires Verilator on Linux/WSL and verifies these checks on private RTL copies. The default simulator remains Icarus Verilog.
+
+Release verification on 13 December 2026 reproduced 1,420/2,000 validation predictions (71.00%), with 8 core and 2 SPI simulation cases passing. See [verification evidence](results/CLGN_K256_ENS2/release_checks/README.md) for logs, per-image counts, failure tests and the scope of the retained Vivado measurements.

@@ -1,0 +1,4 @@
+Loading Model 0: C:\Users\PCPV\Downloads\tliu-20261013T141201Z-1-001\tliu\AI\LSI contest 2027\audits\clgn_k256_ens2_release_20261213\clgn-k256-ens2\models\clgn\k256_ens2\model0_p7_raw_ep36\checkpoint.pt
+Loading Model 1: C:\Users\PCPV\Downloads\tliu-20261013T141201Z-1-001\tliu\AI\LSI contest 2027\audits\clgn_k256_ens2_release_20261213\clgn-k256-ens2\models\clgn\k256_ens2\model1_k256_light_ep71\checkpoint.pt
+Wrote 7 .mem ROMs + lgnp_cfg.vh + lgnp_enc.v -> LSI contest 2027\audits\clgn_k256_ens2_release_20261213\repacked
+ENS2_PACK_VERIFIED_PASS

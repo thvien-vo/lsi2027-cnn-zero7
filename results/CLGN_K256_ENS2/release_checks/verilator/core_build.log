@@ -1,0 +1,189 @@
+%Warning-TIMESCALEMOD: /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/rtl/l02p_ens2/lgnp_wire_gen.v:5:8: Timescale missing on this module as other modules have it (IEEE 1800-2017 3.14.2.3)
+    5 | module lgnp_tree_wire (
+      |        ^~~~~~~~~~~~~~
+                       /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/tb/clgn_k256_ens2/tb_ens2_core.sv:5:8: ... Location of module with timescale
+    5 | module tb_ens2_core;
+      |        ^~~~~~~~~~~~
+                       ... For warning description see https://verilator.org/warn/TIMESCALEMOD?v=5.020
+                       ... Use "/* verilator lint_off TIMESCALEMOD */" and lint_on around source to disable this message.
+%Warning-TIMESCALEMOD: /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/rtl/l02p_ens2/lgnp_wire_gen.v:154:8: Timescale missing on this module as other modules have it (IEEE 1800-2017 3.14.2.3)
+  154 | module lgnp_head_wire (
+      |        ^~~~~~~~~~~~~~
+                       /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/tb/clgn_k256_ens2/tb_ens2_core.sv:5:8: ... Location of module with timescale
+    5 | module tb_ens2_core;
+      |        ^~~~~~~~~~~~
+%Warning-TIMESCALEMOD: /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/rtl/l02p_ens2/lgnp_ens2_mem.v:9:8: Timescale missing on this module as other modules have it (IEEE 1800-2017 3.14.2.3)
+    9 | module lgnp_tdp #(
+      |        ^~~~~~~~
+                       /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/tb/clgn_k256_ens2/tb_ens2_core.sv:5:8: ... Location of module with timescale
+    5 | module tb_ens2_core;
+      |        ^~~~~~~~~~~~
+%Warning-TIMESCALEMOD: /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/rtl/l02p_ens2/lgnp_ens2_mem.v:35:8: Timescale missing on this module as other modules have it (IEEE 1800-2017 3.14.2.3)
+   35 | module lgnp_sp_rom #(
+      |        ^~~~~~~~~~~
+                       /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/tb/clgn_k256_ens2/tb_ens2_core.sv:5:8: ... Location of module with timescale
+    5 | module tb_ens2_core;
+      |        ^~~~~~~~~~~~
+%Warning-TIMESCALEMOD: /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/rtl/l02p_ens2/lgnp_ens2_mem.v:52:8: Timescale missing on this module as other modules have it (IEEE 1800-2017 3.14.2.3)
+   52 | module lgnp_ens2_tree_rom #(
+      |        ^~~~~~~~~~~~~~~~~~
+                       /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/tb/clgn_k256_ens2/tb_ens2_core.sv:5:8: ... Location of module with timescale
+    5 | module tb_ens2_core;
+      |        ^~~~~~~~~~~~
+%Warning-TIMESCALEMOD: /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/rtl/l02p_ens2/lgnp_ens2_mem.v:82:8: Timescale missing on this module as other modules have it (IEEE 1800-2017 3.14.2.3)
+   82 | module lgnp_ens2_head_rom #(
+      |        ^~~~~~~~~~~~~~~~~~
+                       /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/tb/clgn_k256_ens2/tb_ens2_core.sv:5:8: ... Location of module with timescale
+    5 | module tb_ens2_core;
+      |        ^~~~~~~~~~~~
+%Warning-TIMESCALEMOD: /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/rtl/mem/l02p_ens2/lgnp_enc.v:2:8: Timescale missing on this module as other modules have it (IEEE 1800-2017 3.14.2.3)
+    2 | module lgnp_enc2 (
+      |        ^~~~~~~~~
+                       /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/tb/clgn_k256_ens2/tb_ens2_core.sv:5:8: ... Location of module with timescale
+    5 | module tb_ens2_core;
+      |        ^~~~~~~~~~~~
+%Warning-TIMESCALEMOD: /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/rtl/l02p_ens2/lgnp_core.v:30:8: Timescale missing on this module as other modules have it (IEEE 1800-2017 3.14.2.3)
+   30 | module lgnp_core #(
+      |        ^~~~~~~~~
+                       /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/tb/clgn_k256_ens2/tb_ens2_core.sv:5:8: ... Location of module with timescale
+    5 | module tb_ens2_core;
+      |        ^~~~~~~~~~~~
+%Warning-WIDTHEXPAND: /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/rtl/l02p_ens2/lgnp_wire_gen.v:127:49: Operator COND expects 6 bits on the Conditional False, but Conditional False's SEL generates 5 bits.
+                                                                                                                                                                                                 : ... note: In instance 'tb_ens2_core.u_dut.u_tw'
+  127 |             wire [4:0] oj_w  = (sum_w >= 6'd18) ? (sum_w - 6'd18) : sum_w[4:0];
+      |                                                 ^
+%Warning-WIDTHTRUNC: /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/rtl/l02p_ens2/lgnp_wire_gen.v:127:30: Operator ASSIGNW expects 5 bits on the Assign RHS, but Assign RHS's COND generates 6 bits.
+                                                                                                                                                                                                : ... note: In instance 'tb_ens2_core.u_dut.u_tw'
+  127 |             wire [4:0] oj_w  = (sum_w >= 6'd18) ? (sum_w - 6'd18) : sum_w[4:0];
+      |                              ^
+%Warning-WIDTHEXPAND: /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/rtl/l02p_ens2/lgnp_wire_gen.v:129:38: Operator COND expects 5 bits on the Conditional False, but Conditional False's SEL generates 4 bits.
+                                                                                                                                                                                                 : ... note: In instance 'tb_ens2_core.u_dut.u_tw'
+  129 |             wire [3:0] pos_w = sel_w ? (oj_w - 5'd9) : oj_w[3:0];
+      |                                      ^
+%Warning-WIDTHTRUNC: /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/rtl/l02p_ens2/lgnp_wire_gen.v:129:30: Operator ASSIGNW expects 4 bits on the Assign RHS, but Assign RHS's COND generates 5 bits.
+                                                                                                                                                                                                : ... note: In instance 'tb_ens2_core.u_dut.u_tw'
+  129 |             wire [3:0] pos_w = sel_w ? (oj_w - 5'd9) : oj_w[3:0];
+      |                              ^
+%Warning-WIDTHTRUNC: /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/rtl/l02p_ens2/lgnp_core.v:101:59: Operator ASSIGN expects 14 bits on the Assign RHS, but Assign RHS's VARREF 'K1' generates 32 bits.
+                                                                                                                                                                                            : ... note: In instance 'tb_ens2_core.u_dut'
+  101 |             2'd0:    begin s_w = 6'd32; ls_w = 3'd5; np_w = K1; tb_w = 15'd0;    cseed_w = mdl_q ? SEED_M1_C0 : SEED_M0_C0; end
+      |                                                           ^
+%Warning-WIDTHTRUNC: /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/rtl/l02p_ens2/lgnp_core.v:102:59: Operator ASSIGN expects 14 bits on the Assign RHS, but Assign RHS's VARREF 'K2' generates 32 bits.
+                                                                                                                                                                                            : ... note: In instance 'tb_ens2_core.u_dut'
+  102 |             2'd1:    begin s_w = 6'd16; ls_w = 3'd4; np_w = K2; tb_w = TB2;      cseed_w = mdl_q ? SEED_M1_C1 : SEED_M0_C1; end
+      |                                                           ^
+%Warning-WIDTHTRUNC: /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/rtl/l02p_ens2/lgnp_core.v:102:70: Operator ASSIGN expects 15 bits on the Assign RHS, but Assign RHS's VARREF 'TB2' generates 32 bits.
+                                                                                                                                                                                            : ... note: In instance 'tb_ens2_core.u_dut'
+  102 |             2'd1:    begin s_w = 6'd16; ls_w = 3'd4; np_w = K2; tb_w = TB2;      cseed_w = mdl_q ? SEED_M1_C1 : SEED_M0_C1; end
+      |                                                                      ^
+%Warning-WIDTHTRUNC: /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/rtl/l02p_ens2/lgnp_core.v:103:59: Operator ASSIGN expects 14 bits on the Assign RHS, but Assign RHS's VARREF 'K3' generates 32 bits.
+                                                                                                                                                                                            : ... note: In instance 'tb_ens2_core.u_dut'
+  103 |             2'd2:    begin s_w = 6'd8;  ls_w = 3'd3; np_w = K3; tb_w = TB3;      cseed_w = mdl_q ? SEED_M1_C2 : SEED_M0_C2; end
+      |                                                           ^
+%Warning-WIDTHTRUNC: /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/rtl/l02p_ens2/lgnp_core.v:103:70: Operator ASSIGN expects 15 bits on the Assign RHS, but Assign RHS's VARREF 'TB3' generates 32 bits.
+                                                                                                                                                                                            : ... note: In instance 'tb_ens2_core.u_dut'
+  103 |             2'd2:    begin s_w = 6'd8;  ls_w = 3'd3; np_w = K3; tb_w = TB3;      cseed_w = mdl_q ? SEED_M1_C2 : SEED_M0_C2; end
+      |                                                                      ^
+%Warning-WIDTHTRUNC: /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/rtl/l02p_ens2/lgnp_core.v:104:59: Operator ASSIGN expects 14 bits on the Assign RHS, but Assign RHS's VARREF 'K4' generates 32 bits.
+                                                                                                                                                                                            : ... note: In instance 'tb_ens2_core.u_dut'
+  104 |             default: begin s_w = 6'd4;  ls_w = 3'd2; np_w = K4; tb_w = TB4;      cseed_w = mdl_q ? SEED_M1_C3 : SEED_M0_C3; end
+      |                                                           ^
+%Warning-WIDTHTRUNC: /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/rtl/l02p_ens2/lgnp_core.v:104:70: Operator ASSIGN expects 15 bits on the Assign RHS, but Assign RHS's VARREF 'TB4' generates 32 bits.
+                                                                                                                                                                                            : ... note: In instance 'tb_ens2_core.u_dut'
+  104 |             default: begin s_w = 6'd4;  ls_w = 3'd2; np_w = K4; tb_w = TB4;      cseed_w = mdl_q ? SEED_M1_C3 : SEED_M0_C3; end
+      |                                                                      ^
+%Warning-WIDTHTRUNC: /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/rtl/l02p_ens2/lgnp_core.v:113:61: Operator ASSIGN expects 16 bits on the Assign RHS, but Assign RHS's SUB generates 32 bits.
+                                                                                                                                                                                            : ... note: In instance 'tb_ens2_core.u_dut'
+  113 |             2'd0:    begin hbase_w = 17'd0;         hlast_w = HG1 - 1; hseed_w = mdl_q ? SEED_M1_H0 : SEED_M0_H0; end
+      |                                                             ^
+%Warning-WIDTHTRUNC: /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/rtl/l02p_ens2/lgnp_core.v:114:36: Operator ASSIGN expects 17 bits on the Assign RHS, but Assign RHS's VARREF 'HG1' generates 32 bits.
+                                                                                                                                                                                            : ... note: In instance 'tb_ens2_core.u_dut'
+  114 |             2'd1:    begin hbase_w = HG1;           hlast_w = HG2 - 1; hseed_w = mdl_q ? SEED_M1_H1 : SEED_M0_H1; end
+      |                                    ^
+%Warning-WIDTHTRUNC: /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/rtl/l02p_ens2/lgnp_core.v:114:61: Operator ASSIGN expects 16 bits on the Assign RHS, but Assign RHS's SUB generates 32 bits.
+                                                                                                                                                                                            : ... note: In instance 'tb_ens2_core.u_dut'
+  114 |             2'd1:    begin hbase_w = HG1;           hlast_w = HG2 - 1; hseed_w = mdl_q ? SEED_M1_H1 : SEED_M0_H1; end
+      |                                                             ^
+%Warning-WIDTHTRUNC: /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/rtl/l02p_ens2/lgnp_core.v:115:36: Operator ASSIGN expects 17 bits on the Assign RHS, but Assign RHS's ADD generates 32 bits.
+                                                                                                                                                                                            : ... note: In instance 'tb_ens2_core.u_dut'
+  115 |             default: begin hbase_w = HG1 + HG2;     hlast_w = HG3 - 1; hseed_w = mdl_q ? SEED_M1_H2 : SEED_M0_H2; end
+      |                                    ^
+%Warning-WIDTHTRUNC: /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/rtl/l02p_ens2/lgnp_core.v:115:61: Operator ASSIGN expects 16 bits on the Assign RHS, but Assign RHS's SUB generates 32 bits.
+                                                                                                                                                                                            : ... note: In instance 'tb_ens2_core.u_dut'
+  115 |             default: begin hbase_w = HG1 + HG2;     hlast_w = HG3 - 1; hseed_w = mdl_q ? SEED_M1_H2 : SEED_M0_H2; end
+      |                                                             ^
+%Warning-WIDTHEXPAND: /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/rtl/l02p_ens2/lgnp_core.v:130:43: Operator COND expects 14 bits on the Conditional True, but Conditional True's CONST '1'h1' generates 1 bits.
+                                                                                                                                                                                             : ... note: In instance 'tb_ens2_core.u_dut'
+  130 |     wire [KW-1:0] next_tp = tp_q + (fetch ? 1'b1 : 1'b0);
+      |                                           ^
+%Warning-WIDTHEXPAND: /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/rtl/l02p_ens2/lgnp_core.v:130:43: Operator COND expects 14 bits on the Conditional False, but Conditional False's CONST '1'h0' generates 1 bits.
+                                                                                                                                                                                             : ... note: In instance 'tb_ens2_core.u_dut'
+  130 |     wire [KW-1:0] next_tp = tp_q + (fetch ? 1'b1 : 1'b0);
+      |                                           ^
+%Warning-WIDTHEXPAND: /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/rtl/l02p_ens2/lgnp_core.v:404:32: Operator ADD expects 32 bits on the RHS, but RHS's VARREF 'lx_q' generates 5 bits.
+                                                                                                                                                                                             : ... note: In instance 'tb_ens2_core.u_dut'
+  404 |                 rowbuf0_q[c*32 + lx_q] <= enc0_w[c];
+      |                                ^
+%Warning-WIDTHEXPAND: /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/rtl/l02p_ens2/lgnp_core.v:405:32: Operator ADD expects 32 bits on the RHS, but RHS's VARREF 'lx_q' generates 5 bits.
+                                                                                                                                                                                             : ... note: In instance 'tb_ens2_core.u_dut'
+  405 |                 rowbuf1_q[c*32 + lx_q] <= enc1_w[c];
+      |                                ^
+%Warning-WIDTHEXPAND: /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/rtl/l02p_ens2/lgnp_core.v:442:27: Operator EQ expects 32 bits on the LHS, but LHS's VARREF 'cin_q' generates 16 bits.
+                                                                                                                                                                                             : ... note: In instance 'tb_ens2_core.u_dut'
+  442 |                 if (cin_q == G - 1) begin
+      |                           ^~
+%Warning-WIDTHEXPAND: /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/rtl/l02p_ens2/lgnp_core.v:459:30: Operator EQ expects 32 bits on the LHS, but LHS's VARREF 'fc_q' generates 5 bits.
+                                                                                                                                                                                             : ... note: In instance 'tb_ens2_core.u_dut'
+  459 |                     if (fc_q == C0 - 1) begin
+      |                              ^~
+%Warning-WIDTHTRUNC: /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/tb/clgn_k256_ens2/tb_ens2_core.sv:48:33: Logical operator LOGAND expects 1 bit on the LHS, but LHS's VARREF 'add_bubbles' generates 32 bits.
+                                                                                                                                                                                                   : ... note: In instance 'tb_ens2_core'
+   48 |                 if (add_bubbles && ((k % 17) == 5)) begin
+      |                                 ^~
+%Warning-WIDTHEXPAND: /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/tb/clgn_k256_ens2/tb_ens2_core.sv:138:20: Operator ASSIGN expects 32 bits on the Assign RHS, but Assign RHS's SEL generates 13 bits.
+                                                                                                                                                                                                     : ... note: In instance 'tb_ens2_core'
+  138 |             got_c0 = out_count[CNTW-1:0];
+      |                    ^
+%Warning-WIDTHEXPAND: /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/tb/clgn_k256_ens2/tb_ens2_core.sv:139:20: Operator ASSIGN expects 32 bits on the Assign RHS, but Assign RHS's SEL generates 13 bits.
+                                                                                                                                                                                                     : ... note: In instance 'tb_ens2_core'
+  139 |             got_c1 = out_count[2*CNTW-1:CNTW];
+      |                    ^
+%Warning-WIDTHEXPAND: /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/tb/clgn_k256_ens2/tb_ens2_core.sv:140:20: Operator ASSIGN expects 32 bits on the Assign RHS, but Assign RHS's SEL generates 13 bits.
+                                                                                                                                                                                                     : ... note: In instance 'tb_ens2_core'
+  140 |             got_c2 = out_count[3*CNTW-1:2*CNTW];
+      |                    ^
+%Warning-WIDTHEXPAND: /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/tb/clgn_k256_ens2/tb_ens2_core.sv:141:20: Operator ASSIGN expects 32 bits on the Assign RHS, but Assign RHS's SEL generates 13 bits.
+                                                                                                                                                                                                     : ... note: In instance 'tb_ens2_core'
+  141 |             got_c3 = out_count[4*CNTW-1:3*CNTW];
+      |                    ^
+%Warning-WIDTHEXPAND: /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/tb/clgn_k256_ens2/tb_ens2_core.sv:143:21: Operator ASSIGN expects 32 bits on the Assign RHS, but Assign RHS's SEL generates 4 bits.
+                                                                                                                                                                                                     : ... note: In instance 'tb_ens2_core'
+  143 |             exp_lbl = expected[i][67:64];
+      |                     ^
+%Warning-WIDTHEXPAND: /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/tb/clgn_k256_ens2/tb_ens2_core.sv:144:21: Operator ASSIGN expects 32 bits on the Assign RHS, but Assign RHS's SEL generates 16 bits.
+                                                                                                                                                                                                     : ... note: In instance 'tb_ens2_core'
+  144 |             exp_c3  = expected[i][63:48];
+      |                     ^
+%Warning-WIDTHEXPAND: /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/tb/clgn_k256_ens2/tb_ens2_core.sv:145:21: Operator ASSIGN expects 32 bits on the Assign RHS, but Assign RHS's SEL generates 16 bits.
+                                                                                                                                                                                                     : ... note: In instance 'tb_ens2_core'
+  145 |             exp_c2  = expected[i][47:32];
+      |                     ^
+%Warning-WIDTHEXPAND: /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/tb/clgn_k256_ens2/tb_ens2_core.sv:146:21: Operator ASSIGN expects 32 bits on the Assign RHS, but Assign RHS's SEL generates 16 bits.
+                                                                                                                                                                                                     : ... note: In instance 'tb_ens2_core'
+  146 |             exp_c1  = expected[i][31:16];
+      |                     ^
+%Warning-WIDTHEXPAND: /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/tb/clgn_k256_ens2/tb_ens2_core.sv:147:21: Operator ASSIGN expects 32 bits on the Assign RHS, but Assign RHS's SEL generates 16 bits.
+                                                                                                                                                                                                     : ... note: In instance 'tb_ens2_core'
+  147 |             exp_c0  = expected[i][15:0];
+      |                     ^
+make: Entering directory '/tmp/ens2_build_nrsf6owh'
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-overloaded-virtual -Wno-shadow -Wno-sign-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable     -DVL_TIME_CONTEXT   -fcoroutines -c -o verilated.o /usr/share/verilator/include/verilated.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-overloaded-virtual -Wno-shadow -Wno-sign-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable     -DVL_TIME_CONTEXT   -fcoroutines -c -o verilated_timing.o /usr/share/verilator/include/verilated_timing.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-overloaded-virtual -Wno-shadow -Wno-sign-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable     -DVL_TIME_CONTEXT   -fcoroutines -c -o verilated_threads.o /usr/share/verilator/include/verilated_threads.cpp
+/usr/bin/python3 /usr/share/verilator/bin/verilator_includer -DVL_INCLUDE_OPT=include Vtb_ens2_core.cpp Vtb_ens2_core___024root__DepSet_h27ac4981__0.cpp Vtb_ens2_core___024root__DepSet_h622476ba__0.cpp Vtb_ens2_core__main.cpp Vtb_ens2_core__ConstPool_0.cpp Vtb_ens2_core___024root__Slow.cpp Vtb_ens2_core___024root__DepSet_h27ac4981__0__Slow.cpp Vtb_ens2_core___024root__DepSet_h622476ba__0__Slow.cpp Vtb_ens2_core__Syms.cpp > Vtb_ens2_core__ALL.cpp
+echo "" > Vtb_ens2_core__ALL.verilator_deplist.tmp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-overloaded-virtual -Wno-shadow -Wno-sign-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable     -DVL_TIME_CONTEXT   -fcoroutines -c -o Vtb_ens2_core__ALL.o Vtb_ens2_core__ALL.cpp
+Archive ar -rcs Vtb_ens2_core__ALL.a Vtb_ens2_core__ALL.o
+g++     verilated.o verilated_timing.o verilated_threads.o Vtb_ens2_core__ALL.a    -pthread -lpthread -latomic   -o Vtb_ens2_core
+rm Vtb_ens2_core__ALL.verilator_deplist.tmp
+make: Leaving directory '/tmp/ens2_build_nrsf6owh'

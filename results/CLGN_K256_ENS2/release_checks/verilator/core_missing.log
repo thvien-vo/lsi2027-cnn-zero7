@@ -1,0 +1,4 @@
+ERROR: cannot open expected.hex
+[0] %Fatal: tb_ens2_core.sv:79: Assertion failed in TOP.tb_ens2_core: Missing expected counts
+%Error: /mnt/c/Users/PCPV/Downloads/tliu-20261013T141201Z-1-001/tliu/AI/LSI contest 2027/audits/clgn_k256_ens2_release_20261213/clgn-k256-ens2/tb/clgn_k256_ens2/tb_ens2_core.sv:79: Verilog $stop
+Aborting...

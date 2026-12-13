@@ -1,0 +1,59 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2022.2 (win64) Build 3671981 Fri Oct 14 05:00:03 MDT 2022
+| Date         : Fri Dec 11 22:35:16 2026
+| Host         : DATBE running 64-bit major release  (build 9200)
+| Command      : report_clocks -file reports_zero7/clocks.rpt
+| Design       : top_zero7_l02
+| Device       : 7s25-csga225
+| Speed File   : -1  PRODUCTION 1.23 2018-06-13
+------------------------------------------------------------------------------------
+
+Clock Report
+
+
+Attributes
+  P: Propagated
+  G: Generated
+  A: Auto-derived
+  R: Renamed
+  V: Virtual
+  I: Inverted
+  S: Pin phase-shifted with Latency mode
+
+Clock      Period(ns)  Waveform(ns)    Attributes  Sources
+clk_20m    50.000      {0.000 25.000}  P           {clk_20m}
+spi_async  40.000      {0.000 20.000}  V           {}
+clk0       10.000      {0.000 5.000}   P,G,A       {u_clk_rst/u_mmcm/CLKOUT0}
+clkfb_out  50.000      {0.000 25.000}  P,G,A       {u_clk_rst/u_mmcm/CLKFBOUT}
+
+
+====================================================
+Generated Clocks
+====================================================
+
+Generated Clock     : clk0
+Master Source       : u_clk_rst/u_mmcm/CLKIN1
+Master Clock        : clk_20m
+Multiply By         : 5
+Generated Sources   : {u_clk_rst/u_mmcm/CLKOUT0}
+
+Generated Clock     : clkfb_out
+Master Source       : u_clk_rst/u_mmcm/CLKIN1
+Master Clock        : clk_20m
+Multiply By         : 1
+Generated Sources   : {u_clk_rst/u_mmcm/CLKFBOUT}
+
+
+
+====================================================
+User Uncertainty
+====================================================
+
+
+
+====================================================
+User Jitter
+====================================================
+
+
