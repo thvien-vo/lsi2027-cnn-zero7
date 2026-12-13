@@ -1,0 +1,22 @@
+teacher python/out/l02_teacher.pt (val 0.9350), alpha 0.7, T 4.0, extra 0.0
+L02 config {'t': 7, 'ks': [256, 1024, 4096, 8192], 'head': [32768, 16384, 8192], 'tau': 40.0, 'seed': 2027, 'param': 'raw', 'sampling': 'soft', 'gtemp': 1.0, 'cand_conv': 1, 'cand_head': 1, 'two_ch': True, 'res': None, 'share': 1, 'head_share': 1, 'color': 'ycocg', 'thr': [[47, 73, 94, 114, 134, 158, 192], [124, 129, 133, 137, 143, 149, 159], [125, 127, 128, 129, 131, 133, 139]], 'node': 'tree', 'lut_n': 6, 'lut_mode': 'fd', 'pad': True, 'thr_learn': True, 'wire': 'hash'}, gates: conv 94976 per pixel, head 57344, device cuda, params 2437141
+epoch   1 loss 1.3862 val(hard) 28.20% 107s pass-through [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0] *
+epoch   2 loss 1.2147 val(hard) 40.80% 107s pass-through [0.99, 0.996, 0.997, 1.0, 0.999, 0.998, 0.994] *
+epoch   3 loss 1.1184 val(hard) 50.60% 107s pass-through [0.972, 0.987, 0.993, 0.997, 0.996, 0.993, 0.983] *
+epoch   4 loss 1.0718 val(hard) 55.05% 107s pass-through [0.953, 0.974, 0.988, 0.994, 0.994, 0.988, 0.974] *
+epoch   5 loss 1.0350 val(hard) 57.35% 107s pass-through [0.933, 0.962, 0.982, 0.991, 0.991, 0.983, 0.963] *
+epoch   6 loss 1.0079 val(hard) 58.25% 107s pass-through [0.919, 0.952, 0.979, 0.987, 0.987, 0.978, 0.95] *
+epoch   7 loss 0.9944 val(hard) 58.80% 107s pass-through [0.898, 0.945, 0.974, 0.984, 0.984, 0.973, 0.939] *
+epoch   8 loss 0.9769 val(hard) 61.40% 107s pass-through [0.897, 0.938, 0.97, 0.982, 0.982, 0.968, 0.927] *
+epoch  10 loss 0.9513 val(hard) 59.80% 107s pass-through [0.876, 0.924, 0.961, 0.976, 0.974, 0.958, 0.906]
+epoch  12 loss 0.9363 val(hard) 63.10% 107s pass-through [0.862, 0.909, 0.952, 0.97, 0.967, 0.947, 0.891] *
+epoch  13 loss 0.9287 val(hard) 63.75% 107s pass-through [0.852, 0.903, 0.949, 0.967, 0.964, 0.943, 0.883] *
+epoch  14 loss 0.9210 val(hard) 64.55% 107s pass-through [0.845, 0.9, 0.945, 0.964, 0.96, 0.937, 0.874] *
+epoch  16 loss 0.9055 val(hard) 64.65% 107s pass-through [0.834, 0.891, 0.938, 0.959, 0.954, 0.927, 0.862] *
+epoch  18 loss 0.8949 val(hard) 64.70% 107s pass-through [0.822, 0.882, 0.93, 0.954, 0.948, 0.917, 0.852] *
+epoch  20 loss 0.8839 val(hard) 65.75% 107s pass-through [0.814, 0.872, 0.926, 0.949, 0.94, 0.908, 0.841] *
+epoch  23 loss 0.8714 val(hard) 66.90% 107s pass-through [0.797, 0.859, 0.917, 0.942, 0.932, 0.894, 0.83] *
+epoch  30 loss 0.8535 val(hard) 66.50% 107s pass-through [0.766, 0.839, 0.898, 0.928, 0.912, 0.868, 0.807]
+epoch  32 loss 0.8512 val(hard) 67.30% 107s pass-through [0.756, 0.835, 0.893, 0.924, 0.908, 0.862, 0.801] *
+epoch  35 loss 0.8433 val(hard) 67.75% 107s pass-through [0.756, 0.828, 0.888, 0.917, 0.901, 0.853, 0.794] *
+epoch  36 loss 0.8426 val(hard) 69.40% 107s pass-through [0.755, 0.827, 0.885, 0.916, 0.899, 0.85, 0.792] *

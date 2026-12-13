@@ -3,5 +3,15 @@
     "bytes": 4272969,
     "sha256": "fcedb58cb7715c7a40b78162fe50c4a9ff09ade91cae1d49c235858b74753135",
     "blob": "be47740d2488817df3c6603e8ddfcec296c88e75"
+  },
+  "models/clgn/k256_ens2/model0_p7_raw_ep36/checkpoint.pt": {
+    "bytes": 12411061,
+    "sha256": "8490c443983bc7cf3452acabe9ce1da339ef386527bcfad62d42e78148b97b36",
+    "blob": "48f0dd2a49ff7c7230b99b4c69e45bec5354bb07"
+  },
+  "models/clgn/k256_ens2/model1_k256_light_ep71/checkpoint.pt": {
+    "bytes": 5099489,
+    "sha256": "60360fb4270dd1a18b7445ccef9a1f9162405943e3771c6f78452e611f3ad563",
+    "blob": "14757bb99571a47ffa281cec8e1f4b0d4b76ae75"
   }
 }
