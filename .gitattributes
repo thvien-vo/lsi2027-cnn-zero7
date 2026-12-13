@@ -18,3 +18,11 @@ python/l02_*.py text eol=lf
 scripts/run_lgn_core.py text eol=lf
 scripts/lgn_core_ooc.tcl text eol=lf
 rtl/mem/l02/lgn.json -text
+
+# Keep ensemble ROMs, hardware fixtures and archived reports byte-exact across platforms.
+rtl/mem/l02p_ens2/** -text whitespace=cr-at-eol
+tb/fixtures/clgn_k256_ens2/** -text whitespace=cr-at-eol
+results/CLGN_K256_ENS2/** -text whitespace=cr-at-eol
+results/CLGN_K256_ENS2/reports_zero7/*.rpt whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+results/CLGN_K256_ENS2/release_checks/changes.diff whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+python/clgn_k256/*.py text eol=lf
