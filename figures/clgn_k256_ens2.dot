@@ -1,0 +1,56 @@
+// Render from the repository root with Graphviz.
+// dot -Tsvg figures/clgn_k256_ens2.dot -o results/figures/clgn_k256_ens2.svg
+// dot -Tpng -Gdpi=150 figures/clgn_k256_ens2.dot -o results/figures/clgn_k256_ens2.png
+digraph CLGN {
+  graph [rankdir=TB, bgcolor="#ffffff", pad="0.3", nodesep="0.35", ranksep="0.6",
+         fontname="DejaVu Sans", fontsize=21, fontcolor="#17344b", labelloc=t,
+         label="CLGN k256-ens2\nTwo models run sequentially on ONE shared inference core"];
+  node [shape=box, style="rounded,filled", fillcolor="#f4f7fb", color="#9eb5c9", penwidth=1.3,
+        fontname="DejaVu Sans", fontsize=14, fontcolor="#17344b", margin="0.15,0.13"];
+  edge [color="#425f78", penwidth=1.5, arrowsize=0.7, fontname="DejaVu Sans",
+        fontsize=11, fontcolor="#425f78"];
+  host [label="Raspberry Pi\n32 x 32 RGB image"];
+  spi [label="SPI frame logic\nImage buffer | 1 BRAM36"];
+  enc [label="YCoCg-R + learned thresholds\nTwo encodings | 21 bits/pixel each"];
+  host -> spi [label="one image"];
+  spi -> enc;
+  ping [label="Unified ping-pong RAM\nu_ping + u_pong | 4 BRAM36\nInput and intermediate features"];
+  stash [label="Model 1 input RAM\nu_m0_1 | 1 BRAM36\nSaved until second pass"];
+  ops [label="Operation ROMs\nBoth models stored\nTree + head ops | 37.5 BRAM36"];
+  wires [label="Hash-wire generator\nModel-specific seeds\n0 BRAM for connections"];
+  {rank=same; ping; stash; ops; wires;}
+  enc -> ping [label="Model 0 encoding"];
+  enc -> stash [label="Model 1 encoding"];
+  ping -> stash -> ops -> wires [style=invis];
+  control [label="Sequential controller\nmdl_q = 0, then 1\nSelect model and layer",
+           fillcolor="#fff2dd", color="#c9953f"];
+  engine [label="ONE SHARED INFERENCE CORE\n\n4 logic-tree conv + OR-pool blocks\n3 Boolean head layers + GroupSum\nFolded execution | PAR = 1\n\nSame hardware for Model 0 and Model 1",
+          fillcolor="#dcecff", color="#3477ae", penwidth=2.4, fontsize=16];
+  {rank=same; control; engine;}
+  ping -> engine [label="read / write", dir=both];
+  stash -> engine [label="second-pass input"];
+  ops -> engine [label="selected model's ops"];
+  wires -> engine [label="connections"];
+  control -> engine [style=dashed, color="#b37c29", label="control"];
+  count [label="Shared class counters\nKeep Model 0 votes; add Model 1\n4 x 13-bit | max 4,096 per class",
+         fillcolor="#e9f6f1", color="#57a68a"];
+  arg [label="Argmax after BOTH passes\nLowest-index tie-break",
+       fillcolor="#e9f6f1", color="#57a68a"];
+  response [label="SPI result\nRGB LEDs", fillcolor="#e9f6f1", color="#57a68a"];
+  engine -> count [label="votes from Model 0, then Model 1"];
+  count -> arg [label="summed votes"];
+  arg -> response [label="label"];
+  subgraph cluster_sequence {
+    label="EXECUTION ORDER ON THE SAME CORE";
+    style="rounded,filled"; fillcolor="#fffaf1"; color="#d9b477";
+    fontname="DejaVu Sans"; fontsize=15; fontcolor="#7d5623";
+    node [fillcolor="#fff2dd", color="#c9953f", fontsize=13];
+    load [label="1  LOAD\nPrepare both encodings"];
+    pass0 [label="2  MODEL 0\nraw, epoch 36\nAccumulate votes"];
+    pass1 [label="3  MODEL 1\nlight, epoch 71\nAdd to the same counters"];
+    finish [label="4  OUTPUT\nargmax(count0 + count1)"];
+    {rank=same; load; pass0; pass1; finish;}
+    load -> pass0 -> pass1 -> finish [color="#b37c29", penwidth=2.0];
+  }
+  response -> pass1 [style=invis, minlen=1];
+}

@@ -3,7 +3,7 @@
   ".gitignore": "9ce661657bfa274241e6bd28432ccf35122b7966bd5a8df8479d982887543462",
   ".rules.verible_lint": "9ecd6134d178d37aa3505cc3d68d17e70b7eaf761b2564848cdd4e3994eed6a6",
   "LICENSE": "53fa209bdd6560c2d811d53a8c3f2d70e3d3426924a1d5d06f5ea2359a16564b",
-  "README.md": "ab9f727d98f89782a83437aa24cc3cd92fea8387a901b995579d330c11f1af0d",
+  "README.md": "890e8dadc03d19f5b725654fa46f06f1b8ecb25cc2c346604427b3a32cde1bb2",
   "figures/arch_conv.tex": "3ee2f237c9a2cd570047e507db45f5925adfdab70a998d22b6ec464e1ecc81a4",
   "figures/arch_style.tex": "386bdade7f9d237d72cef8464335e78cce08c4065936a8b0bf62f55543c84491",
   "figures/arch_system.tex": "98e10f3bea67825db62ee6ec8af365b804d27af761d4737ef9865bf0468f4896",
@@ -733,5 +733,8 @@
   "tb/vectors/pool3_046.hex": "a40203029ac5b7480e5c5bba7514f0b9d97d0d09d61dc232af4e21ba762fd2a8",
   "tb/vectors/pool3_047.hex": "88f99fdea47763f515e9507cbce4a0427cd4320846962dc9c2e6992e9ba063d2",
   "tb/vectors/pool3_048.hex": "0bf6b49e96f8e4be94b72f23f510ecfab8e6ae848cdc28a203c9b05a9b32f23e",
-  "tb/vectors/pool3_049.hex": "4dd7c1f4efb6e39015ca40e1cca6e840ced6d80f6dbde8bf59246cb9293de8ca"
+  "tb/vectors/pool3_049.hex": "4dd7c1f4efb6e39015ca40e1cca6e840ced6d80f6dbde8bf59246cb9293de8ca",
+  "figures/clgn_k256_ens2.dot": "1d4be69b6399c1d691238e3b95b71193990c5faab2ddfc12208753587e69c9ae",
+  "results/figures/clgn_k256_ens2.svg": "e7560d5a535987274b958872dccd6c20ad291e4498af61d1abe67f56f066858f",
+  "results/figures/clgn_k256_ens2.png": "da0510cf3ffebe5fc0dc79a025fe0a30197f980903e69af31bb69a6f6b2a02fc"
 }
