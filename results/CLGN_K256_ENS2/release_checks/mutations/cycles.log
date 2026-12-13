@@ -1,0 +1,185 @@
++ /usr/bin/verilator --binary --timing -Wno-fatal -j 3 --Mdir /tmp/ens2_build_mx9h0un5 --top-module tb_ens2_top_spi -Irtl/mem/l02p_ens2 -DENS2_TREE_B0="rtl/mem/l02p_ens2/tree_b0.mem" -DENS2_TREE_B1="rtl/mem/l02p_ens2/tree_b1.mem" -DENS2_TREE_B2="rtl/mem/l02p_ens2/tree_b2.mem" -DENS2_TREE_B3="rtl/mem/l02p_ens2/tree_b3.mem" -DENS2_HEAD_B0="rtl/mem/l02p_ens2/head_b0.mem" -DENS2_HEAD_B1="rtl/mem/l02p_ens2/head_b1.mem" -DENS2_HEAD_B2="rtl/mem/l02p_ens2/head_b2.mem" -DL02P /tmp/ens2_mutation_fyxu7zcf/rtl/l02p_ens2/lgnp_wire_gen.v /tmp/ens2_mutation_fyxu7zcf/rtl/l02p_ens2/lgnp_ens2_mem.v /tmp/ens2_mutation_fyxu7zcf/rtl/mem/l02p_ens2/lgnp_enc.v /tmp/ens2_mutation_fyxu7zcf/rtl/l02p_ens2/lgnp_core.v /tmp/ens2_mutation_fyxu7zcf/rtl/sync2ff.v /tmp/ens2_mutation_fyxu7zcf/rtl/spi_slave.v /tmp/ens2_mutation_fyxu7zcf/rtl/spi_frame.v /tmp/ens2_mutation_fyxu7zcf/rtl/img_buffer.v /tmp/ens2_mutation_fyxu7zcf/rtl/l02/top_logic_l02.v /tmp/ens2_mutation_fyxu7zcf/tb/clgn_k256_ens2/tb_ens2_top_spi.sv
+%Warning-TIMESCALEMOD: /tmp/ens2_mutation_fyxu7zcf/rtl/l02p_ens2/lgnp_wire_gen.v:5:8: Timescale missing on this module as other modules have it (IEEE 1800-2017 3.14.2.3)
+    5 | module lgnp_tree_wire (
+      |        ^~~~~~~~~~~~~~
+                       /tmp/ens2_mutation_fyxu7zcf/tb/clgn_k256_ens2/tb_ens2_top_spi.sv:3:8: ... Location of module with timescale
+    3 | module tb_ens2_top_spi;
+      |        ^~~~~~~~~~~~~~~
+                       ... For warning description see https://verilator.org/warn/TIMESCALEMOD?v=5.020
+                       ... Use "/* verilator lint_off TIMESCALEMOD */" and lint_on around source to disable this message.
+%Warning-TIMESCALEMOD: /tmp/ens2_mutation_fyxu7zcf/rtl/l02p_ens2/lgnp_wire_gen.v:154:8: Timescale missing on this module as other modules have it (IEEE 1800-2017 3.14.2.3)
+  154 | module lgnp_head_wire (
+      |        ^~~~~~~~~~~~~~
+                       /tmp/ens2_mutation_fyxu7zcf/tb/clgn_k256_ens2/tb_ens2_top_spi.sv:3:8: ... Location of module with timescale
+    3 | module tb_ens2_top_spi;
+      |        ^~~~~~~~~~~~~~~
+%Warning-TIMESCALEMOD: /tmp/ens2_mutation_fyxu7zcf/rtl/l02p_ens2/lgnp_ens2_mem.v:9:8: Timescale missing on this module as other modules have it (IEEE 1800-2017 3.14.2.3)
+    9 | module lgnp_tdp #(
+      |        ^~~~~~~~
+                       /tmp/ens2_mutation_fyxu7zcf/tb/clgn_k256_ens2/tb_ens2_top_spi.sv:3:8: ... Location of module with timescale
+    3 | module tb_ens2_top_spi;
+      |        ^~~~~~~~~~~~~~~
+%Warning-TIMESCALEMOD: /tmp/ens2_mutation_fyxu7zcf/rtl/l02p_ens2/lgnp_ens2_mem.v:35:8: Timescale missing on this module as other modules have it (IEEE 1800-2017 3.14.2.3)
+   35 | module lgnp_sp_rom #(
+      |        ^~~~~~~~~~~
+                       /tmp/ens2_mutation_fyxu7zcf/tb/clgn_k256_ens2/tb_ens2_top_spi.sv:3:8: ... Location of module with timescale
+    3 | module tb_ens2_top_spi;
+      |        ^~~~~~~~~~~~~~~
+%Warning-TIMESCALEMOD: /tmp/ens2_mutation_fyxu7zcf/rtl/l02p_ens2/lgnp_ens2_mem.v:52:8: Timescale missing on this module as other modules have it (IEEE 1800-2017 3.14.2.3)
+   52 | module lgnp_ens2_tree_rom #(
+      |        ^~~~~~~~~~~~~~~~~~
+                       /tmp/ens2_mutation_fyxu7zcf/tb/clgn_k256_ens2/tb_ens2_top_spi.sv:3:8: ... Location of module with timescale
+    3 | module tb_ens2_top_spi;
+      |        ^~~~~~~~~~~~~~~
+%Warning-TIMESCALEMOD: /tmp/ens2_mutation_fyxu7zcf/rtl/l02p_ens2/lgnp_ens2_mem.v:82:8: Timescale missing on this module as other modules have it (IEEE 1800-2017 3.14.2.3)
+   82 | module lgnp_ens2_head_rom #(
+      |        ^~~~~~~~~~~~~~~~~~
+                       /tmp/ens2_mutation_fyxu7zcf/tb/clgn_k256_ens2/tb_ens2_top_spi.sv:3:8: ... Location of module with timescale
+    3 | module tb_ens2_top_spi;
+      |        ^~~~~~~~~~~~~~~
+%Warning-TIMESCALEMOD: /tmp/ens2_mutation_fyxu7zcf/rtl/mem/l02p_ens2/lgnp_enc.v:2:8: Timescale missing on this module as other modules have it (IEEE 1800-2017 3.14.2.3)
+    2 | module lgnp_enc2 (
+      |        ^~~~~~~~~
+                       /tmp/ens2_mutation_fyxu7zcf/tb/clgn_k256_ens2/tb_ens2_top_spi.sv:3:8: ... Location of module with timescale
+    3 | module tb_ens2_top_spi;
+      |        ^~~~~~~~~~~~~~~
+%Warning-TIMESCALEMOD: /tmp/ens2_mutation_fyxu7zcf/rtl/l02p_ens2/lgnp_core.v:30:8: Timescale missing on this module as other modules have it (IEEE 1800-2017 3.14.2.3)
+   30 | module lgnp_core #(
+      |        ^~~~~~~~~
+                       /tmp/ens2_mutation_fyxu7zcf/tb/clgn_k256_ens2/tb_ens2_top_spi.sv:3:8: ... Location of module with timescale
+    3 | module tb_ens2_top_spi;
+      |        ^~~~~~~~~~~~~~~
+%Warning-TIMESCALEMOD: /tmp/ens2_mutation_fyxu7zcf/rtl/sync2ff.v:6:8: Timescale missing on this module as other modules have it (IEEE 1800-2017 3.14.2.3)
+    6 | module sync2ff #(
+      |        ^~~~~~~
+                       /tmp/ens2_mutation_fyxu7zcf/tb/clgn_k256_ens2/tb_ens2_top_spi.sv:3:8: ... Location of module with timescale
+    3 | module tb_ens2_top_spi;
+      |        ^~~~~~~~~~~~~~~
+%Warning-TIMESCALEMOD: /tmp/ens2_mutation_fyxu7zcf/rtl/spi_slave.v:18:8: Timescale missing on this module as other modules have it (IEEE 1800-2017 3.14.2.3)
+   18 | module spi_slave (
+      |        ^~~~~~~~~
+                       /tmp/ens2_mutation_fyxu7zcf/tb/clgn_k256_ens2/tb_ens2_top_spi.sv:3:8: ... Location of module with timescale
+    3 | module tb_ens2_top_spi;
+      |        ^~~~~~~~~~~~~~~
+%Warning-TIMESCALEMOD: /tmp/ens2_mutation_fyxu7zcf/rtl/spi_frame.v:20:8: Timescale missing on this module as other modules have it (IEEE 1800-2017 3.14.2.3)
+   20 | module spi_frame #(
+      |        ^~~~~~~~~
+                       /tmp/ens2_mutation_fyxu7zcf/tb/clgn_k256_ens2/tb_ens2_top_spi.sv:3:8: ... Location of module with timescale
+    3 | module tb_ens2_top_spi;
+      |        ^~~~~~~~~~~~~~~
+%Warning-TIMESCALEMOD: /tmp/ens2_mutation_fyxu7zcf/rtl/img_buffer.v:11:8: Timescale missing on this module as other modules have it (IEEE 1800-2017 3.14.2.3)
+   11 | module img_buffer (
+      |        ^~~~~~~~~~
+                       /tmp/ens2_mutation_fyxu7zcf/tb/clgn_k256_ens2/tb_ens2_top_spi.sv:3:8: ... Location of module with timescale
+    3 | module tb_ens2_top_spi;
+      |        ^~~~~~~~~~~~~~~
+%Warning-TIMESCALEMOD: /tmp/ens2_mutation_fyxu7zcf/rtl/l02/top_logic_l02.v:11:8: Timescale missing on this module as other modules have it (IEEE 1800-2017 3.14.2.3)
+   11 | module top_logic_l02 (
+      |        ^~~~~~~~~~~~~
+                       /tmp/ens2_mutation_fyxu7zcf/tb/clgn_k256_ens2/tb_ens2_top_spi.sv:3:8: ... Location of module with timescale
+    3 | module tb_ens2_top_spi;
+      |        ^~~~~~~~~~~~~~~
+%Warning-WIDTHEXPAND: /tmp/ens2_mutation_fyxu7zcf/rtl/l02p_ens2/lgnp_wire_gen.v:127:49: Operator COND expects 6 bits on the Conditional False, but Conditional False's SEL generates 5 bits.
+                                                                                      : ... note: In instance 'tb_ens2_top_spi.u_dut.u_core.u_tw'
+  127 |             wire [4:0] oj_w  = (sum_w >= 6'd18) ? (sum_w - 6'd18) : sum_w[4:0];
+      |                                                 ^
+%Warning-WIDTHTRUNC: /tmp/ens2_mutation_fyxu7zcf/rtl/l02p_ens2/lgnp_wire_gen.v:127:30: Operator ASSIGNW expects 5 bits on the Assign RHS, but Assign RHS's COND generates 6 bits.
+                                                                                     : ... note: In instance 'tb_ens2_top_spi.u_dut.u_core.u_tw'
+  127 |             wire [4:0] oj_w  = (sum_w >= 6'd18) ? (sum_w - 6'd18) : sum_w[4:0];
+      |                              ^
+%Warning-WIDTHEXPAND: /tmp/ens2_mutation_fyxu7zcf/rtl/l02p_ens2/lgnp_wire_gen.v:129:38: Operator COND expects 5 bits on the Conditional False, but Conditional False's SEL generates 4 bits.
+                                                                                      : ... note: In instance 'tb_ens2_top_spi.u_dut.u_core.u_tw'
+  129 |             wire [3:0] pos_w = sel_w ? (oj_w - 5'd9) : oj_w[3:0];
+      |                                      ^
+%Warning-WIDTHTRUNC: /tmp/ens2_mutation_fyxu7zcf/rtl/l02p_ens2/lgnp_wire_gen.v:129:30: Operator ASSIGNW expects 4 bits on the Assign RHS, but Assign RHS's COND generates 5 bits.
+                                                                                     : ... note: In instance 'tb_ens2_top_spi.u_dut.u_core.u_tw'
+  129 |             wire [3:0] pos_w = sel_w ? (oj_w - 5'd9) : oj_w[3:0];
+      |                              ^
+%Warning-WIDTHTRUNC: /tmp/ens2_mutation_fyxu7zcf/rtl/l02p_ens2/lgnp_core.v:101:59: Operator ASSIGN expects 14 bits on the Assign RHS, but Assign RHS's VARREF 'K1' generates 32 bits.
+                                                                                 : ... note: In instance 'tb_ens2_top_spi.u_dut.u_core'
+  101 |             2'd0:    begin s_w = 6'd32; ls_w = 3'd5; np_w = K1; tb_w = 15'd0;    cseed_w = mdl_q ? SEED_M1_C0 : SEED_M0_C0; end
+      |                                                           ^
+%Warning-WIDTHTRUNC: /tmp/ens2_mutation_fyxu7zcf/rtl/l02p_ens2/lgnp_core.v:102:59: Operator ASSIGN expects 14 bits on the Assign RHS, but Assign RHS's VARREF 'K2' generates 32 bits.
+                                                                                 : ... note: In instance 'tb_ens2_top_spi.u_dut.u_core'
+  102 |             2'd1:    begin s_w = 6'd16; ls_w = 3'd4; np_w = K2; tb_w = TB2;      cseed_w = mdl_q ? SEED_M1_C1 : SEED_M0_C1; end
+      |                                                           ^
+%Warning-WIDTHTRUNC: /tmp/ens2_mutation_fyxu7zcf/rtl/l02p_ens2/lgnp_core.v:102:70: Operator ASSIGN expects 15 bits on the Assign RHS, but Assign RHS's VARREF 'TB2' generates 32 bits.
+                                                                                 : ... note: In instance 'tb_ens2_top_spi.u_dut.u_core'
+  102 |             2'd1:    begin s_w = 6'd16; ls_w = 3'd4; np_w = K2; tb_w = TB2;      cseed_w = mdl_q ? SEED_M1_C1 : SEED_M0_C1; end
+      |                                                                      ^
+%Warning-WIDTHTRUNC: /tmp/ens2_mutation_fyxu7zcf/rtl/l02p_ens2/lgnp_core.v:103:59: Operator ASSIGN expects 14 bits on the Assign RHS, but Assign RHS's VARREF 'K3' generates 32 bits.
+                                                                                 : ... note: In instance 'tb_ens2_top_spi.u_dut.u_core'
+  103 |             2'd2:    begin s_w = 6'd8;  ls_w = 3'd3; np_w = K3; tb_w = TB3;      cseed_w = mdl_q ? SEED_M1_C2 : SEED_M0_C2; end
+      |                                                           ^
+%Warning-WIDTHTRUNC: /tmp/ens2_mutation_fyxu7zcf/rtl/l02p_ens2/lgnp_core.v:103:70: Operator ASSIGN expects 15 bits on the Assign RHS, but Assign RHS's VARREF 'TB3' generates 32 bits.
+                                                                                 : ... note: In instance 'tb_ens2_top_spi.u_dut.u_core'
+  103 |             2'd2:    begin s_w = 6'd8;  ls_w = 3'd3; np_w = K3; tb_w = TB3;      cseed_w = mdl_q ? SEED_M1_C2 : SEED_M0_C2; end
+      |                                                                      ^
+%Warning-WIDTHTRUNC: /tmp/ens2_mutation_fyxu7zcf/rtl/l02p_ens2/lgnp_core.v:104:59: Operator ASSIGN expects 14 bits on the Assign RHS, but Assign RHS's VARREF 'K4' generates 32 bits.
+                                                                                 : ... note: In instance 'tb_ens2_top_spi.u_dut.u_core'
+  104 |             default: begin s_w = 6'd4;  ls_w = 3'd2; np_w = K4; tb_w = TB4;      cseed_w = mdl_q ? SEED_M1_C3 : SEED_M0_C3; end
+      |                                                           ^
+%Warning-WIDTHTRUNC: /tmp/ens2_mutation_fyxu7zcf/rtl/l02p_ens2/lgnp_core.v:104:70: Operator ASSIGN expects 15 bits on the Assign RHS, but Assign RHS's VARREF 'TB4' generates 32 bits.
+                                                                                 : ... note: In instance 'tb_ens2_top_spi.u_dut.u_core'
+  104 |             default: begin s_w = 6'd4;  ls_w = 3'd2; np_w = K4; tb_w = TB4;      cseed_w = mdl_q ? SEED_M1_C3 : SEED_M0_C3; end
+      |                                                                      ^
+%Warning-WIDTHTRUNC: /tmp/ens2_mutation_fyxu7zcf/rtl/l02p_ens2/lgnp_core.v:113:61: Operator ASSIGN expects 16 bits on the Assign RHS, but Assign RHS's SUB generates 32 bits.
+                                                                                 : ... note: In instance 'tb_ens2_top_spi.u_dut.u_core'
+  113 |             2'd0:    begin hbase_w = 17'd0;         hlast_w = HG1 - 1; hseed_w = mdl_q ? SEED_M1_H0 : SEED_M0_H0; end
+      |                                                             ^
+%Warning-WIDTHTRUNC: /tmp/ens2_mutation_fyxu7zcf/rtl/l02p_ens2/lgnp_core.v:114:36: Operator ASSIGN expects 17 bits on the Assign RHS, but Assign RHS's VARREF 'HG1' generates 32 bits.
+                                                                                 : ... note: In instance 'tb_ens2_top_spi.u_dut.u_core'
+  114 |             2'd1:    begin hbase_w = HG1;           hlast_w = HG2 - 1; hseed_w = mdl_q ? SEED_M1_H1 : SEED_M0_H1; end
+      |                                    ^
+%Warning-WIDTHTRUNC: /tmp/ens2_mutation_fyxu7zcf/rtl/l02p_ens2/lgnp_core.v:114:61: Operator ASSIGN expects 16 bits on the Assign RHS, but Assign RHS's SUB generates 32 bits.
+                                                                                 : ... note: In instance 'tb_ens2_top_spi.u_dut.u_core'
+  114 |             2'd1:    begin hbase_w = HG1;           hlast_w = HG2 - 1; hseed_w = mdl_q ? SEED_M1_H1 : SEED_M0_H1; end
+      |                                                             ^
+%Warning-WIDTHTRUNC: /tmp/ens2_mutation_fyxu7zcf/rtl/l02p_ens2/lgnp_core.v:115:36: Operator ASSIGN expects 17 bits on the Assign RHS, but Assign RHS's ADD generates 32 bits.
+                                                                                 : ... note: In instance 'tb_ens2_top_spi.u_dut.u_core'
+  115 |             default: begin hbase_w = HG1 + HG2;     hlast_w = HG3 - 1; hseed_w = mdl_q ? SEED_M1_H2 : SEED_M0_H2; end
+      |                                    ^
+%Warning-WIDTHTRUNC: /tmp/ens2_mutation_fyxu7zcf/rtl/l02p_ens2/lgnp_core.v:115:61: Operator ASSIGN expects 16 bits on the Assign RHS, but Assign RHS's SUB generates 32 bits.
+                                                                                 : ... note: In instance 'tb_ens2_top_spi.u_dut.u_core'
+  115 |             default: begin hbase_w = HG1 + HG2;     hlast_w = HG3 - 1; hseed_w = mdl_q ? SEED_M1_H2 : SEED_M0_H2; end
+      |                                                             ^
+%Warning-WIDTHEXPAND: /tmp/ens2_mutation_fyxu7zcf/rtl/l02p_ens2/lgnp_core.v:130:43: Operator COND expects 14 bits on the Conditional True, but Conditional True's CONST '1'h1' generates 1 bits.
+                                                                                  : ... note: In instance 'tb_ens2_top_spi.u_dut.u_core'
+  130 |     wire [KW-1:0] next_tp = tp_q + (fetch ? 1'b1 : 1'b0);
+      |                                           ^
+%Warning-WIDTHEXPAND: /tmp/ens2_mutation_fyxu7zcf/rtl/l02p_ens2/lgnp_core.v:130:43: Operator COND expects 14 bits on the Conditional False, but Conditional False's CONST '1'h0' generates 1 bits.
+                                                                                  : ... note: In instance 'tb_ens2_top_spi.u_dut.u_core'
+  130 |     wire [KW-1:0] next_tp = tp_q + (fetch ? 1'b1 : 1'b0);
+      |                                           ^
+%Warning-WIDTHEXPAND: /tmp/ens2_mutation_fyxu7zcf/rtl/l02p_ens2/lgnp_core.v:404:32: Operator ADD expects 32 bits on the RHS, but RHS's VARREF 'lx_q' generates 5 bits.
+                                                                                  : ... note: In instance 'tb_ens2_top_spi.u_dut.u_core'
+  404 |                 rowbuf0_q[c*32 + lx_q] <= enc0_w[c];
+      |                                ^
+%Warning-WIDTHEXPAND: /tmp/ens2_mutation_fyxu7zcf/rtl/l02p_ens2/lgnp_core.v:405:32: Operator ADD expects 32 bits on the RHS, but RHS's VARREF 'lx_q' generates 5 bits.
+                                                                                  : ... note: In instance 'tb_ens2_top_spi.u_dut.u_core'
+  405 |                 rowbuf1_q[c*32 + lx_q] <= enc1_w[c];
+      |                                ^
+%Warning-WIDTHEXPAND: /tmp/ens2_mutation_fyxu7zcf/rtl/l02p_ens2/lgnp_core.v:442:27: Operator EQ expects 32 bits on the LHS, but LHS's VARREF 'cin_q' generates 16 bits.
+                                                                                  : ... note: In instance 'tb_ens2_top_spi.u_dut.u_core'
+  442 |                 if (cin_q == G - 1) begin
+      |                           ^~
+%Warning-WIDTHEXPAND: /tmp/ens2_mutation_fyxu7zcf/rtl/l02p_ens2/lgnp_core.v:459:30: Operator EQ expects 32 bits on the LHS, but LHS's VARREF 'fc_q' generates 5 bits.
+                                                                                  : ... note: In instance 'tb_ens2_top_spi.u_dut.u_core'
+  459 |                     if (fc_q == C0 - 1) begin
+      |                              ^~
+make: Entering directory '/tmp/ens2_build_mx9h0un5'
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-overloaded-virtual -Wno-shadow -Wno-sign-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable     -DVL_TIME_CONTEXT   -fcoroutines -c -o verilated.o /usr/share/verilator/include/verilated.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-overloaded-virtual -Wno-shadow -Wno-sign-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable     -DVL_TIME_CONTEXT   -fcoroutines -c -o verilated_timing.o /usr/share/verilator/include/verilated_timing.cpp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-overloaded-virtual -Wno-shadow -Wno-sign-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable     -DVL_TIME_CONTEXT   -fcoroutines -c -o verilated_threads.o /usr/share/verilator/include/verilated_threads.cpp
+/usr/bin/python3 /usr/share/verilator/bin/verilator_includer -DVL_INCLUDE_OPT=include Vtb_ens2_top_spi.cpp Vtb_ens2_top_spi___024root__DepSet_h4f03b4ca__0.cpp Vtb_ens2_top_spi___024root__DepSet_ha2e06138__0.cpp Vtb_ens2_top_spi__main.cpp Vtb_ens2_top_spi__ConstPool_0.cpp Vtb_ens2_top_spi___024root__Slow.cpp Vtb_ens2_top_spi___024root__DepSet_h4f03b4ca__0__Slow.cpp Vtb_ens2_top_spi___024root__DepSet_ha2e06138__0__Slow.cpp Vtb_ens2_top_spi__Syms.cpp > Vtb_ens2_top_spi__ALL.cpp
+echo "" > Vtb_ens2_top_spi__ALL.verilator_deplist.tmp
+g++ -Os  -I.  -MMD -I/usr/share/verilator/include -I/usr/share/verilator/include/vltstd -DVM_COVERAGE=0 -DVM_SC=0 -DVM_TRACE=0 -DVM_TRACE_FST=0 -DVM_TRACE_VCD=0 -faligned-new -fcf-protection=none -Wno-bool-operation -Wno-overloaded-virtual -Wno-shadow -Wno-sign-compare -Wno-uninitialized -Wno-unused-but-set-parameter -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-variable     -DVL_TIME_CONTEXT   -fcoroutines -c -o Vtb_ens2_top_spi__ALL.o Vtb_ens2_top_spi__ALL.cpp
+Archive ar -rcs Vtb_ens2_top_spi__ALL.a Vtb_ens2_top_spi__ALL.o
+g++     verilated.o verilated_timing.o verilated_threads.o Vtb_ens2_top_spi__ALL.a    -pthread -lpthread -latomic   -o Vtb_ens2_top_spi
+rm Vtb_ens2_top_spi__ALL.verilator_deplist.tmp
+make: Leaving directory '/tmp/ens2_build_mx9h0un5'
++ /tmp/ens2_build_mx9h0un5/Vtb_ens2_top_spi
+[4226025000] %Fatal: tb_ens2_top_spi.sv:141: Assertion failed in TOP.tb_ens2_top_spi: SPI cycle counter mismatch got=422130 expected=422129
+%Error: /tmp/ens2_mutation_fyxu7zcf/tb/clgn_k256_ens2/tb_ens2_top_spi.sv:141: Verilog $stop
+Aborting...
+Simulation/build failed, exit=-6, log=/tmp/ens2_mutation_fyxu7zcf/reports/spi.log

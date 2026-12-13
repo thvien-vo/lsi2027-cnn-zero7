@@ -1,0 +1,418 @@
+--- original/README.md
++++ release/README.md
+@@ -435,8 +435,8 @@
+ 
+ | Metric | Measured (Post-Route Full Board) | Available (`XC7S25`) | Util / Status |
+ |---|---:|---:|---|
+-| Slice LUTs | **2,926** *(2,898 logic + 28 SRL)* | 14,600 | **20.04%** *(3.4× lower than `k=16` OOC)* |
+-| Slice Registers (FF) | **2,372** *(0 latches)* | 29,200 | **8.12%** *(6.5× lower than `k=16` OOC)* |
++| Slice LUTs | **2,926** *(2,898 logic + 28 SRL)* | 14,600 | **20.04%** *(3.4× fewer than streaming `k=16` OOC, with different latency and BRAM usage)* |
++| Slice Registers (FF) | **2,372** *(0 latches)* | 29,200 | **8.12%** *(6.5× fewer than streaming `k=16` OOC, with different latency and BRAM usage)* |
+ | Block RAM Tiles | **43.5** *(43 RAMB36E1 + 1 RAMB18E1)* | 45 | **96.67%** *(23.5 tree ROM + 14.0 head ROM + 4.0 Ping-Pong + 1.0 enc1 + 1.0 `img_buffer`)* |
+ | DSP48E1 | **0** | 80 | **0.00%** |
+ | MMCME2_ADV / Bonded IOB | **1 / 9** | 3 / 150 | 20 MHz → 100 MHz |
+@@ -451,6 +451,9 @@
+ 
+ ```text
+ python scripts/run_clgn_k256_ens2_sim.py --mode all     # 8/8 core + 2/2 full-SPI bit-exact checks (iverilog)
++python scripts/run_clgn_k256_ens2_sim.py --mode all --simulator verilator --negative-tests
++python scripts/test_clgn_k256_runner.py
++python scripts/check_clgn_k256_mutations.py            # isolated bad LED and cycle-counter variants
+ python python/clgn_k256/pack_ens2.py                    # optional: regenerate .mem ROMs from bundled checkpoints
+ vivado -mode batch -source scripts/build_clgn_k256_ens2_zero7.tcl
+ ```
+@@ -475,3 +478,18 @@
+ ## License
+ 
+ MIT, see [LICENSE](LICENSE).
++
++
++Validation can be reproduced from the frozen checkpoints and split with CPU-only NumPy/PyTorch inference. Use the original four-class NPZ, or use torchvision to download/read CIFAR-10 training images. The evaluator selects the saved 2,000 validation indices and never evaluates official test images. Counts are summed as integers and ties select the lowest class index. No training is performed.
++
++```text
++python python/clgn_k256/eval_ens2.py --data-npz path/to/four_classes.npz
++# Alternative input using torchvision
++python python/clgn_k256/eval_ens2.py --cifar-root python/out/cifar_raw
++```
++
++The evaluator writes predictions.csv and summary.json under reports/CLGN_K256_ENS2/validation, including input hashes, correct counts, and tool versions. The NPZ input contains train_all_x (uint8 NCHW or NHWC) and train_all_y (cat/dog/deer/horse mapped to 0/1/2/3). Dataset files are not included in the source archive.
++
++The simulation runner requires both a successful exit code and the expected PASS marker, saves build and simulation logs, and rejects missing or corrupt expected data with --negative-tests. The core checks output stability during backpressure. The SPI test compares RGB LEDs and serialized cycles with independently observed first-byte/result events. check_clgn_k256_mutations.py requires Verilator on Linux/WSL and verifies these checks on private RTL copies. The default simulator remains Icarus Verilog.
++
++Release verification on 13 December 2026 reproduced 1,420/2,000 validation predictions (71.00%), with 8 core and 2 SPI simulation cases passing. See [verification evidence](results/CLGN_K256_ENS2/release_checks/README.md) for logs, per-image counts, failure tests and the scope of the retained Vivado measurements.
+--- original/results/CLGN_K256_ENS2/README.md
++++ release/results/CLGN_K256_ENS2/README.md
+@@ -35,8 +35,8 @@
+ 
+ | Resource / Metric | Measured (Post-Route Full Board) | Available (`XC7S25`) | Utilization / Status | Source Report |
+ |---|---:|---:|---|---|
+-| **Slice LUTs** | **2,926** *(2,898 logic + 28 SRL)* | 14,600 | **20.04%** *(3.4× lower than `k=16` OOC!)* | [`route_util.rpt`](reports_zero7/route_util.rpt) |
+-| **Slice Registers (FF)** | **2,372** *(0 latches)* | 29,200 | **8.12%** *(6.5× lower than `k=16` OOC!)* | [`route_util.rpt`](reports_zero7/route_util.rpt) |
++| **Slice LUTs** | **2,926** *(2,898 logic + 28 SRL)* | 14,600 | **20.04%** *(3.4× fewer than streaming `k=16` OOC, with different latency and BRAM usage)* | [`route_util.rpt`](reports_zero7/route_util.rpt) |
++| **Slice Registers (FF)** | **2,372** *(0 latches)* | 29,200 | **8.12%** *(6.5× fewer than streaming `k=16` OOC, with different latency and BRAM usage)* | [`route_util.rpt`](reports_zero7/route_util.rpt) |
+ | **Slices** | **1,051** | 3,650 | **28.79%** | [`route_util.rpt`](reports_zero7/route_util.rpt) |
+ | **Block RAM Tiles** | **43.5** *(43 RAMB36E1 + 1 RAMB18E1)* | 45 | **96.67%** | [`route_util.rpt`](reports_zero7/route_util.rpt) |
+ | **DSP48E1** | **0** | 80 | **0.00%** | [`route_util.rpt`](reports_zero7/route_util.rpt) |
+@@ -63,9 +63,12 @@
+ ### 1. Bit-exact RTL Simulation (Icarus Verilog — no GPU or dataset needed)
+ ```bash
+ python scripts/run_clgn_k256_ens2_sim.py --mode all
++python scripts/run_clgn_k256_ens2_sim.py --mode all --simulator verilator --negative-tests
++python scripts/test_clgn_k256_runner.py
++python scripts/check_clgn_k256_mutations.py
+ ```
+ - **Core testbench (`tb_ens2_core.sv`):** verifies **8/8** validation images against independent NumPy golden (`4 × 13-bit` summed GroupSum counts and labels, **`323,848` cycles/frame = `3.24 ms` @ `100 MHz`** for both `k=256` models sequentially), plus input valid bubbles, output backpressure stall, and mid-frame synchronous reset recovery (`ENS2_CORE_SIM_PASS`).
+-- **Full-system SPI testbench (`tb_ens2_top_spi.sv`):** verifies **2/2** validation images end-to-end through `top_logic_l02` (`spi_slave` → `spi_frame` → `img_buffer` → `lgnp_core` → 6-byte SPI response `0x5A`, label, `422,129` total cycles incl. SPI transfer / `323,858` `wait_done` cycles, and RGB LEDs: `ENS2_TOP_SPI_SIM_PASS`).
++- **Full-system SPI testbench (`tb_ens2_top_spi.sv`):** verifies **2/2** validation images end-to-end through `top_logic_l02` (`spi_slave` → `spi_frame` → `img_buffer` → `lgnp_core` → 6-byte SPI response `0x5A`, label, `422,129` total cycles incl. SPI transfer / `323,857–323,858` `wait_done` cycles, and RGB LEDs: `ENS2_TOP_SPI_SIM_PASS`).
+ 
+ ### 2. Repack ROMs from the Bundled PyTorch Checkpoints (optional)
+ ```bash
+@@ -84,3 +87,18 @@
+ - Accuracy (`71.00%`) is measured on the fixed 2,000-image validation split; the 4,000-image CIFAR-10 test set is intentionally not evaluated here.
+ - Power (`244 mW`) is Vivado post-route **vectorless** estimation, not switching-activity SAIF or physical bench measurement.
+ - On-board Raspberry Pi 5 + ZERO7 physical hardware test is pending.
++
++
++Validation can be reproduced from the frozen checkpoints and split with CPU-only NumPy/PyTorch inference. Use the original four-class NPZ, or use torchvision to download/read CIFAR-10 training images. The evaluator selects the saved 2,000 validation indices and never evaluates official test images. Counts are summed as integers and ties select the lowest class index. No training is performed.
++
++```text
++python python/clgn_k256/eval_ens2.py --data-npz path/to/four_classes.npz
++# Alternative input using torchvision
++python python/clgn_k256/eval_ens2.py --cifar-root python/out/cifar_raw
++```
++
++The evaluator writes predictions.csv and summary.json under reports/CLGN_K256_ENS2/validation, including input hashes, correct counts, and tool versions. The NPZ input contains train_all_x (uint8 NCHW or NHWC) and train_all_y (cat/dog/deer/horse mapped to 0/1/2/3). Dataset files are not included in the source archive.
++
++The simulation runner requires both a successful exit code and the expected PASS marker, saves build and simulation logs, and rejects missing or corrupt expected data with --negative-tests. The core checks output stability during backpressure. The SPI test compares RGB LEDs and serialized cycles with independently observed first-byte/result events. check_clgn_k256_mutations.py requires Verilator on Linux/WSL and verifies these checks on private RTL copies. The default simulator remains Icarus Verilog.
++
++Release verification on 13 December 2026 reproduced 1,420/2,000 validation predictions (71.00%), with 8 core and 2 SPI simulation cases passing. See [verification evidence](release_checks/README.md) for logs, per-image counts, failure tests and the scope of the retained Vivado measurements.
+--- original/scripts/run_clgn_k256_ens2_sim.py
++++ release/scripts/run_clgn_k256_ens2_sim.py
+@@ -12,6 +12,7 @@
+ import shutil
+ import subprocess
+ import sys
++import tempfile
+ from pathlib import Path
+ 
+ REPO_ROOT = Path(__file__).resolve().parents[1]
+@@ -27,22 +28,43 @@
+     raise FileNotFoundError(f"Could not find {exe_name} on PATH (or set {env_key})")
+ 
+ 
+-def run_cmd(cmd, cwd: Path):
++def run_cmd(cmd, cwd: Path, log: Path, marker=None):
+     print("+", " ".join(str(c) for c in cmd), flush=True)
+-    res = subprocess.run(cmd, cwd=str(cwd), check=False)
+-    if res.returncode != 0:
+-        sys.exit(res.returncode)
++    # A zero simulator exit code alone does not prove test completion.
++    chunks = []
++    with log.open("w", encoding="utf8") as sink:
++        proc = subprocess.Popen(cmd, cwd=str(cwd), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
++                                text=True, errors="replace")
++        for line in proc.stdout:
++            chunks.append(line)
++            sink.write(line)
++            sink.flush()
++            print(line, end="", flush=True)
++        status = proc.wait()
++    output = "".join(chunks)
++    failed = any(word in output.upper() for word in ("ERROR:", "FATAL:", "TIMEOUT", "SIM_FAIL"))
++    if status != 0 or failed or (marker and marker not in output):
++        raise SystemExit(f"Simulation/build failed, exit={status}, log={log}")
+ 
+ 
+ def main():
+     ap = argparse.ArgumentParser()
+     ap.add_argument("--mode", choices=["all", "core", "spi"], default="all")
+     ap.add_argument("--out-dir", type=Path, default=REPO_ROOT / "reports/CLGN_K256_ENS2/sim")
++    ap.add_argument("--simulator", choices=["icarus", "verilator"], default="icarus")
++    ap.add_argument("--negative-tests", action="store_true", help="Require missing/corrupt expected data to fail")
+     args = ap.parse_args()
++    if args.negative_tests and os.name == "posix":
++        import resource
++        resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+ 
+-    iverilog = find_tool("IVERILOG", "iverilog")
+-    vvp = find_tool("VVP", "vvp")
++    if args.simulator == "icarus":
++        iverilog = find_tool("IVERILOG", "iverilog")
++        vvp = find_tool("VVP", "vvp")
++    else:
++        verilator = find_tool("VERILATOR", "verilator")
+     args.out_dir.mkdir(parents=True, exist_ok=True)
++    args.out_dir = args.out_dir.resolve()
+ 
+     mem_defs = [
+         '-DENS2_TREE_B0="rtl/mem/l02p_ens2/tree_b0.mem"',
+@@ -68,23 +90,47 @@
+         "rtl/l02/top_logic_l02.v",
+     ]
+ 
+-    if args.mode in ("all", "core"):
+-        out_vvp = args.out_dir / "sim_ens2_core.vvp"
+-        run_cmd(
+-            [iverilog, "-g2012", "-I", "rtl/mem/l02p_ens2", *mem_defs,
+-             "-o", str(out_vvp), *core_srcs, "tb/clgn_k256_ens2/tb_ens2_core.sv"],
+-            cwd=REPO_ROOT,
+-        )
+-        run_cmd([vvp, str(out_vvp)], cwd=REPO_ROOT)
+-
+-    if args.mode in ("all", "spi"):
+-        out_vvp = args.out_dir / "sim_ens2_top_spi.vvp"
+-        run_cmd(
+-            [iverilog, "-g2012", "-I", "rtl/mem/l02p_ens2", *mem_defs,
+-             "-o", str(out_vvp), *core_srcs, *spi_srcs, "tb/clgn_k256_ens2/tb_ens2_top_spi.sv"],
+-            cwd=REPO_ROOT,
+-        )
+-        run_cmd([vvp, str(out_vvp)], cwd=REPO_ROOT)
++    for mode, top, sources, marker in [
++        ("core", "tb_ens2_core", core_srcs, "ENS2_CORE_SIM_PASS (8/8 bit-exact)"),
++        ("spi", "tb_ens2_top_spi", core_srcs + spi_srcs, "ENS2_TOP_SPI_SIM_PASS (2/2 exact)"),
++    ]:
++        if args.mode not in ("all", mode):
++            continue
++        with tempfile.TemporaryDirectory(prefix="ens2_build_") as tmp:
++            if args.simulator == "icarus":
++                binary = args.out_dir / (top + ".vvp")
++                cmd = [iverilog, "-g2012", "-I", "rtl/mem/l02p_ens2", *mem_defs,
++                       "-s", top, "-o", str(binary), *sources, f"tb/clgn_k256_ens2/{top}.sv"]
++                invoke = [vvp, str(binary)]
++            else:
++                binary = Path(tmp) / ("V" + top)
++                cmd = [verilator, "--binary", "--timing", "-Wno-fatal", "-j", "3",
++                       "--Mdir", tmp, "--top-module", top, "-Irtl/mem/l02p_ens2",
++                       *mem_defs, *[str(REPO_ROOT / s) for s in sources],
++                       str(REPO_ROOT / f"tb/clgn_k256_ens2/{top}.sv")]
++                invoke = [str(binary)]
++            run_cmd(cmd, REPO_ROOT, args.out_dir / (mode + "_build.log"))
++            run_cmd(invoke, REPO_ROOT, args.out_dir / (mode + ".log"), marker)
++            if args.negative_tests:
++                bad = Path(tmp) / "corrupt.hex"
++                lines = (REPO_ROOT / "tb/fixtures/clgn_k256_ens2/expected.hex").read_text().splitlines()
++                fields = lines[0].split()
++                # Core checks the count. SPI checks the serialized class.
++                index = 1 if mode == "core" else 0
++                fields[index] = f"{int(fields[index],16)^1:x}"
++                lines[0] = " ".join(fields)
++                bad.write_text("\n".join(lines) + "\n")
++                for case, path, reason in [
++                    ("missing", Path(tmp) / "absent.hex", "Missing"),
++                    ("corrupt", bad, "Count/label mismatch" if mode == "core" else "LED mismatch"),
++                ]:
++                    res = subprocess.run([*invoke, "+expected=" + str(path)], cwd=REPO_ROOT,
++                                         capture_output=True, text=True, timeout=180)
++                    text = res.stdout + res.stderr
++                    (args.out_dir / (mode + "_" + case + ".log")).write_text(text, encoding="utf8")
++                    if res.returncode == 0 or reason not in text or marker in text:
++                        raise SystemExit(f"Negative test failed to reject {case}, exit={res.returncode}")
++                    print(f"NEGATIVE_PASS {mode} {case} exit={res.returncode}", flush=True)
+ 
+ 
+ if __name__ == "__main__":
+--- original/tb/clgn_k256_ens2/tb_ens2_core.sv
++++ release/tb/clgn_k256_ens2/tb_ens2_core.sv
+@@ -3,6 +3,10 @@
+ // Verifies 8 validation images: exact 4x13-bit summed GroupSum counts, labels, input bubbles,
+ // output backpressure stall, and mid-frame synchronous reset recovery.
+ module tb_ens2_core;
++    initial begin
++        #50000000;
++        $fatal(1, "Core global timeout");
++    end
+     localparam N_IMG = 8;
+     localparam CNTW  = 13;
+ 
+@@ -17,6 +21,8 @@
+     reg                 out_ready = 1'b1;
+     wire [1:0]          out_label;
+     wire [4*CNTW-1:0]   out_count;
++    reg [4*CNTW-1:0]   stalled_count;
++    reg [1:0]          stalled_label;
+ 
+     lgnp_core u_dut (
+         .clk_sys(clk_sys), .rst(rst),
+@@ -31,6 +37,7 @@
+     integer fd, i, p, cyc, errs, stall_cyc;
+     integer exp_lbl, exp_c0, exp_c1, exp_c2, exp_c3;
+     integer got_c0, got_c1, got_c2, got_c3;
++    string expected_path;
+ 
+     task send_image;
+         input integer idx;
+@@ -59,19 +66,22 @@
+ `else
+         $readmemh("tb/fixtures/clgn_k256_ens2/pixels.hex", pixels);
+ `endif
++        if (!$value$plusargs("expected=%s", expected_path)) begin
+ `ifdef ENS2_EXPECTED_HEX
+-        fd = $fopen(`ENS2_EXPECTED_HEX, "r");
++            expected_path = `ENS2_EXPECTED_HEX;
+ `else
+-        fd = $fopen("tb/fixtures/clgn_k256_ens2/expected.hex", "r");
++            expected_path = "tb/fixtures/clgn_k256_ens2/expected.hex";
+ `endif
++        end
++        fd = $fopen(expected_path, "r");
+         if (fd == 0) begin
+             $display("ERROR: cannot open expected.hex");
+-            $finish;
++            $fatal(1, "Missing expected counts");
+         end
+         for (i = 0; i < N_IMG; i = i + 1) begin
+             if ($fscanf(fd, "%x %x %x %x %x\n", exp_lbl, exp_c0, exp_c1, exp_c2, exp_c3) != 5) begin
+                 $display("ERROR: short read on expected.hex line %0d", i);
+-                $finish;
++                $fatal(1, "Short expected counts");
+             end
+             expected[i] = {exp_lbl[3:0], exp_c3[15:0], exp_c2[15:0], exp_c1[15:0], exp_c0[15:0]};
+         end
+@@ -107,7 +117,7 @@
+                         cyc = cyc + 1;
+                         if (cyc > 600000) begin
+                             $display("TIMEOUT on img %0d", i);
+-                            $finish;
++                            $fatal(1, "Core timeout");
+                         end
+                     end
+                 end
+@@ -115,12 +125,12 @@
+ 
+             if (i == 1) begin
+                 // Hold out_ready=0 for 10 cycles and verify out_valid & outputs stay stable
++                stalled_count = out_count;
++                stalled_label = out_label;
+                 for (stall_cyc = 0; stall_cyc < 10; stall_cyc = stall_cyc + 1) begin
+                     @(posedge clk_sys); #1;
+-                    if (!out_valid) begin
+-                        $display("FAIL: out_valid dropped during stall on img 1");
+-                        errs = errs + 1;
+-                    end
++                    if (out_valid !== 1'b1 || out_count !== stalled_count || out_label !== stalled_label)
++                        $fatal(1, "Output changed during stall");
+                 end
+                 out_ready = 1'b1;
+             end
+@@ -139,7 +149,7 @@
+             if (out_label !== exp_lbl[1:0] || got_c0 !== exp_c0 || got_c1 !== exp_c1 || got_c2 !== exp_c2 || got_c3 !== exp_c3) begin
+                 $display("FAIL img %0d: got lbl=%0d [%0d,%0d,%0d,%0d] exp lbl=%0d [%0d,%0d,%0d,%0d]",
+                     i, out_label, got_c0, got_c1, got_c2, got_c3, exp_lbl, exp_c0, exp_c1, exp_c2, exp_c3);
+-                errs = errs + 1;
++                $fatal(1, "Count/label mismatch");
+             end else begin
+                 $display("PASS img %0d: lbl=%0d counts=[%0d,%0d,%0d,%0d] cycles=%0d",
+                     i, out_label, got_c0, got_c1, got_c2, got_c3, cyc);
+@@ -151,7 +161,7 @@
+         if (errs == 0)
+             $display("ENS2_CORE_SIM_PASS (8/8 bit-exact)");
+         else
+-            $display("ENS2_CORE_SIM_FAIL (errs=%0d)", errs);
++            $fatal(1, "ENS2_CORE_SIM_FAIL (errs=%0d)", errs);
+         $finish;
+     end
+ endmodule
+--- original/tb/clgn_k256_ens2/tb_ens2_top_spi.sv
++++ release/tb/clgn_k256_ens2/tb_ens2_top_spi.sv
+@@ -1,6 +1,10 @@
+ `timescale 1ns/1ps
+ // Full-system SPI testbench for top_logic_l02 with 2-Model Sequential Ensemble k=256 core.
+ module tb_ens2_top_spi;
++    initial begin
++        #20000000;
++        $fatal(1, "SPI global timeout");
++    end
+     localparam N_IMG = 2;
+ 
+     reg clk_sys = 1'b0;
+@@ -20,12 +24,31 @@
+         .done(done), .led_r(led_r), .led_g(led_g), .led_b(led_b)
+     );
+ 
+-    reg [7:0] spi_bytes [0:N_IMG*3072-1];
++    // The shared fixture holds eight images. Only the first two are sent.
++    reg [7:0] spi_bytes [0:8*3072-1];
+     reg [3:0] exp_lbl [0:N_IMG-1];
+     integer fd, i, b, cyc, errs;
+     integer t_lbl, t0, t1, t2, t3;
+     reg [7:0] rx [0:5];
+     reg [31:0] meas_cycles;
++    string expected_path;
++    reg [31:0] ref_cycles [0:N_IMG-1];
++    reg [2:0] wanted_leds;
++    integer tick = 0, byte0_tick = -1, results_seen = 0;
++    // Observe the protocol events, independently of the DUT cycle counter.
++    always @(posedge clk_sys) begin
++        tick = tick + 1;
++        if (!rst) begin
++            if (u_dut.wr_en && u_dut.wr_addr == 0)
++                byte0_tick = tick;
++            if (u_dut.core_valid) begin
++                if (byte0_tick < 0 || results_seen >= N_IMG)
++                    $fatal(1, "Unexpected result or missing first-byte event");
++                ref_cycles[results_seen] = tick - byte0_tick;
++                results_seen = results_seen + 1;
++            end
++        end
++    end
+ 
+     task spi_xfer_byte;
+         input  [7:0] tx_b;
+@@ -52,13 +75,18 @@
+ `else
+         $readmemh("tb/fixtures/clgn_k256_ens2/spi_bytes.hex", spi_bytes);
+ `endif
++        if (!$value$plusargs("expected=%s", expected_path)) begin
+ `ifdef ENS2_EXPECTED_HEX
+-        fd = $fopen(`ENS2_EXPECTED_HEX, "r");
++            expected_path = `ENS2_EXPECTED_HEX;
+ `else
+-        fd = $fopen("tb/fixtures/clgn_k256_ens2/expected.hex", "r");
++            expected_path = "tb/fixtures/clgn_k256_ens2/expected.hex";
+ `endif
++        end
++        fd = $fopen(expected_path, "r");
++        if (fd == 0) $fatal(1, "Missing SPI expected file");
+         for (i = 0; i < N_IMG; i = i + 1) begin
+-            if ($fscanf(fd, "%x %x %x %x %x\n", t_lbl, t0, t1, t2, t3) != 5) $finish;
++            if ($fscanf(fd, "%x %x %x %x %x\n", t_lbl, t0, t1, t2, t3) != 5)
++                $fatal(1, "Short SPI expected file");
+             exp_lbl[i] = t_lbl[3:0];
+         end
+         $fclose(fd);
+@@ -86,7 +114,7 @@
+                 cyc = cyc + 1;
+                 if (cyc > 700000) begin
+                     $display("TIMEOUT waiting for done on img %0d", i);
+-                    $finish;
++                    $fatal(1, "SPI timeout");
+                 end
+             end
+ 
+@@ -102,6 +130,17 @@
+             repeat (10) @(posedge clk_sys);
+ 
+             meas_cycles = {rx[2], rx[3], rx[4], rx[5]};
++            case (exp_lbl[i])
++                0: wanted_leds = 3'b100;
++                1: wanted_leds = 3'b010;
++                2: wanted_leds = 3'b001;
++                3: wanted_leds = 3'b111;
++                default: $fatal(1, "Invalid expected label");
++            endcase
++            if (results_seen != i+1 || meas_cycles !== ref_cycles[i])
++                $fatal(1, "SPI cycle counter mismatch got=%0d expected=%0d", meas_cycles, ref_cycles[i]);
++            if ({led_r,led_g,led_b} !== wanted_leds)
++                $fatal(1, "LED mismatch");
+             if (rx[0] !== 8'h5A || rx[1] !== {6'd0, exp_lbl[i][1:0]} || done !== 1'b0) begin
+                 $display("FAIL SPI img %0d: hdr=0x%02x lbl=%0d (exp %0d) done=%b cyc=%0d",
+                     i, rx[0], rx[1], exp_lbl[i], done, meas_cycles);
+@@ -116,7 +155,7 @@
+         if (errs == 0)
+             $display("ENS2_TOP_SPI_SIM_PASS (2/2 exact)");
+         else
+-            $display("ENS2_TOP_SPI_SIM_FAIL (errs=%0d)", errs);
++            $fatal(1, "ENS2_TOP_SPI_SIM_FAIL (errs=%0d)", errs);
+         $finish;
+     end
+ endmodule

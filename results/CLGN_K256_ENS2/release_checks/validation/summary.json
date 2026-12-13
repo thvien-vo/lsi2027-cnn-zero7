@@ -1,0 +1,34 @@
+{
+  "split": "validation_only",
+  "n_images": 2000,
+  "official_test_evaluated": false,
+  "rule": "sum integer counts, argmax selects lowest index on ties",
+  "selection": "frozen raw ep36 and light ep71; no model or hyperparameter search",
+  "python": "3.13.2",
+  "numpy": "2.5.4",
+  "torch": "2.15.0+cpu",
+  "device": "cpu",
+  "sha256": {
+    "dataset": "38a151b1b389b18b531712bd87d10aed037c1b3247edfcdfdbedf4d81d00592c",
+    "split": "a91a83490966ad5192faa74594a5dcafced39bf2de0edb8934d378bdb2455665",
+    "checkpoint0": "8490c443983bc7cf3452acabe9ce1da339ef386527bcfad62d42e78148b97b36",
+    "checkpoint1": "60360fb4270dd1a18b7445ccef9a1f9162405943e3771c6f78452e611f3ad563"
+  },
+  "validation_xy_sha256": "ba3c3694a2bff49019f1dfe33362369d1a483160e2bf8062439c24ed575b32ab",
+  "results": {
+    "model0": {
+      "correct": 1388,
+      "accuracy_pct": 69.39999999999999
+    },
+    "model1": {
+      "correct": 1368,
+      "accuracy_pct": 68.4
+    },
+    "ensemble": {
+      "correct": 1420,
+      "accuracy_pct": 71.0
+    }
+  },
+  "torch_hard_vs_numpy_counts_first_batch": 16,
+  "predictions_sha256": "285e3addba93ac147cbe84d861ccaa077f1a76ab127730b74ee02e0169849927"
+}
