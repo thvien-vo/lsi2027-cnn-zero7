@@ -406,6 +406,22 @@ wired into the full ZERO7 board wrapper (`top_zero7_l02` with SPI Mode 0,
 `img_buffer`, 20→100 MHz MMCM and RGB LEDs), achieving **71.00% hard validation
 accuracy (+10.60 pp)** with **0 DSP48E1** and **full-board 100 MHz timing closure**.
 
+### Sequential ensemble architecture
+
+<p align="center">
+  <img src="results/figures/clgn_k256_ens2.png" alt="CLGN k256 ensemble with Model 0 followed by Model 1 on one shared folded inference core, shared ping-pong RAM, operation ROMs, retained class counters and final argmax" width="1100">
+</p>
+
+[Vector diagram](results/figures/clgn_k256_ens2.svg) ·
+[Graphviz source and render commands](figures/clgn_k256_ens2.dot).
+
+The same image is encoded with the learned thresholds of both models. Model 0
+runs first on the shared folded engine. The controller then selects Model 1's
+operations and hash-wire seeds, reuses the ping-pong buffers, and keeps the class
+counters. Model 1 adds its votes to those counters. After both passes, argmax
+selects the class from the four summed counts, with the lowest index winning a tie.
+The orange strip shows the execution order on that one engine.
+
 ### Architectural and training upgrades over `k=16` CLGN
 
 | Area | `k=16` CLGN baseline | **`clgn-k256-ens2`** |
