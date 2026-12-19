@@ -24,5 +24,5 @@ $PY python/z7/train.py qat --init python/out/z7/float_z7m_32-64-96_s$SEED/best.p
 $PY python/z7/final_test.py --run python/out/z7/qat_z7s_16-32-64_s$SEED
 $PY python/z7/final_test.py --run python/out/z7/qat_z7m_32-64-96_s$SEED
 
-# 4. numbers for tasks/Z7_train_<date>.md
+# 4. numbers for tasks/Z7_tables_<date>.md
 $PY python/z7/report.py

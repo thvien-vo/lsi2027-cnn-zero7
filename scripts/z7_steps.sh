@@ -6,7 +6,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 PY=${PY:-python3}
 CINIC=${CINIC:-python/out/z7/cinic10_imagenet_4cls.npz}
-T4=${T4:-python/out/l02_teacher.pt}                      # ResNet-18, 4-class, same split
+T4=${T4:-python/out/z7/teacher_r18_c4.pt}                # ResNet-18, 4-class, same split
+# get it with: git show origin/l02-clgn:python/out/l02_teacher.pt > python/out/z7/teacher_r18_c4.pt
 T10=${T10:-python/out/z7/teacher_wrn16_4_c10.pt}
 Z=python/out/z7
 
@@ -18,7 +19,8 @@ case "${1:-}" in
     $PY python/z7/teacher.py --arch wrn --classes 10 --epochs 200 --out "$T10" ;;
   kd)       # step 3b: KD from the 4-class and the 10-class teacher; compare with the tuned no-KD baseline
     $PY python/z7/train.py float --arch z7m --seed 2027 --epochs 150 --teacher "$T4" --run float_z7m_32-64-96_kd4_s2027
-    $PY python/z7/train.py float --arch z7m --seed 2027 --epochs 150 --teacher "$T10" --run float_z7m_32-64-96_kd10_s2027 ;;
+    $PY python/z7/train.py float --arch z7m --seed 2027 --epochs 150 --teacher "$T10" --run float_z7m_32-64-96_kd10_s2027
+    for k in kd4 kd10; do $PY python/z7/train.py qat --init $Z/float_z7m_32-64-96_${k}_s2027/best.pt --seed 2027; done ;;
   augmix)   # step 5: light AugMix on 30% of each batch (keep only if clean test drops <= 0.3 points)
     $PY python/z7/train.py float --arch z7m --seed 2027 --epochs 150 --augmix 0.3
     $PY python/z7/train.py qat --init $Z/float_z7m_32-64-96_am0.3_s2027/best.pt --seed 2027 --augmix 0.3 ;;
@@ -31,13 +33,13 @@ case "${1:-}" in
   c10)      # side experiment: train on 10 classes, deploy the 4 animal outputs
     $PY python/z7/train.py float --arch z7m --classes 10 --seed 2027 --epochs 150
     $PY python/z7/train.py qat --init $Z/float_z7m_32-64-96_c10_s2027/best.pt --seed 2027 ;;
-  seeds)    # step 6: 3 seeds of the final recipe; EXTRA = winning options shared by both stages
-            # (--cinic FILE, --teacher FILE, --augmix P); float-only options go in FEXTRA
-    EXTRA=${EXTRA:-}
+  seeds)    # step 6: 3 seeds of the final recipe; WIDTHS picks the config, EXTRA = options shared by
+            # both stages (--cinic FILE, --teacher FILE, --augmix P); float-only options go in FEXTRA
+    W=${WIDTHS:-32 64 96}; t=${W// /-}; EXTRA=${EXTRA:-}
     for s in 2027 2028 2029; do
-      $PY python/z7/train.py float --arch z7m --seed $s --epochs 150 $EXTRA ${FEXTRA:-} --run float_final_z7m_s$s --overwrite
-      $PY python/z7/train.py qat --init $Z/float_final_z7m_s$s/best.pt --seed $s $EXTRA --run qat_final_z7m_s$s --overwrite
-      $PY python/z7/final_test.py --run $Z/qat_final_z7m_s$s
+      $PY python/z7/train.py float --arch z7m --widths $W --seed $s --epochs 150 $EXTRA ${FEXTRA:-} --run final_float_${t}_s$s
+      $PY python/z7/train.py qat --init $Z/final_float_${t}_s$s/best.pt --seed $s $EXTRA --run final_qat_${t}_s$s
+      $PY python/z7/final_test.py --run $Z/final_qat_${t}_s$s
     done
     $PY python/z7/report.py ;;
   z7l)      # optional: Z7-M + residual block (float + fake-quant only; no integer export yet)

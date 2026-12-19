@@ -30,7 +30,7 @@ All configs must stay under 0.9 Mbit of weights (checked before training).
 python3 python/z7/selftest.py                     # Z7_SELFTEST_PASS (CPU, ~30 s, synthetic data)
 bash scripts/z7_week1.sh                          # float + LSQ W4A8 of Z7-S and Z7-M, test, report
 bash scripts/z7_steps.sh cinic|teacher|kd|augmix|sweep|c10|seeds|z7l
-python3 python/z7/report.py                       # tasks/Z7_train_<date>.md (git-ignored)
+python3 python/z7/report.py                       # tasks/Z7_tables_<date>.md (git-ignored)
 python3 python/z7/webcam.py --root PHOTOS --eval-run python/out/z7/<qat run>
 ```
 

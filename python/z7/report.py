@@ -1,9 +1,9 @@
 """Collect every Z7 run into one Markdown table (the numbers part of the task report).
 
 Reads python/out/z7/*/result.json (+ test_result.json when the test set was opened) and writes
-tasks/Z7_train_<date>.md (tasks/ is git-ignored: internal report). Groups QAT runs that differ
+tasks/Z7_tables_<date>.md (tasks/ is git-ignored; the written report links to it). Groups QAT runs that differ
 only in the seed and prints mean +- std. The prose part of the report is written by hand.
-Usage: python python/z7/report.py [--out tasks/Z7_train_2026-12-25.md]
+Usage: python python/z7/report.py [--out tasks/Z7_tables_2026-12-25.md]
 """
 
 import argparse
@@ -25,7 +25,7 @@ def pct(v):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default=os.path.join(ROOT, "tasks", f"Z7_train_{time.strftime('%Y-%m-%d')}.md"))
+    ap.add_argument("--out", default=os.path.join(ROOT, "tasks", f"Z7_tables_{time.strftime('%Y-%m-%d')}.md"))
     args = ap.parse_args()
     runs = []
     for rj in sorted(glob.glob(os.path.join(OUT, "*", "result.json"))):
