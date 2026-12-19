@@ -29,6 +29,8 @@ def main():
     args = ap.parse_args()
     runs = []
     for rj in sorted(glob.glob(os.path.join(OUT, "*", "result.json"))):
+        if os.path.basename(os.path.dirname(rj)).startswith("selftest_"):
+            continue                                  # synthetic-data self-test runs are not results
         r = json.load(open(rj))
         tj = os.path.join(os.path.dirname(rj), "test_result.json")
         r["test"] = json.load(open(tj)) if os.path.exists(tj) else None

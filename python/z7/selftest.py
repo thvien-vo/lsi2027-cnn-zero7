@@ -78,7 +78,7 @@ def main():
             w2 = open(os.path.join(ROOT, "python", "out", "z7", f"selftest_qat_{arch}", "export", "conv2_w.mem")).read().split()
             assert all(len(t) == 1 for t in w2), "conv2 must be exported as int4 (1 hex digit)"
         out = run(["python/z7/report.py", "--out", os.path.join(td, "report.md")])
-        assert "REPORT_DONE" in out
+        assert "REPORT_DONE" in out and "selftest_" not in open(os.path.join(td, "report.md")).read()
     print("Z7_SELFTEST_PASS")
 
 
