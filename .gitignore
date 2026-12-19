@@ -11,3 +11,6 @@ tb/results.xml
 
 # Result logs that are published
 !results/**/*.log
+
+# internal reports (not pushed)
+tasks/
