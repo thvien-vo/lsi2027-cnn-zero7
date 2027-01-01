@@ -612,7 +612,7 @@ For example, in PowerShell, set `$env:W1A2_DATA_ROOT` to that directory, then ru
 
 - **Board testing pending:** both `100 MHz` and `120 MHz` bitstreams are Vivado-routed (`0` DRC/Methodology) and simulated, not yet measured on physical ZERO7 + Raspberry Pi 5 hardware.
 - **120 MHz netlist/SAIF pending:** XSim post-route netlist and SAIF power were measured on `100 MHz`; `120 MHz` currently uses vectorless power and XDC/RTL SPI checks.
-- **Planned for W1A2-R3.** Evaluate a four-bit XNOR stem and an INT8 classification head in RTL.
+- **W1A2-R3.** The four-bit XNOR stem and the INT8 classification head are in RTL, and view 0 is computed while the image arrives: [results/W1A2_R3](results/W1A2_R3/README.md). Board steps: [host](host/README.md).
 
 ### `W1A2-R2` source map
 
