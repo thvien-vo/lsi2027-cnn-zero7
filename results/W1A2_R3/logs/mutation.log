@@ -1,0 +1,30 @@
+weight bit, first conv: detected, TRACE FAIL view 0 layer 1 addr 9 got 08010101 want 08010102
+stem plane bit, group A: detected, TRACE FAIL view 0 layer 0 addr 0 got 47512c00 want 47512c01
+stem plane bit, group B: detected, TRACE FAIL view 0 layer 0 addr 1116 got 86111c14 want 86111c15
+stem weight words not reused: detected, TRACE FAIL view 0 layer 0 addr 0 got 3cf3cf3c want 47512c01
+stem shift by two: detected, TRACE FAIL view 0 layer 0 addr 0 got f0ffc00c want 47512c01
+stem threshold window: detected, TRACE FAIL view 0 layer 0 addr 0 got ffffffff want 47512c01
+stem padding value: detected, TRACE FAIL view 0 layer 0 addr 0 got 38080038 want 47512c01
+threshold >= to >: detected, TRACE FAIL view 0 layer 0 addr 24 got 0f113009 want 0f113409
+pair carry lost: detected, TRACE FAIL view 0 layer 0 addr 0 got 00000000 want 47512c01
+average rounding: detected, TRACE FAIL view 0 layer 3 addr 0 got 00004820 want 00040414
+head weight bit: detected, SCORE FAIL image 0 view 0 class 0 got 719 want 682
+head weights one channel off: detected, SCORE FAIL image 0 view 0 class 0 got -906 want 682
+head digit shift lost: detected, SCORE FAIL image 0 view 0 class 0 got 706 want 682
+bias not added: detected, SCORE FAIL image 0 view 0 class 0 got 22 want 682
+sums not cleared: detected, SCORE FAIL image 0 view 0 class 0 got 2475 want 682
+rows not waited for: detected, SCORE FAIL image 1 view 0 class 0 got 3145 want 1793
+row counter not restarted: detected, timeout
+band starts two rows late: detected, TRACE FAIL view 0 layer 1 addr 864 got 02440004 want 0a640040
+band ends one row too far: detected, trace word count 19936
+commit ignored: detected, VIEW FAIL result before commit
+abort ignored: detected, VIEW FAIL image 0 stopped before view 0
+flip off: detected, TRACE FAIL view 1 layer 0 addr 0 got 47512c01 want 4ba22d01
+shifted view edge: detected, TRACE FAIL view 2 layer 0 addr 90 got 1b113006 want 47112006
+margin >= to >: detected, RULE FAIL image 1 got 4 want 1
+M1 one too low: detected, RULE FAIL image 1 got 1 want 4
+M2 one too low: detected, RULE FAIL image 3 got 2 want 4
+second best not updated: detected, PASSES FAIL image 2 got 0/1 want 0/2
+tie takes the higher class: detected, LABEL FAIL image 0 got 3 want 0
+no fault, ties: SURVIVED
+28 of 28 faults detected, unchanged design with four equal scores: ok

@@ -1,0 +1,8 @@
+image 6 passes 4 SCLK half 20 ns, byte0 to result 665963 cycles = 5.5495 ms
+image 7 passes 1 SCLK half 30 ns, byte0 to result 265960 cycles = 2.2162 ms
+image 8 passes 1 SCLK half 20 ns, byte0 to result 207002 cycles = 1.7249 ms
+image 9 passes 1 SCLK half 30 ns, byte0 to result 265960 cycles = 2.2162 ms
+image 10 passes 1 SCLK half 20 ns, byte0 to result 207002 cycles = 1.7249 ms
+image 11 passes 1 SCLK half 30 ns, byte0 to result 265960 cycles = 2.2162 ms
+SPI_PASS images 6..11 clk_sys period 8333 ps
+- tb_spi_r3.sv:76: Verilog $finish
