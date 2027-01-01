@@ -1,0 +1,6 @@
+WNS 1.109 ns, WHS 0.017 ns
+LUT | Slice LUTs                 |  8345 |     0 |          0 |     14600 | 57.16 |
+FF | Slice Registers            | 10606 |     0 |          0 |     29200 | 36.32 |
+BRAM | Block RAM Tile    |   37 |     0 |          0 |        45 | 82.22 |
+DSP | DSPs      |    0 |     0 |          0 |        80 |  0.00 |
+TIMING_MET
