@@ -1,0 +1,39 @@
+data OK: SHA-256 of images.bin, golden.bin and true.bin match meta.json
+--- image speed 10000000 Hz, result speed 3125000 Hz, 1000 images
+  500/1000 images: match 500, mismatch 0, errors 0
+  1000/1000 images: match 1000, mismatch 0, errors 0
+images            1000 of 1000
+match with golden 1000, mismatch 0
+errors            0 (timeout 0, header 0, label 0, not_cleared 0, not_ready 0, io 0)
+accuracy          816/1000 = 81.60% against the true labels (an error counts as wrong)
+cycles            min 371589, median 371662, max 372626
+estimated SCLK    9908409 Hz (requested 10000000 Hz)
+round trip        median 3.797 ms, p99 3.808 ms
+time parts        median: image transfer 2.555 ms, wait for done 1.200 ms, result read 0.042 ms
+BENCH speed=10000000 read_speed=3125000 images=1000 match=1000 mismatch=0 errors=0 correct=816 accuracy=81.60%
+data OK: SHA-256 of images.bin, golden.bin and true.bin match meta.json
+--- image speed 10000000 Hz, result speed 6250000 Hz, 1000 images
+  500/1000 images: match 500, mismatch 0, errors 0
+  1000/1000 images: match 1000, mismatch 0, errors 0
+images            1000 of 1000
+match with golden 1000, mismatch 0
+errors            0 (timeout 0, header 0, label 0, not_cleared 0, not_ready 0, io 0)
+accuracy          816/1000 = 81.60% against the true labels (an error counts as wrong)
+cycles            min 371607, median 371805, max 372522
+estimated SCLK    9902698 Hz (requested 10000000 Hz)
+round trip        median 3.803 ms, p99 3.813 ms
+time parts        median: image transfer 2.577 ms, wait for done 1.188 ms, result read 0.037 ms
+BENCH speed=10000000 read_speed=6250000 images=1000 match=1000 mismatch=0 errors=0 correct=816 accuracy=81.60%
+data OK: SHA-256 of images.bin, golden.bin and true.bin match meta.json
+--- image speed 10000000 Hz, result speed 12500000 Hz, 1000 images
+  500/1000 images: match 500, mismatch 0, errors 0
+  1000/1000 images: match 1000, mismatch 0, errors 0
+images            1000 of 1000
+match with golden 1000, mismatch 0
+errors            0 (timeout 0, header 0, label 0, not_cleared 0, not_ready 0, io 0)
+accuracy          816/1000 = 81.60% against the true labels (an error counts as wrong)
+cycles            min 371510, median 371625, max 372536
+estimated SCLK    9909888 Hz (requested 10000000 Hz)
+round trip        median 3.790 ms, p99 3.796 ms
+time parts        median: image transfer 2.555 ms, wait for done 1.202 ms, result read 0.033 ms
+BENCH speed=10000000 read_speed=12500000 images=1000 match=1000 mismatch=0 errors=0 correct=816 accuracy=81.60%

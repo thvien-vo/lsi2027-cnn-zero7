@@ -1,0 +1,19 @@
+data OK: SHA-256 of images.bin, golden.bin and true.bin match meta.json
+--- image speed 1000000 Hz, result speed 1000000 Hz, 4000 images
+  500/4000 images: match 500, mismatch 0, errors 0
+  1000/4000 images: match 1000, mismatch 0, errors 0
+  1500/4000 images: match 1500, mismatch 0, errors 0
+  2000/4000 images: match 2000, mismatch 0, errors 0
+  2500/4000 images: match 2500, mismatch 0, errors 0
+  3000/4000 images: match 3000, mismatch 0, errors 0
+  3500/4000 images: match 3500, mismatch 0, errors 0
+  4000/4000 images: match 4000, mismatch 0, errors 0
+images            4000 of 4000
+match with golden 4000, mismatch 0
+errors            0 (timeout 0, header 0, label 0, not_cleared 0, not_ready 0, io 0)
+accuracy          3266/4000 = 81.65% against the true labels (an error counts as wrong)
+cycles            min 2583470, median 2583872, max 2585125
+estimated SCLK    998634 Hz (requested 1000000 Hz)
+round trip        median 25.994 ms, p99 26.015 ms
+time parts        median: image transfer 24.728 ms, wait for done 1.178 ms, result read 0.088 ms
+BENCH speed=1000000 read_speed=1000000 images=4000 match=4000 mismatch=0 errors=0 correct=3266 accuracy=81.65%

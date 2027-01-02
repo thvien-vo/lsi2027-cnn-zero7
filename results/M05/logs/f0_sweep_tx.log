@@ -1,0 +1,97 @@
+data OK: SHA-256 of images.bin, golden.bin and true.bin match meta.json
+--- image speed 2000000 Hz, result speed 1000000 Hz, 1000 images
+  500/1000 images: match 500, mismatch 0, errors 0
+  1000/1000 images: match 1000, mismatch 0, errors 0
+images            1000 of 1000
+match with golden 1000, mismatch 0
+errors            0 (timeout 0, header 0, label 0, not_cleared 0, not_ready 0, io 0)
+accuracy          816/1000 = 81.60% against the true labels (an error counts as wrong)
+cycles            min 1354495, median 1354839, max 1355367
+estimated SCLK    1995568 Hz (requested 2000000 Hz)
+round trip        median 13.696 ms, p99 13.711 ms
+time parts        median: image transfer 12.428 ms, wait for done 1.181 ms, result read 0.087 ms
+BENCH speed=2000000 read_speed=1000000 images=1000 match=1000 mismatch=0 errors=0 correct=816 accuracy=81.60%
+--- image speed 4000000 Hz, result speed 1000000 Hz, 1000 images
+  500/1000 images: match 500, mismatch 0, errors 0
+  1000/1000 images: match 1000, mismatch 0, errors 0
+images            1000 of 1000
+match with golden 1000, mismatch 0
+errors            0 (timeout 0, header 0, label 0, not_cleared 0, not_ready 0, io 0)
+accuracy          816/1000 = 81.60% against the true labels (an error counts as wrong)
+cycles            min 740739, median 740883, max 741704
+estimated SCLK    3980738 Hz (requested 4000000 Hz)
+round trip        median 7.553 ms, p99 7.567 ms
+time parts        median: image transfer 6.283 ms, wait for done 1.184 ms, result read 0.086 ms
+BENCH speed=4000000 read_speed=1000000 images=1000 match=1000 mismatch=0 errors=0 correct=816 accuracy=81.60%
+--- image speed 8000000 Hz, result speed 1000000 Hz, 1000 images
+  500/1000 images: match 500, mismatch 0, errors 0
+  1000/1000 images: match 1000, mismatch 0, errors 0
+images            1000 of 1000
+match with golden 1000, mismatch 0
+errors            0 (timeout 0, header 0, label 0, not_cleared 0, not_ready 0, io 0)
+accuracy          816/1000 = 81.60% against the true labels (an error counts as wrong)
+cycles            min 445218, median 445343, max 445865
+estimated SCLK    7638543 Hz (requested 8000000 Hz)
+round trip        median 4.587 ms, p99 4.598 ms
+time parts        median: image transfer 3.315 ms, wait for done 1.187 ms, result read 0.086 ms
+BENCH speed=8000000 read_speed=1000000 images=1000 match=1000 mismatch=0 errors=0 correct=816 accuracy=81.60%
+--- image speed 10000000 Hz, result speed 1000000 Hz, 1000 images
+  500/1000 images: match 500, mismatch 0, errors 0
+  1000/1000 images: match 1000, mismatch 0, errors 0
+images            1000 of 1000
+match with golden 1000, mismatch 0
+errors            0 (timeout 0, header 0, label 0, not_cleared 0, not_ready 0, io 0)
+accuracy          816/1000 = 81.60% against the true labels (an error counts as wrong)
+cycles            min 371731, median 371847, max 372722
+estimated SCLK    9901022 Hz (requested 10000000 Hz)
+round trip        median 3.852 ms, p99 3.859 ms
+time parts        median: image transfer 2.579 ms, wait for done 1.187 ms, result read 0.085 ms
+BENCH speed=10000000 read_speed=1000000 images=1000 match=1000 mismatch=0 errors=0 correct=816 accuracy=81.60%
+--- image speed 12500000 Hz, result speed 1000000 Hz, 1000 images
+  500/1000 images: match 500, mismatch 0, errors 0
+  1000/1000 images: match 1000, mismatch 0, errors 0
+images            1000 of 1000
+match with golden 1000, mismatch 0
+errors            0 (timeout 0, header 0, label 0, not_cleared 0, not_ready 0, io 0)
+accuracy          816/1000 = 81.60% against the true labels (an error counts as wrong)
+cycles            min 322767, median 322840, max 325024
+estimated SCLK    12337731 Hz (requested 12500000 Hz)
+round trip        median 3.360 ms, p99 3.368 ms
+time parts        median: image transfer 2.085 ms, wait for done 1.190 ms, result read 0.085 ms
+BENCH speed=12500000 read_speed=1000000 images=1000 match=1000 mismatch=0 errors=0 correct=816 accuracy=81.60%
+--- image speed 16000000 Hz, result speed 1000000 Hz, 1000 images
+  500/1000 images: match 500, mismatch 0, errors 0
+  1000/1000 images: match 1000, mismatch 0, errors 0
+images            1000 of 1000
+match with golden 1000, mismatch 0
+errors            0 (timeout 0, header 0, label 0, not_cleared 0, not_ready 0, io 0)
+accuracy          816/1000 = 81.60% against the true labels (an error counts as wrong)
+cycles            min 297700, median 297785, max 298558
+estimated SCLK    14113538 Hz (requested 16000000 Hz)
+round trip        median 3.108 ms, p99 3.117 ms
+time parts        median: image transfer 1.834 ms, wait for done 1.190 ms, result read 0.085 ms
+BENCH speed=16000000 read_speed=1000000 images=1000 match=1000 mismatch=0 errors=0 correct=816 accuracy=81.60%
+--- image speed 20000000 Hz, result speed 1000000 Hz, 1000 images
+  500/1000 images: match 500, mismatch 0, errors 0
+  1000/1000 images: match 1000, mismatch 0, errors 0
+images            1000 of 1000
+match with golden 1000, mismatch 0
+errors            0 (timeout 0, header 0, label 0, not_cleared 0, not_ready 0, io 0)
+accuracy          816/1000 = 81.60% against the true labels (an error counts as wrong)
+cycles            min 248601, median 248653, max 249280
+estimated SCLK    19663524 Hz (requested 20000000 Hz)
+round trip        median 2.609 ms, p99 2.621 ms
+time parts        median: image transfer 1.326 ms, wait for done 1.199 ms, result read 0.083 ms
+BENCH speed=20000000 read_speed=1000000 images=1000 match=1000 mismatch=0 errors=0 correct=816 accuracy=81.60%
+--- image speed 25000000 Hz, result speed 1000000 Hz, 1000 images
+  500/1000 images: match 500, mismatch 0, errors 0
+  1000/1000 images: match 1000, mismatch 0, errors 0
+images            1000 of 1000
+match with golden 1000, mismatch 0
+errors            0 (timeout 0, header 0, label 0, not_cleared 0, not_ready 0, io 0)
+accuracy          816/1000 = 81.60% against the true labels (an error counts as wrong)
+cycles            min 224093, median 224139, max 224589
+estimated SCLK    24463297 Hz (requested 25000000 Hz)
+round trip        median 2.363 ms, p99 2.367 ms
+time parts        median: image transfer 1.081 ms, wait for done 1.200 ms, result read 0.082 ms
+BENCH speed=25000000 read_speed=1000000 images=1000 match=1000 mismatch=0 errors=0 correct=816 accuracy=81.60%
