@@ -1,0 +1,22 @@
+﻿
+****** xsim v2022.2 (64-bit)
+  **** SW Build 3671981 on Fri Oct 14 05:00:03 MDT 2022
+  **** IP Build 3669848 on Fri Oct 14 08:30:02 MDT 2022
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+
+source xsim.dir/pwr/xsim_script.tcl
+# xsim {pwr} -autoloadwcfg -tclbatch {power_sim.tcl}
+Time resolution is 1 ps
+source power_sim.tcl
+## open_saif workload.saif
+get_objects: Time (s): cpu = 00:00:02 ; elapsed = 00:00:06 . Memory (MB): peak = 239.242 ; gain = 0.000
+## log_saif [get_objects -r /tb_power/u_logic/*]
+## run all
+POWER_PASS image 4 passes 4 cycles 644815, 6.448805 ms
+$finish called at time : 6448805 ns : File "temp/R2PWR_eb0a0044/tb_power.sv" Line 25
+run: Time (s): cpu = 00:00:00 ; elapsed = 00:27:21 . Memory (MB): peak = 239.242 ; gain = 0.000
+## close_saif
+close_saif: Time (s): cpu = 00:00:00 ; elapsed = 00:00:06 . Memory (MB): peak = 239.242 ; gain = 0.000
+## quit
+INFO: xsimkernel Simulation Memory Usage: 259224 KB (Peak: 259224 KB), Simulation CPU Usage: 400233 ms
+INFO: [Common 17-206] Exiting xsim at Fri Dec 18 14:27:56 2026...

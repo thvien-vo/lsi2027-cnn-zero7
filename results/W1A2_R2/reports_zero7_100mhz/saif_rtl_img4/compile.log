@@ -1,0 +1,22 @@
+﻿INFO: [VRFC 10-2263] Analyzing Verilog file "temp/R2PWR_eb0a0044/w1a2_core.v" into library work
+INFO: [VRFC 10-311] analyzing module w1a2_core
+INFO: [VRFC 10-2263] Analyzing Verilog file "temp/R2PWR_eb0a0044/w1a2_pe.v" into library work
+INFO: [VRFC 10-311] analyzing module w1a2_pe
+INFO: [VRFC 10-2263] Analyzing Verilog file "temp/R2PWR_eb0a0044/rom_bank.v" into library work
+INFO: [VRFC 10-311] analyzing module rom_bank
+INFO: [VRFC 10-2263] Analyzing Verilog file "temp/R2PWR_eb0a0044/feat_ram.v" into library work
+INFO: [VRFC 10-311] analyzing module feat_ram
+INFO: [VRFC 10-2263] Analyzing Verilog file "temp/R2PWR_eb0a0044/img_ram.v" into library work
+INFO: [VRFC 10-311] analyzing module img_ram
+INFO: [VRFC 10-2263] Analyzing Verilog file "temp/R2PWR_eb0a0044/spi_frame.v" into library work
+INFO: [VRFC 10-311] analyzing module spi_frame
+INFO: [VRFC 10-2263] Analyzing Verilog file "temp/R2PWR_eb0a0044/spi_slave.v" into library work
+INFO: [VRFC 10-311] analyzing module spi_slave
+INFO: [VRFC 10-2263] Analyzing Verilog file "temp/R2PWR_eb0a0044/sync2ff.v" into library work
+INFO: [VRFC 10-311] analyzing module sync2ff
+INFO: [VRFC 10-2263] Analyzing Verilog file "temp/R2PWR_eb0a0044/top_logic_w1a2.v" into library work
+INFO: [VRFC 10-311] analyzing module top_logic_w1a2
+INFO: [VRFC 10-2263] Analyzing Verilog file "D:/Xilinx/Vivado/2022.2/data/verilog/src/glbl.v" into library work
+INFO: [VRFC 10-311] analyzing module glbl
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "temp/R2PWR_eb0a0044/tb_power.sv" into library work
+INFO: [VRFC 10-311] analyzing module tb_power

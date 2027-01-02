@@ -1,0 +1,67 @@
+﻿
+****** Vivado v2022.2 (64-bit)
+  **** SW Build 3671981 on Fri Oct 14 05:00:03 MDT 2022
+  **** IP Build 3669848 on Fri Oct 14 08:30:02 MDT 2022
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+
+source read.tcl
+# open_checkpoint routed.dcp
+Command: open_checkpoint routed.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.032 . Memory (MB): peak = 312.039 ; gain = 0.000
+INFO: [Device 21-403] Loading part xc7s25csga225-1
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.119 . Memory (MB): peak = 775.098 ; gain = 0.000
+INFO: [Netlist 29-17] Analyzing 1678 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2022.2
+INFO: [Project 1-570] Preparing netlist for logic optimization
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Constraints 18-5170] The checkpoint was created with non-default parameter values which do not match the current Vivado settings.  Mismatching parameters are:
+  general.maxThreads
+INFO: [Project 1-853] Binary constraint restore complete.
+Reading XDEF placement.
+Reading placer database...
+Reading XDEF routing.
+Read XDEF Files: Time (s): cpu = 00:00:00 ; elapsed = 00:00:01 . Memory (MB): peak = 1425.793 ; gain = 8.297
+Restored from archive | CPU: 0.000000 secs | Memory: 0.000000 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00 ; elapsed = 00:00:01 . Memory (MB): peak = 1425.793 ; gain = 8.297
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.004 . Memory (MB): peak = 1425.793 ; gain = 0.000
+INFO: [Project 1-111] Unisim Transformation Summary:
+  A total of 544 instances were transformed.
+  RAM32M => RAM32M (RAMD32(x6), RAMS32(x2)): 512 instances
+  RAM32X1D => RAM32X1D (RAMD32(x2)): 32 instances
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2022.2 (64-bit) build 3671981
+OpenCheckpoint Checksum | Checksum: 137470419
+----- Checksum: PlaceDB: 7d001eb8 ShapeSum: 219e1686 RouteDB: 98a8cedb 
+open_checkpoint: Time (s): cpu = 00:00:04 ; elapsed = 00:00:20 . Memory (MB): peak = 1429.852 ; gain = 1117.812
+# foreach i {1 2} {
+# reset_switching_activity -all
+# read_saif -strip_path tb_netlist/dut -out_file unmatched$i.rpt image$i.saif
+# report_power -file power_saif_netlist_image$i.rpt
+# }
+INFO: [Power 33-167] Parsing SAIF file image1.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file image1.saif
+INFO: [Power 33-26] Design nets matched = 27002 of 28346
+Command: report_power -file power_saif_netlist_image1.rpt
+95% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+3 Infos, 1 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+INFO: [Power 33-167] Parsing SAIF file image2.saif
+WARNING: [Power 33-330] Read_saif is trying to annotate activities on clock net and this will be ignored. Users shall manually specify clock net frequency using sdc timing constraints(e.g. create_clock)
+INFO: [Power 33-177] SAIF annotation done from file image2.saif
+INFO: [Power 33-26] Design nets matched = 27002 of 28346
+Command: report_power -file power_saif_netlist_image2.rpt
+95% of nets annotated
+Doing probabilistic computation for the remaining nets
+
+6 Infos, 2 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+INFO: [Common 17-206] Exiting Vivado at Fri Dec 18 16:17:20 2026...
