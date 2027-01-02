@@ -223,28 +223,36 @@ Both are additions to the int8 network above, which stays the network verified o
 A ResNet with 1-bit weights and 2-bit activations, built on the W1A2-R2 network. It uses no DSP: a convolution is an XNOR and a popcount. Details, limits and commands: [`docs/r3.md`](docs/r3.md).
 
 <p align="center">
-  <img src="docs/figures/r3_network.png" alt="W1A2-R3 network: image, first layer with 4-bit weights, six residual blocks with 48, 80, 96 and 128 channels, int8 head and label, and the structure of the identity and downsampling blocks" width="900">
+  <img src="docs/figures/r3_network.png" alt="W1A2-R3 network: image, first layer with 4-bit weights, six residual blocks drawn as volumes from 32×32×48 to 4×4×128, int8 head and label, and the structure of the identity and downsampling blocks" width="900">
 </p>
 
-Follow the skip wire to the red box in the two lower diagrams: the skip value is not added, it selects one of four sets of three thresholds, and the number of thresholds that are passed is the 2-bit output.
+The volumes are drawn to scale: the image area shrinks from 32×32 to 4×4 while the number of channels grows from 48 to 128. In the two lower diagrams, the skip value is not added: it selects one of four sets of three thresholds, and the number of thresholds that are passed is the 2-bit output.
 
 <p align="center">
-  <img src="docs/figures/r3_system.png" alt="W1A2-R3 system overview: SPI frame logic, image RAM, tile loader, 16 processing elements, weight, threshold and feature memories, head, view sum, stop rule and result" width="900">
+  <img src="docs/figures/r3_system.png" alt="W1A2-R3 system overview: the seven numbered steps of one image through the SPI receiver, image RAM, tile loader, 16 processing elements, weight, threshold and feature memories, head, view sum, stop rule and result" width="900">
 </p>
 
-Follow the loop through the tile loader, the 16 processing elements and the feature RAM: the same hardware computes all layers, and the stop rule either sends the label to the result or starts the next view.
+Follow the thick line and the numbers 1 to 7, the way of one image through the FPGA; the loop between steps 3 and 4 is repeated until all layers are done.
+
+1. **SPI receiver:** takes the 3,072 bytes of one 32×32 RGB image from the Raspberry Pi.
+2. **Image RAM:** stores the image as 1,024 words of 24 bits, one word per pixel.
+3. **Tile loader:** reads the input of a layer for 16 output pixels at a time, and flips or shifts the image for the extra views.
+4. **PEs and feature RAM:** the 16 processing elements compute the layer and write the 2-bit activations to the feature RAM, where the next layer reads them.
+5. **Head:** sums each of the 128 channels over the 4×4 positions and multiplies the sums by the int8 weights to get four scores.
+6. **View sum and stop rule:** adds the scores of the views, and either accepts the label or starts the next view.
+7. **Result:** sends the label and the cycle count back over SPI and shows the label on the LEDs.
 
 <p align="center">
-  <img src="docs/figures/r3_pe.png" alt="One W1A2-R3 processing element, one of 16: window cache, 72 XNOR products, popcount, accumulator and three comparators, with the weight, threshold and feature memories" width="900">
+  <img src="docs/figures/r3_pe.png" alt="One W1A2-R3 processing element, one of 16: window cache, 72 XNOR products, popcount, accumulator and three comparators, with the weight, threshold and feature memories and a worked example with four products" width="900">
 </p>
 
-Read the front layer of the stack from left to right: 72 products per cycle become one sum and then a 2-bit output, without a DSP; 16 such elements compute 16 neighboring pixels at a time.
+Read the front layer of the stack from left to right, then the same steps with small numbers in the worked example: 72 products per cycle become one sum and then a 2-bit output, without a DSP.
 
 <p align="center">
-  <img src="docs/figures/r3_stop_rule.png" alt="Adaptive view stop rule: one view if the margin is at least 5,000, two views if it is at least 10,000, otherwise four views" width="900">
+  <img src="docs/figures/r3_stop_rule.png" alt="Adaptive view stop rule: one view if the margin is at least 5,000, two views if it is at least 10,000, otherwise four views, with bars for 3,769, 110 and 121 test images" width="900">
 </p>
 
-Look at the two red boxes: 3,769 of the 4,000 test images stop at the first one, after a single view, and only 121 need all four views.
+Look at the bars on the right: 3,769 of the 4,000 test images (94.2%) stop after a single view, 110 (2.8%) after two, and only 121 (3.0%) need all four views.
 
 | Quantity | Value | Target |
 |---|---|---|
