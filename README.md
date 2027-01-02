@@ -2,9 +2,25 @@
 
 A small convolutional neural network that classifies 32x32 RGB images into four classes (**cat, dog, deer, horse**), implemented on an **AMD Spartan-7 XC7S25** FPGA (`xc7s25csga225-1`) on the **ZERO7** board, which plugs onto a **Raspberry Pi 5** as a HAT. The Raspberry Pi sends images over SPI and reads back the predicted label and the cycle count.
 
-This repository is an entry for the **30th LSI Design Contest**. Work is in progress: the int8 network runs on the ZERO7 board and its labels equal the integer golden model on all 4,000 test images (M05); the live camera demo is not done yet.
+This repository is an entry for the **30th LSI Design Contest**. It has two networks: **F0**, an int8 network that runs on the board, and **W1A2-R3**, a more accurate network with 1-bit weights that is verified in simulation and has not run on the board yet. The live camera demo is not done yet.
 
 The board-verified int8 safety tier is also published as a standalone project: https://github.com/thvien-vo/cnn-zero7-rasp5
+
+## Current status
+
+State of 2 January 2027.
+
+| | F0, int8 (safety tier) | W1A2-R3, 1-bit weights (breakthrough tier) |
+|---|---|---|
+| Status | **runs on the ZERO7 board** | RTL bit-exact in simulation, routed; **not run on the board yet** |
+| Test accuracy, 4,000 images | 81.65% (3,266/4,000), measured on the board; 4,000/4,000 labels equal the golden model | 93.67% (3,747/4,000), integer golden model, one training seed |
+| Latency, image transfer to label | 2.241 ms on the FPGA at 100 MHz; 2.311 ms round trip on the Raspberry Pi (medians) | about 2.0 ms round trip, mean, estimated (target < 1.5 ms, **missed**) |
+| SPI | image 25 MHz, result 12.5 MHz, 0 errors | same protocol, simulated |
+| LUT / DSP48E1 / BRAM36 | 6,748 / 29 / 12 | 8,345 / 0 / 37 (target < 35 BRAM36, **missed**) |
+| WNS after routing | +1.122 ns at 100 MHz | +0.585 ns at 120 MHz |
+| Source | [`results/M05/M05_board.md`](results/M05/M05_board.md) | [`docs/r3.md`](docs/r3.md) |
+
+A third part, **Z7**, is training code only and has no results yet: [`docs/z7_train.md`](docs/z7_train.md).
 
 ## Target
 
@@ -50,13 +66,17 @@ Sources: [`figures/arch_system.tex`](figures/arch_system.tex), [`figures/arch_co
 ## Repository layout
 
 ```
-python/       Dataset, model, training and evaluation (PyTorch); integer golden model (planned)
-rtl/          Synthesizable Verilog-2001
-tb/           cocotb testbenches
+python/       Dataset, model, training and evaluation (PyTorch); integer golden model; r3/ and z7/ for the other networks
+rtl/          Synthesizable Verilog-2001; r3/ for W1A2-R3
+tb/           cocotb testbenches; r3/ for W1A2-R3 (SystemVerilog, simulation only)
+constraints/  Pins and timing constraints of the board
+board/        Smoke test of the board
+pi/           SPI client and benchmark for the Raspberry Pi
 scripts/      Vivado Tcl, simulation and helper scripts
 results/      Published results, one folder per module (results/M01, ...)
 spec/         System specification (data format, number format, SPI protocol)
-docs/         Notes on the networks W1A2-R3 and Z7
+docs/         Notes on the networks W1A2-R3 and Z7, with the R3 figures
+figures/      TikZ sources of the F0 figures
 reports/      Generated reports and logs (not tracked)
 ```
 
@@ -167,8 +187,8 @@ The three conv layers, three pooling layers, channel gathering and the fully con
 |---|---|---|
 | Compute cycles (first pixel -> label) | 123,702 = 1,237.02 us at 100 MHz (prediction 123,688; conv layers one after another: 185,226) | `results/M04/M04_cycles.csv` |
 | `cycles` of spec section 6 (SCLK = clk_sys/4) | 221,983 = 2,219.83 us | `results/M04/M04_cycles.csv` |
-| `cnn_core`, routed OOC at 100 MHz | 6,618 LUT (45.33 %) / 7,606 FF / 11 BRAM36 / 29 DSP48E1, WNS +1.201 ns | `results/M04/M04_resources_timing.csv` |
-| `top_zero7`, routed at 100 MHz | 6,749 LUT (46.23 %) / 7,761 FF / 12 BRAM36 / 29 DSP48E1, WNS +0.576 ns | `results/M04/M04_resources_timing.csv` |
+| `cnn_core`, routed OOC at 100 MHz | 6,618 LUT (45.33%) / 7,606 FF / 11 BRAM36 / 29 DSP48E1, WNS +1.201 ns | `results/M04/M04_resources_timing.csv` |
+| `top_zero7`, routed at 100 MHz | 6,749 LUT (46.23%) / 7,761 FF / 12 BRAM36 / 29 DSP48E1, WNS +0.576 ns | `results/M04/M04_resources_timing.csv` |
 
 <p align="center">
   <img src="results/figures/predictions_grid.png" alt="RTL predictions on 16 test vectors: true / predicted labels" width="634">
@@ -188,31 +208,77 @@ The bitstream of `rtl/top_zero7.v` runs on the ZERO7 board at 100 MHz, with the 
 | Quantity | Value | Source |
 |---|---|---|
 | Labels equal to the golden model (image 25 MHz, result 12.5 MHz) | 4,000/4,000 | `results/M05/M05_bench.csv` |
-| Test accuracy on the board (int8, width_mult = 2) | 3,266/4,000 = 81.65 % | `results/M05/M05_bench.csv` |
+| Test accuracy on the board (int8, width_mult = 2) | 3,266/4,000 = 81.65% | `results/M05/M05_bench.csv` |
 | Round trip seen by the Pi, median / p99 | 2.311 ms / 2.314 ms (image transfer 1.080 ms, wait for done 1.200 ms, result read 0.031 ms) | `results/M05/M05_bench.csv` |
+| FPGA cycle counter at 25 MHz, image byte 0 to label, median | 224,128 cycles = 2.241 ms at 100 MHz | `results/M05/M05_bench.csv` |
 | SPI speeds without a label mismatch or protocol error (requested) | image frames up to 25 MHz, result frames up to 12.5 MHz; higher speeds not tested | `results/M05/M05_spi_sweep.csv` |
-| `top_zero7`, routed at 100 MHz with the board pins | 6,748 LUT (46.22 %) / 7,761 FF / 12 BRAM36 / 29 DSP48E1, WNS +1.122 ns | `results/M05/M05_board.md` |
+| `top_zero7`, routed at 100 MHz with the board pins | 6,748 LUT (46.22%) / 7,761 FF / 12 BRAM36 / 29 DSP48E1, WNS +1.122 ns | `results/M05/M05_board.md` |
 
 ## More networks
 
 Both are additions to the int8 network above, which stays the network verified on the board.
 
-- **W1A2-R3**, a ResNet with 1-bit weights and adaptive test-time views: 93.67 % test accuracy (3,747/4,000, integer golden model), 0 DSP48E1, 8,345 LUT and 37 BRAM36 at 120 MHz. It is verified in simulation and routed, but has not run on the board yet, and it misses the targets for latency (about 2.0 ms estimated, target 1.5 ms) and block RAM (35). See [`docs/r3.md`](docs/r3.md).
-- **Z7**, training code for a larger int8 network with 4-bit middle layers. No results yet. See [`docs/z7_train.md`](docs/z7_train.md).
+### W1A2-R3
+
+A ResNet with 1-bit weights and 2-bit activations, built on the W1A2-R2 network. It uses no DSP: a convolution is an XNOR and a popcount. Details, limits and commands: [`docs/r3.md`](docs/r3.md).
+
+<p align="center">
+  <img src="docs/figures/r3_network.png" alt="W1A2-R3 network: first layer with 4-bit weights, six residual blocks with 48, 80, 96 and 128 channels, int8 head, and the structure of the identity and downsampling blocks" width="900">
+</p>
+
+The skip value is not added. It selects one of four sets of three thresholds, and the number of thresholds that are passed is the 2-bit output.
+
+<p align="center">
+  <img src="docs/figures/r3_datapath.png" alt="W1A2-R3 hardware: SPI receiver, image RAM, tile loader, 16 XNOR-popcount processing elements, weight, threshold and feature memories, head, and the rule that stops after one, two or four views" width="900">
+</p>
+
+The 16 processing elements compute 16 neighboring pixels at a time. The network runs again on a mirrored or shifted view of the image only when the best class does not lead clearly enough.
+
+| Quantity | Value | Target |
+|---|---|---|
+| Test accuracy, 4,000 images, integer golden model, one seed | 93.67% (3,747/4,000) | > 92%, met |
+| DSP48E1 / BRAM36 | 0 / 37 | < 60, met / < 35, **missed** |
+| LUT, WNS at 120 MHz | 8,345, +0.585 ns | |
+| Round trip, mean, estimated from simulation and the SPI times of F0 | about 2.0 ms | < 1.5 ms, **missed** |
+| Run on the board | not done | |
+
+The LUT count is from the build of the authors. The WNS is from the build with the constraints of this repository, which has 8,346 LUT. Source: [`docs/r3.md`](docs/r3.md).
+
+The model files and the bitstream are on Hugging Face: https://huggingface.co/thvienvo/lsi2027-w1a2-r3. The script checks their SHA-256:
+
+```
+python scripts/fetch_r3_artifacts.py --repo thvienvo/lsi2027-w1a2-r3
+```
+
+Figure sources: [`docs/figures/r3_network.tex`](docs/figures/r3_network.tex) and [`docs/figures/r3_datapath.tex`](docs/figures/r3_datapath.tex), built with [`docs/figures/build.sh`](docs/figures/build.sh).
+
+### Z7
+
+Training code for a larger int8 network with 4-bit middle layers. No results yet. See [`docs/z7_train.md`](docs/z7_train.md).
+
+### Stopped: CLGN
+
+The logic-gate network (CLGN) was an earlier candidate. Work on it has stopped, and W1A2-R3 is used instead. Its code and results stay in the branches `l02-clgn`, `clgn-baseline` and `clgn-k256-ens2` and are not part of `main`.
 
 ## Roadmap
 
 - M00 – Environment and board bring-up
 - M01 – Dataset and float network (done)
-- M02 – Quantization and integer golden model
+- M02 – Quantization and integer golden model (done: 81.65% on the test set, [`results/M02/M02_quant.md`](results/M02/M02_quant.md))
 - M03 – Convolution RTL (done: bit-exact in simulation, 100 MHz in Vivado OOC)
 - M04 – Pooling, fully connected layer, SPI and top level (done: bit-exact in simulation, 100 MHz after place and route)
-- M05 – Running on the board (in progress: 4,000/4,000 test images match the golden model; live camera demo not done)
+- M05 – Running on the board (F0 done: 4,000/4,000 test images match the golden model; still open: live camera demo, W1A2-R3 on the board)
 - M06 – Place-and-route sweep
 - M07 – Resource predictor
 - M08 – Architecture co-search
 - M09 – Real images and camera
 - M10 – Report and demo
+
+## Credits
+
+- **Vo Nguyen Thanh Vien**: project lead, integration
+- **Nguyen Dinh Tuan Phong**: W1A2-R3, Z7 training code
+- **Dang** (GitHub `vipersa007`): W1A2-R2, the network and hardware on which R3 is built
 
 ## License
 
