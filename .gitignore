@@ -24,3 +24,6 @@ out/
 
 # Result logs that are published
 !results/**/*.log
+
+# Internal reports (not pushed)
+tasks/
