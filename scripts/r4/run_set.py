@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Run the 200 images of tb/r4/set200.csv through the RTL and compare every value with the golden model.
 
-  python scripts/r4/run_set.py --cifar DIR [--design r4|r3] [--mode 3|4] [--clk-mhz 150] [--sclk-mhz 33.333]
+  python scripts/r4/run_set.py --cifar DIR [--design r4|r3] [--mode 3|1|4] [--clk-mhz 150] [--sclk-mhz 33.333]
 
 The images are written to a temporary folder from the CIFAR-10 test batch, they are not in Git. Compared
 for every image: the four summed scores and the margin after every view, the number of views, the label of
-the core, the label in the SPI result frame and the LEDs. Mode 4 sums four views of every image and gives
+the core, the label in the SPI result frame and the LEDs. Mode 1 uses at most two views. Mode 4 sums four views of every image and gives
 the largest sums. Prints the cycle counts and ends with SET_PASS or SET_FAIL.
 Needs Verilator 5, GNU Make, a C++ compiler and NumPy. Log: reports/r4/logs/.
 """
@@ -39,7 +39,7 @@ def expected(row, mode):
         top = sorted(total)
         margin = top[3] - top[2]
         views.append((total, margin))
-        if mode == 3 and ((v == 0 and margin >= M1) or (v == 1 and margin >= M2)):
+        if (mode in (1, 3) and v == 0 and margin >= M1) or (v == 1 and (mode == 1 or (mode == 3 and margin >= M2))):
             break
     return views, total.index(max(total)), len(views)
 
@@ -48,7 +48,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--cifar", type=Path, default=f0.BATCH.parent, help="folder cifar-10-batches-py")
     ap.add_argument("--design", choices=("r4", "r3"), default="r4")
-    ap.add_argument("--mode", type=int, choices=(3, 4), default=3)
+    ap.add_argument("--mode", type=int, choices=(1, 3, 4), default=3)
     ap.add_argument("--clk-mhz", type=float, default=150.0)
     ap.add_argument("--sclk-mhz", type=float, default=100 / 3)
     ap.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 4) - 2), help="simulations at the same time")
