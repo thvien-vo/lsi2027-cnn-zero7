@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Get the files of the R3 training kit (two teachers, four prepared data files) and check their SHA-256.
 
-  python scripts/fetch_r3_kit.py --repo <user>/lsi2027-w1a2-r3-teachers             # teachers and data
-  python scripts/fetch_r3_kit.py --repo <user>/lsi2027-w1a2-r3-teachers --only teachers
-  python scripts/fetch_r3_kit.py --from-dir <folder> --only data                    # from a local folder
+  python scripts/fetch_r3_kit.py --only teachers                     # from Hugging Face, fixed commit
+  python scripts/fetch_r3_kit.py --only data --from-dir <folder>     # from a local folder
+  python scripts/fetch_r3_kit.py --repo <user>/<name>                # both from another repository
+
+Without --repo and --from-dir the source is thvienvo/lsi2027-w1a2-r3 at the commit that added the teachers.
+The four data files are not published there.
 
 The expected values are in python/r3/configs/kit.sha256. A file is stored in data/r3_kit/ only if its
 SHA-256 is correct; correct files that are already present are kept. A file may lie in the folder named in
@@ -23,6 +26,8 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+REPO = "thvienvo/lsi2027-w1a2-r3"
+REVISION = "bfdb756a9a6976466f3cfa27a070c573a814b886"       # holds the two teachers
 ELSEWHERE = {"data/four_classes.npz", "data/split_indices.npz"}
 
 
@@ -57,14 +62,15 @@ def open_source(args, name):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    src = ap.add_mutually_exclusive_group(required=True)
-    src.add_argument("--repo", metavar="USER/NAME", help="Hugging Face model repository")
+    src = ap.add_mutually_exclusive_group()
+    src.add_argument("--repo", metavar="USER/NAME", default=REPO, help="Hugging Face model repository (default: %(default)s)")
     src.add_argument("--from-dir", type=Path, metavar="DIR", help="local folder with the files")
-    ap.add_argument("--revision", default="main", help="branch, tag or commit of the repository")
+    ap.add_argument("--revision", help=f"branch, tag or commit (default: {REVISION[:8]} for {REPO}, main for others)")
     ap.add_argument("--only", choices=("teachers", "data"), help="fetch one group (default: both)")
     ap.add_argument("--sums", type=Path, default=ROOT / "python/r3/configs/kit.sha256")
     ap.add_argument("--dest", type=Path, default=ROOT / "data/r3_kit")
     args = ap.parse_args()
+    args.revision = args.revision or (REVISION if args.repo == REPO else "main")
 
     failed = 0
     for row in args.sums.read_text().splitlines():
