@@ -1,89 +1,61 @@
-% W1A2-R3 hardware for README.md and docs/r3.md. Build: bash docs/figures/build.sh
+% W1A2-R3 memories, data flow and adaptive views for README.md and docs/r3.md.
+% Build: bash docs/figures/build.sh
 % Widths and memories: rtl/r3/{w1a2r3_core,w1a2r3_pe,img_ram_r3,feat_ram,rom_bank,top_logic_w1a2r3}.v.
 % BRAM and DSP totals, view counts: docs/r3.md.
-\documentclass[tikz,border=0pt,11pt]{standalone}
+\documentclass[tikz,border=10pt,11pt]{standalone}
 \input{r3_style}
-% bus width: slash on a vertical or horizontal wire, number beside it
-\newcommand{\bus}[3]{\draw[line width=1pt] (#1-0.1,#2-0.16) -- (#1+0.1,#2+0.16);
-  \node[lbl, fill=none, anchor=west] at (#1+0.12,#2) {#3};}
-\newcommand{\bush}[3]{\draw[line width=1pt] (#1-0.1,#2-0.16) -- (#1+0.1,#2+0.16);
-  \node[lbl, fill=none, anchor=south] at (#1,#2+0.16) {#3};}
-% the same in a narrow gap: gap centre, y, offset of the slash, text
-\newcommand{\busg}[4]{\draw[line width=1pt] (#1+#3-0.1,#2-0.16) -- (#1+#3+0.1,#2+0.16);
-  \node[lbl, fill=none, inner sep=0pt, anchor=south] at (#1,#2+0.22) {#4};}
 \begin{document}
 \begin{tikzpicture}
-\node[ttl] at (-0.7,1.9) {W1A2-R3 hardware: 16 XNOR-popcount units, no DSP, and up to four views per image};
+\figtitle{1.75}{One PE array runs the whole network:\\ clear images stop after one view, unclear images use two or four views}
 
-% ---- input, memories ----
-\bx{spi}{2.9}{0}{3.9}{1.9}{itf}{\textbf{SPI receiver}\\3,072 bytes,\\row by row}
-\bx{iram}{7.6}{0}{3.9}{1.9}{mem}{\textbf{Image RAM}\\1,024 $\times$ 24 bits\\1 BRAM36}
-\bx{ld}{2.9}{-3.5}{3.9}{2.1}{ctl}{\textbf{Tile loader}\\16 output pixels;\\flip and shift by\\column address}
-\bx{wrom}{7.6}{-3.5}{3.9}{2.1}{mem}{\textbf{Weight ROM}\\72-bit words\\24 BRAM36}
-\bx{trom}{21.7}{-3.5}{3.9}{2.1}{mem}{\textbf{Threshold ROM}\\and head weights\\36-bit words\\3 BRAM36}
-\draw[wire] (spi) -- (iram); \busg{5.25}{0}{-0.17}{8}
-\draw[wire] (iram.south) -- ++(0,-0.65) -| (ld.north); \bush{5.25}{-1.6}{24}
+\bx{wrom}{4}{1}{mem}{Weight ROM}{72-bit words\\24 BRAM36}
+\bx{spi}{1}{2}{itf}{SPI receiver}{3,072 bytes,\\row by row}
+\bx{iram}{2}{2}{mem}{Image RAM}{1,024 $\times$ 24 bits\\1 BRAM36}
+\bx{ld}{3}{2}{ctl}{Tile loader}{16 output pixels;\\flip and shift by\\column address}
+\bx{pe}{4}{2}{cmp}{16 PEs}{XNOR, popcount,\\3 comparators}
+\bx{trom}{5}{2}{mem}{Threshold ROM}{and head weights\\36-bit words\\3 BRAM36}
+\bx{fr}{4}{3}{mem}{Feature RAM}{source, skip, dest.\\3 $\times$ 3,072 $\times$ 32 bits\\9 BRAM36}
+\bx{hd}{5}{3}{cmp}{Head}{channel sum 0 to 48\\$\times$ int8 weights,\\shift and add}
+\bx{sm}{5}{4}{cmp}{View sum}{4 class scores,\\19 bits each}
+\bx{mg}{4}{4}{ctl}{Stop rule}{margin = best score\\minus second best}
+\bx{rs}{3}{4}{itf}{Result}{label, cycle count\\to SPI and LEDs}
 
-% ---- key facts and legend ----
-\draw[frm] (11.0,0.95) rectangle (23.65,-0.95);
-\node[font=\small, anchor=west, inner sep=0pt] at (11.3,0.45) {clk\_sys 120 MHz, 0 DSP48E1, BRAM36: 24 + 3 + 9 + 1 = 37 of 45};
-\key{11.3}{-0.35}{cmp}{compute}
-\key{14.0}{-0.35}{mem}{memory}
-\key{16.7}{-0.35}{ctl}{control}
-\key{19.2}{-0.35}{itf}{input, output}
-
-% ---- PE ----
-\draw[frm] (0.6,-5.7) rectangle (23.95,-9.6);
-\node[ttl, font=\normalsize\bfseries] at (10.0,-6.2) {Processing element (PE), 16 in parallel};
-\bx{wc}{2.9}{-8.1}{3.9}{2.2}{mem}{\textbf{Window cache}\\3$\times$3 window,\\two pages\\(LUT RAM)}
-\bx{xn}{7.6}{-8.1}{3.9}{2.2}{cmp}{\textbf{72 XNOR}\\1-bit weight $\times$\\2-bit activation}
-\bx{pc}{12.3}{-8.1}{3.9}{2.2}{cmp}{\textbf{Popcount}\\CARRY4 pairs,\\adder tree\\sum 0 to 216}
-\bx{ac}{17.0}{-8.1}{3.9}{2.2}{cmp}{\textbf{Accumulator}\\17 bits; shifts left\\in the first layer}
-\bx{cp}{21.7}{-8.1}{3.9}{2.2}{ctl}{\textbf{3 comparators}\\count of passed\\thresholds = \\2-bit output}
-\draw[wire] (wc) -- (xn);  \busg{5.25}{-8.1}{-0.17}{144}
-\draw[wire] (xn) -- (pc);
-\draw[wire] (pc) -- (ac);  \busg{14.65}{-8.1}{-0.17}{8}
-\draw[wire] (ac) -- (cp);  \busg{19.35}{-8.1}{-0.17}{17}
-\draw[wire] (ld) -- (wc);     \bus{2.9}{-5.1}{16}
-\draw[wire] (wrom) -- (xn);   \bus{7.6}{-5.1}{72}
-\draw[wire] (trom) -- (cp);   \bus{21.7}{-5.1}{36}
-
-% ---- feature memory ----
-\bx{fr}{18.3}{-11.6}{8.6}{1.9}{mem}{\textbf{Feature RAM}\\3 memories rotate: source, skip, destination\\3 $\times$ 3,072 $\times$ 32 bits, 9 BRAM36}
-\draw[wire] (21.9,-9.2) -- (21.9,-10.65); \bus{21.9}{-9.95}{32}
-\draw[wire] (20.5,-10.65) -- (20.5,-9.2);
-\node[lbl, anchor=east] at (20.35,-10.15) {skip value selects the threshold set};
-\draw[wire] (fr.west) -- (0.1,-11.6) |- ($(ld.west)+(0,0.5)$); \bush{9.0}{-11.6}{32}
-\node[lbl, fill=none, anchor=south] at (5.0,-11.5) {source activations};
-
-% ---- head and decision ----
-\bx{hd}{21.7}{-14.3}{3.9}{2.1}{cmp}{\textbf{Head}\\channel sum 0 to 48\\$\times$ int8 weights,\\shift and add}
-\bx{sm}{17.0}{-14.3}{3.9}{2.1}{cmp}{\textbf{View sum}\\4 class scores,\\19 bits each}
-\bx{mg}{12.3}{-14.3}{3.9}{2.1}{ctl}{\textbf{Stop rule}\\margin = best score\\minus second best}
-\bx{rs}{7.6}{-14.3}{3.9}{2.1}{itf}{\textbf{Result}\\label, cycle count\\to SPI and LEDs}
-\draw[wire] (cp.east) -- (24.3,-8.1) |- (hd.east); \bus{24.3}{-11.6}{32}
-\draw[wire] (hd) -- (sm); \draw[wire] (sm) -- (mg); \busg{14.65}{-14.3}{0.17}{76}
-\draw[wire] (mg) -- (rs); \busg{9.95}{-14.3}{0.17}{2}
-\draw[next] (mg.south) -- ++(0,-0.55) -| (-0.5,-10) |- ($(ld.west)+(0,-0.5)$);
-\node[lbl, anchor=center] at (5.4,-15.9) {next view};
+\draw[wire] (spi) -- (iram);  \bush[0.15]{2.35}{\cy{2}}{8}
+\draw[wire] (iram) -- (ld);   \bush[0.15]{7.35}{\cy{2}}{24}
+\draw[wire] (ld) -- (pe);     \bush[0.15]{12.35}{\cy{2}}{16}
+\draw[wire] (wrom) -- (pe);   \busv{\cx{4}}{-1.7}{72}
+\draw[wire] ($(trom.west)+(0,0.4)$) -- ($(pe.east)+(0,0.4)$); \bush[-0.15]{17.65}{\cy{2}+0.4}{36}
+\draw[wire] ($(pe.east)+(0,-0.6)$) -- ++(0.55,0) |- (hd.west); \busv{17.5}{-5.45}{32}
+\draw[wire] ($(pe.south)+(-1.0,0)$) -- ($(fr.north)+(-1.0,0)$); \busv{\cx{4}-1.0}{-5.4}{32}
+\draw[wire] ($(fr.north)+(0.7,0)$) -- ($(pe.south)+(0.7,0)$);
+\node[lbl, anchor=west] at ({\cx{4}+0.95},-5.55) {skip};
+\draw[wire] (fr.west) -| ($(ld.south)+(1.0,0)$); \bush{12.2}{\cy{3}}{32}
+\node[lbl, anchor=north] at (11.25,{\cy{3}-0.25}) {source activations};
+\draw[wire] (hd) -- (sm);
+\draw[wire] (sm) -- (mg); \bush[-0.15]{17.65}{\cy{4}}{76}
+\draw[wire] (mg) -- (rs); \bush[-0.15]{12.65}{\cy{4}}{2}
+\draw[wire] (mg.north) -- ++(0,0.7) -| ($(ld.south)+(-1.0,0)$);
+\node[lbl, anchor=east] at (8.75,{\cy{3}}) {next view};
 
 % ---- views ----
-\draw[frm] (-0.7,-16.7) rectangle (25.1,-21.5);
-\node[ttl, font=\normalsize\bfseries] at (-0.4,-17.2) {Adaptive views (mode 3, used in the bitstream)};
-\bx{v0}{1.9}{-18.7}{4.2}{1.5}{cmp}{\textbf{View 0}\\image as received}
-\bx{m0}{7.1}{-18.7}{4.2}{1.5}{ctl}{\textbf{margin $\geq$ 5,000?}\\scores of view 0}
-\bx{v1}{12.3}{-18.7}{4.2}{1.5}{cmp}{\textbf{View 1}\\mirrored}
-\bx{m1}{17.5}{-18.7}{4.2}{1.5}{ctl}{\textbf{margin $\geq$ 10,000?}\\sum of 2 views}
-\bx{v2}{22.7}{-18.7}{4.2}{1.5}{cmp}{\textbf{Views 2 and 3}\\mirrored, shifted left 1;\\image, shifted right 1}
-\draw[wire] (v0) -- (m0);
-\draw[wire] (m0) -- node[lbl, fill=none, above=3pt, pos=0.4] {no} (v1);
-\draw[wire] (v1) -- (m1);
-\draw[wire] (m1) -- node[lbl, fill=none, above=3pt, pos=0.4] {no} (v2);
-\draw[wire] (m0.south) -- node[lbl, fill=none, right=2pt] {yes: 1 view} (7.1,-20.4);
-\draw[wire] (m1.south) -- node[lbl, fill=none, right=2pt] {yes: 2 views} (17.5,-20.4);
-\draw[wire] (v2.south) -- node[lbl, fill=none, right=2pt] {4 views} (22.7,-20.4);
-\draw[frm] (-0.2,-20.4) rectangle (24.8,-21.15);
-\node[font=\small, inner sep=0pt] at (12.3,-20.78) {\textbf{Label} = class with the largest sum. Test images: 3,769 with 1 view, 110 with 2 views, 121 with 4 views};
-\whitebg
+\begin{scope}[yshift=-15.7cm]
+\node[sec] at (-\BW/2,1.65) {Stop rule in mode 3, used in the bitstream};
+\bx{v0}{1}{1}{cmp}{View 0}{image as received}
+\bx{m0}{2}{1}{ctl}{margin $\geq$ 5,000?}{scores of view 0}
+\bx{v1}{3}{1}{cmp}{View 1}{mirrored}
+\bx{m1}{4}{1}{ctl}{margin $\geq$ 10,000?}{sum of 2 views}
+\bx{v2}{5}{1}{cmp}{Views 2 and 3}{mirrored and shifted\\left; image shifted\\right, by 1 pixel}
+\draw[wire] (v0) -- (m0); \draw[wire] (m0) -- (v1); \draw[wire] (v1) -- (m1); \draw[wire] (m1) -- (v2);
+\node[lbl, anchor=south] at (7.5,0.25) {no};
+\node[lbl, anchor=south] at (17.5,0.25) {no};
+\node[box=itf, minimum width=\TW cm, minimum height=1.0cm] (lb) at ({\cx{3}},-2.75)
+  {{\nam\color{itf}Label}\ \ class with the largest sum. Test images: 3,769 with 1 view, 110 with 2 views, 121 with 4 views};
+\foreach \n/\c/\t in {m0/2/{yes: 1 view},m1/4/{yes: 2 views},v2/5/{4 views}} {
+  \draw[wire] (\n.south) -- (\n.south |- lb.north);
+  \node[lbl, anchor=west] at ({\cx{\c}+0.25},-1.6) {\t};}
+\end{scope}
+
+\legend{-19.85}{cmp/compute, mem/memory, ctl/control and thresholds, itf/input and output}
+\note{-20.55}{Numbers on wires: bus width in bits. clk\_sys 120 MHz, 0 DSP48E1, BRAM36: 24 + 3 + 9 + 1 = 37 of 45.}
 \end{tikzpicture}
 \end{document}

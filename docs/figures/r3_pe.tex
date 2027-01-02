@@ -1,0 +1,37 @@
+% One processing element of W1A2-R3 for README.md. Build: bash docs/figures/build.sh
+% Widths: rtl/r3/w1a2r3_pe.v and w1a2r3_core.v. BRAM and DSP totals: docs/r3.md.
+\documentclass[tikz,border=10pt,11pt]{standalone}
+\input{r3_style}
+\begin{document}
+\begin{tikzpicture}
+\figtitle{1.75}{16 XNOR-popcount units replace all DSPs: 0 DSP48E1, 37 BRAM36 at 120 MHz}
+
+\bx{ld}{1}{1}{ctl}{Tile loader}{16 output pixels;\\flip and shift by\\column address}
+\bx{wrom}{2}{1}{mem}{Weight ROM}{72-bit words\\24 BRAM36}
+\bx{trom}{5}{1}{mem}{Threshold ROM}{and head weights\\36-bit words\\3 BRAM36}
+
+\bx{wc}{1}{2}{mem}{Window cache}{3$\times$3 window,\\two pages\\(LUT RAM)}
+\bx{xn}{2}{2}{cmp}{72 XNOR}{1-bit weight $\times$\\2-bit activation}
+\bx{pc}{3}{2}{cmp}{Popcount}{CARRY4 pairs,\\adder tree,\\sum 0 to 216}
+\bx{ac}{4}{2}{cmp}{Accumulator}{17 bits; shifts left\\in the first layer}
+\bx{cp}{5}{2}{ctl}{3 comparators}{count of passed\\thresholds is the\\2-bit output}
+\draw[black, line width=1.4pt] ($(wc.north west)+(-0.3,0.3)$) rectangle ($(cp.south east)+(0.3,-0.3)$);
+\node[sec] at ({\cx{3}-\BW/2},{\cy{2}+\BH/2+0.68}) {Processing element (PE), 16 in parallel};
+
+\bx{fr}{5}{3}{mem}{Feature RAM}{source, skip,\\destination\\9 BRAM36}
+
+\draw[wire] (wc) -- (xn); \bush[0.15]{2.35}{\cy{2}}{144}
+\draw[wire] (xn) -- (pc);
+\draw[wire] (pc) -- (ac); \bush[0.15]{12.35}{\cy{2}}{8}
+\draw[wire] (ac) -- (cp); \bush[0.15]{17.35}{\cy{2}}{17}
+\draw[wire] (ld) -- (wc);   \busv{\cx{1}}{-1.65}{16}
+\draw[wire] (wrom) -- (xn); \busv{\cx{2}}{-1.65}{72}
+\draw[wire] (trom) -- (cp); \busv{\cx{5}}{-1.65}{36}
+\draw[wire] ($(cp.south)+(0.9,0)$) -- ($(fr.north)+(0.9,0)$); \busv{\cx{5}+0.9}{-5.55}{32}
+\draw[wire] ($(fr.north)+(-0.9,0)$) -- ($(cp.south)+(-0.9,0)$);
+\node[lbl, anchor=east] at ({\cx{5}-1.2},-5.7) {skip value selects the threshold set};
+
+\legend{-9.4}{cmp/compute, mem/memory, ctl/control and thresholds}
+\note{-10.1}{Numbers on wires: bus width in bits. Each PE computes one output pixel; all 16 PEs use the same weights.}
+\end{tikzpicture}
+\end{document}

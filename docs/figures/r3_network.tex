@@ -1,57 +1,60 @@
 % W1A2-R3 network for README.md and docs/r3.md. Build: bash docs/figures/build.sh
 % Layer table: rtl/r3/r3_layers.vh. Shortcut average, head and threshold selection:
 % rtl/r3/w1a2r3_core.v and rtl/r3/w1a2r3_pe.v.
-\documentclass[tikz,border=0pt,11pt]{standalone}
+\documentclass[tikz,border=10pt,11pt]{standalone}
 \input{r3_style}
 \begin{document}
 \begin{tikzpicture}
-\node[ttl] at (0,2.0) {W1A2-R3: 1-bit weights and 2-bit activations in six residual blocks};
+\figtitle{1.75}{W1A2-R3: a 6-block ResNet with 1-bit weights and 2-bit activations,\\ skips choose thresholds instead of adding}
 
-% ---- network, two rows ----
-\bx{img}{1.9}{0}{3.8}{2.2}{itf}{\textbf{Image}\\3 channels, uint8\\32$\times$32}
-\bx{stem}{6.95}{0}{4.1}{2.2}{cmp}{\textbf{First layer}\\conv 3$\times$3, 3$\to$48\\odd 4-bit weights\\32$\times$32}
-\bx{b0}{12.05}{0}{4.1}{2.2}{cmp}{\textbf{Block b0}\\identity skip\\48$\to$48 channels\\32$\times$32}
-\bx{b1}{17.15}{0}{4.1}{2.2}{cmp}{\textbf{Block b1}\\downsampling\\48$\to$80 channels\\16$\times$16}
-\bx{b2}{22.25}{0}{4.1}{2.2}{cmp}{\textbf{Block b2}\\identity skip\\80$\to$80 channels\\16$\times$16}
-\bx{b3}{2.05}{-3.4}{4.1}{2.2}{cmp}{\textbf{Block b3}\\downsampling\\80$\to$96 channels\\8$\times$8}
-\bx{b4}{7.1}{-3.4}{4.1}{2.2}{cmp}{\textbf{Block b4}\\identity skip\\96$\to$96 channels\\8$\times$8}
-\bx{b5}{12.15}{-3.4}{4.1}{2.2}{cmp}{\textbf{Block b5}\\downsampling\\96$\to$128 channels\\4$\times$4}
-\bx{fc}{17.2}{-3.4}{4.1}{2.2}{cmp}{\textbf{Head}\\sum over 4$\times$4\\FC 128$\to$4\\int8 weights}
-\bx{out}{22.25}{-3.4}{4.1}{2.2}{itf}{\textbf{Label}\\scores summed over\\1, 2 or 4 views,\\largest wins}
-\foreach \a/\b in {img/stem,stem/b0,b0/b1,b1/b2,b3/b4,b4/b5,b5/fc,fc/out} \draw[wire] (\a) -- (\b);
-\draw[wire] (b2.south) -- ++(0,-0.6) -| (b3.north);
+% ---- network: first row to the right, second row to the left ----
+\bx{img}{1}{1}{itf}{Image}{3 channels, uint8\\32$\times$32}
+\bx{stem}{2}{1}{cmp}{First layer}{conv 3$\times$3, 3$\to$48\\odd 4-bit weights\\32$\times$32}
+\bx{b0}{3}{1}{cmp}{Block b0}{identity skip\\48$\to$48 channels\\32$\times$32}
+\bx{b1}{4}{1}{cmp}{Block b1}{downsampling\\48$\to$80 channels\\16$\times$16}
+\bx{b2}{5}{1}{cmp}{Block b2}{identity skip\\80$\to$80 channels\\16$\times$16}
+\bx{b3}{5}{2}{cmp}{Block b3}{downsampling\\80$\to$96 channels\\8$\times$8}
+\bx{b4}{4}{2}{cmp}{Block b4}{identity skip\\96$\to$96 channels\\8$\times$8}
+\bx{b5}{3}{2}{cmp}{Block b5}{downsampling\\96$\to$128 channels\\4$\times$4}
+\bx{fc}{2}{2}{cmp}{Head}{sum over 4$\times$4\\FC 128$\to$4\\int8 weights}
+\bx{out}{1}{2}{itf}{Label}{scores summed over\\1, 2 or 4 views,\\largest wins}
+\foreach \a/\b in {img/stem,stem/b0,b0/b1,b1/b2,b2/b3,b3/b4,b4/b5,b5/fc,fc/out} \draw[wire] (\a) -- (\b);
 
-% ---- block details ----
-\draw[frm] (0,-5.4) rectangle (11.85,-11.0);
-\node[ttl, font=\normalsize\bfseries] at (0.3,-5.9) {Identity block (b0, b2, b4)};
-\bx{i1}{3.0}{-7.6}{3.1}{1.9}{cmp}{\textbf{conv 3$\times$3}\\1-bit weights,\\3 thresholds}
-\bx{i2}{6.45}{-7.6}{2.6}{1.9}{cmp}{\textbf{conv 3$\times$3}\\1-bit weights}
-\bx{i3}{9.5}{-7.6}{2.5}{1.9}{ctl}{\textbf{compare}\\3 thresholds}
-\draw[wire] (0.3,-7.6) -- (i1);
-\draw[wire] (i1) -- (i2); \draw[wire] (i2) -- (i3); \draw[wire] (i3) -- (11.6,-7.6);
-\node[dot] (id) at (0.85,-7.6) {};
-\draw[wire] (id) |- (5,-10.0) -| (i3.south);
-\node[lbl] at (5.0,-10.0) {2-bit skip selects 1 of 4 threshold sets};
+% ---- identity block ----
+\begin{scope}[yshift=-8.35cm]
+\node[sec] at (-\BW/2,1.65) {Identity block (b0, b2, b4)};
+\bx{i1}{2}{1}{cmp}{conv 3$\times$3}{1-bit weights,\\3 thresholds}
+\bx{i2}{3}{1}{cmp}{conv 3$\times$3}{1-bit weights}
+\bx{i3}{4}{1}{ctl}{compare}{3 thresholds}
+\node[lbl, anchor=west] (ii) at (-\BW/2,0) {input, 2 bits};
+\node[lbl, anchor=west] (io) at ({\cx{5}-\BW/2+0.1},0) {output, 2 bits};
+\draw[wire] ($(ii.east)+(0.2,0)$) -- (i1);
+\draw[wire] (i1) -- (i2); \draw[wire] (i2) -- (i3); \draw[wire] (i3) -- ($(io.west)+(-0.2,0)$);
+\node[dot] (id) at (1.2,0) {};
+\draw[wire] (id) -- (1.2,-1.85) -| (i3.south);
+\node[lbl, anchor=north] at ({\cx{2.5}},-2.1) {2-bit skip selects 1 of 4 threshold sets};
+\end{scope}
 
-\draw[frm] (12.45,-5.4) rectangle (24.3,-11.0);
-\node[ttl, font=\normalsize\bfseries] at (12.75,-5.9) {Downsampling block (b1, b3, b5)};
-\bx{d1}{15.45}{-7.6}{3.1}{1.9}{cmp}{\textbf{conv 3$\times$3}\\stride 2, 1-bit,\\3 thresholds}
-\bx{d2}{18.9}{-7.6}{2.6}{1.9}{cmp}{\textbf{conv 3$\times$3}\\1-bit weights}
-\bx{d3}{21.95}{-7.6}{2.5}{1.9}{ctl}{\textbf{compare}\\3 thresholds}
-\draw[wire] (12.75,-7.6) -- (d1);
-\draw[wire] (d1) -- (d2); \draw[wire] (d2) -- (d3); \draw[wire] (d3) -- (24.05,-7.6);
-\node[dot] (dd) at (13.3,-7.6) {};
-\bx{da}{15.45}{-9.95}{3.1}{1.4}{cmp}{\textbf{average 2$\times$2}\\rounded, 2 bits}
-\bx{ds}{18.9}{-9.95}{2.6}{1.4}{cmp}{\textbf{conv 1$\times$1}\\3 thresholds}
+% ---- downsampling block ----
+\begin{scope}[yshift=-13.45cm]
+\node[sec] at (-\BW/2,1.65) {Downsampling block (b1, b3, b5)};
+\bx{d1}{2}{1}{cmp}{conv 3$\times$3}{stride 2,\\1-bit weights,\\3 thresholds}
+\bx{d2}{3}{1}{cmp}{conv 3$\times$3}{1-bit weights}
+\bx{d3}{4}{1}{ctl}{compare}{3 thresholds}
+\bx{da}{2}{2}{cmp}{average 2$\times$2}{rounded, 2 bits}
+\bx{ds}{3}{2}{cmp}{conv 1$\times$1}{1-bit weights,\\3 thresholds}
+\node[lbl, anchor=west] (di) at (-\BW/2,0) {input, 2 bits};
+\node[lbl, anchor=west] (do) at ({\cx{5}-\BW/2+0.1},0) {output, 2 bits};
+\draw[wire] ($(di.east)+(0.2,0)$) -- (d1);
+\draw[wire] (d1) -- (d2); \draw[wire] (d2) -- (d3); \draw[wire] (d3) -- ($(do.west)+(-0.2,0)$);
+\node[dot] (dd) at (1.2,0) {};
 \draw[wire] (dd) |- (da.west); \draw[wire] (da) -- (ds);
 \draw[wire] (ds.east) -| (d3.south);
-\node[lbl, fill=none, anchor=north] at (21.95,-10.0) {2-bit skip};
+\node[lbl, anchor=west, align=left] at ({\cx{4}+0.3},-2.45) {2-bit skip selects\\1 of 4 threshold sets};
+\end{scope}
 
 % ---- legend ----
-\key{0}{-11.65}{cmp}{compute}
-\key{3.0}{-11.65}{ctl}{threshold decision}
-\key{7.5}{-11.65}{itf}{input and output}
-\node[font=\small, anchor=east, inner sep=0pt] at (24.3,-11.65) {Each box gives its output size. Activations between layers: 2 bits (0 to 3).};
-\whitebg
+\legend{-19.2}{cmp/compute, ctl/threshold decision, itf/input and output}
+\note{-19.9}{Each block of the network gives its output size. Activations between layers have 2 bits (0 to 3).}
 \end{tikzpicture}
 \end{document}
