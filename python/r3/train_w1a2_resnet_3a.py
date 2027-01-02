@@ -33,8 +33,8 @@ import torch.nn.functional as F
 SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
 
-# Training kit: council.py (teacher networks), teachers/ and data/. Not part of this repository, see
-# docs/r3.md. The environment variable W1A2_KIT names another folder.
+# Training kit: teachers/ and data/. Not part of this repository, see docs/r3_training.md. The
+# environment variable W1A2_KIT names another folder.
 ROOT = SCRIPT_DIR.parents[1]
 KIT = Path(os.environ.get("W1A2_KIT", ROOT / "data" / "r3_kit"))
 sys.path.insert(1, str(KIT))
