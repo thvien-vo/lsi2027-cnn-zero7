@@ -1,0 +1,89 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2022.2 (win64) Build 3671981 Fri Oct 14 05:00:03 MDT 2022
+| Date         : Fri Dec 18 13:46:06 2026
+| Host         : build-host running 64-bit major release  (build 9200)
+| Command      : report_utilization -hierarchical -file hierarchy.rpt
+| Design       : top_zero7_w1a2
+| Device       : xc7s25csga225-1
+| Speed File   : -1
+| Design State : Routed
+------------------------------------------------------------------------------------
+
+Utilization Design Information
+
+Table of Contents
+-----------------
+1. Utilization by Hierarchy
+
+1. Utilization by Hierarchy
+---------------------------
+
++------------------------+---------------------------+------------+------------+---------+------+-------+--------+--------+------------+
+|        Instance        |           Module          | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs  | RAMB36 | RAMB18 | DSP Blocks |
++------------------------+---------------------------+------------+------------+---------+------+-------+--------+--------+------------+
+| top_zero7_w1a2         |                     (top) |       8368 |       6236 |    2080 |   52 | 10678 |     37 |      0 |          0 |
+|   (top_zero7_w1a2)     |                     (top) |          0 |          0 |       0 |    0 |     0 |      0 |      0 |          0 |
+|   u_clk_rst            |                   clk_rst |          7 |          7 |       0 |    0 |     8 |      0 |      0 |          0 |
+|     (u_clk_rst)        |                   clk_rst |          0 |          0 |       0 |    0 |     0 |      0 |      0 |          0 |
+|     u_rst              |                  rst_sync |          7 |          7 |       0 |    0 |     8 |      0 |      0 |          0 |
+|   u_logic              |            top_logic_w1a2 |       8361 |       6229 |    2080 |   52 | 10670 |     37 |      0 |          0 |
+|     (u_logic)          |            top_logic_w1a2 |          5 |          5 |       0 |    0 |    71 |      0 |      0 |          0 |
+|     u_core             |                 w1a2_core |       8289 |       6157 |    2080 |   52 | 10487 |     37 |      0 |          0 |
+|       (u_core)         |                 w1a2_core |       1819 |       1767 |       0 |   52 |  2674 |      0 |      0 |          0 |
+|       g_face[0].u_face |                  feat_ram |        111 |        111 |       0 |    0 |    32 |      3 |      0 |          0 |
+|       g_face[1].u_face |                feat_ram_0 |         48 |         48 |       0 |    0 |    32 |      3 |      0 |          0 |
+|       g_face[2].u_face |                feat_ram_1 |         47 |         47 |       0 |    0 |    32 |      3 |      0 |          0 |
+|       g_pe[0].u_pe     |                   w1a2_pe |        403 |        273 |     130 |    0 |   480 |      0 |      0 |          0 |
+|       g_pe[10].u_pe    |                 w1a2_pe_2 |        387 |        257 |     130 |    0 |   479 |      0 |      0 |          0 |
+|       g_pe[11].u_pe    |                 w1a2_pe_3 |        387 |        257 |     130 |    0 |   479 |      0 |      0 |          0 |
+|       g_pe[12].u_pe    |                 w1a2_pe_4 |        387 |        257 |     130 |    0 |   479 |      0 |      0 |          0 |
+|       g_pe[13].u_pe    |                 w1a2_pe_5 |        387 |        257 |     130 |    0 |   479 |      0 |      0 |          0 |
+|       g_pe[14].u_pe    |                 w1a2_pe_6 |        387 |        257 |     130 |    0 |   479 |      0 |      0 |          0 |
+|       g_pe[15].u_pe    |                 w1a2_pe_7 |        387 |        257 |     130 |    0 |   479 |      0 |      0 |          0 |
+|       g_pe[1].u_pe     |                 w1a2_pe_8 |        387 |        257 |     130 |    0 |   479 |      0 |      0 |          0 |
+|       g_pe[2].u_pe     |                 w1a2_pe_9 |        387 |        257 |     130 |    0 |   479 |      0 |      0 |          0 |
+|       g_pe[3].u_pe     |                w1a2_pe_10 |        387 |        257 |     130 |    0 |   479 |      0 |      0 |          0 |
+|       g_pe[4].u_pe     |                w1a2_pe_11 |        387 |        257 |     130 |    0 |   479 |      0 |      0 |          0 |
+|       g_pe[5].u_pe     |                w1a2_pe_12 |        387 |        257 |     130 |    0 |   479 |      0 |      0 |          0 |
+|       g_pe[6].u_pe     |                w1a2_pe_13 |        387 |        257 |     130 |    0 |   479 |      0 |      0 |          0 |
+|       g_pe[7].u_pe     |                w1a2_pe_14 |        387 |        257 |     130 |    0 |   479 |      0 |      0 |          0 |
+|       g_pe[8].u_pe     |                w1a2_pe_15 |        387 |        257 |     130 |    0 |   479 |      0 |      0 |          0 |
+|       g_pe[9].u_pe     |                w1a2_pe_16 |        387 |        257 |     130 |    0 |   479 |      0 |      0 |          0 |
+|       g_t[0].u_rom     | rom_bank__parameterized23 |          1 |          1 |       0 |    0 |     0 |      1 |      0 |          0 |
+|       g_t[1].u_rom     | rom_bank__parameterized24 |          1 |          1 |       0 |    0 |     0 |      1 |      0 |          0 |
+|       g_t[2].u_rom     | rom_bank__parameterized25 |         37 |         37 |       0 |    0 |     0 |      1 |      0 |          0 |
+|       g_w[0].u_rom     |                  rom_bank |          1 |          1 |       0 |    0 |     0 |      1 |      0 |          0 |
+|       g_w[10].u_rom    |  rom_bank__parameterized9 |          1 |          1 |       0 |    0 |     0 |      1 |      0 |          0 |
+|       g_w[11].u_rom    | rom_bank__parameterized10 |          1 |          1 |       0 |    0 |     0 |      1 |      0 |          0 |
+|       g_w[12].u_rom    | rom_bank__parameterized11 |          1 |          1 |       0 |    0 |     0 |      1 |      0 |          0 |
+|       g_w[13].u_rom    | rom_bank__parameterized12 |          1 |          1 |       0 |    0 |     0 |      1 |      0 |          0 |
+|       g_w[14].u_rom    | rom_bank__parameterized13 |          1 |          1 |       0 |    0 |     0 |      1 |      0 |          0 |
+|       g_w[15].u_rom    | rom_bank__parameterized14 |          1 |          1 |       0 |    0 |     0 |      1 |      0 |          0 |
+|       g_w[16].u_rom    | rom_bank__parameterized15 |          1 |          1 |       0 |    0 |     0 |      1 |      0 |          0 |
+|       g_w[17].u_rom    | rom_bank__parameterized16 |          1 |          1 |       0 |    0 |     0 |      1 |      0 |          0 |
+|       g_w[18].u_rom    | rom_bank__parameterized17 |          1 |          1 |       0 |    0 |     0 |      1 |      0 |          0 |
+|       g_w[19].u_rom    | rom_bank__parameterized18 |          1 |          1 |       0 |    0 |     0 |      1 |      0 |          0 |
+|       g_w[1].u_rom     |  rom_bank__parameterized0 |          1 |          1 |       0 |    0 |     0 |      1 |      0 |          0 |
+|       g_w[20].u_rom    | rom_bank__parameterized19 |          1 |          1 |       0 |    0 |     0 |      1 |      0 |          0 |
+|       g_w[21].u_rom    | rom_bank__parameterized20 |          1 |          1 |       0 |    0 |     0 |      1 |      0 |          0 |
+|       g_w[22].u_rom    | rom_bank__parameterized21 |          1 |          1 |       0 |    0 |     0 |      1 |      0 |          0 |
+|       g_w[23].u_rom    | rom_bank__parameterized22 |          1 |          1 |       0 |    0 |     0 |      1 |      0 |          0 |
+|       g_w[2].u_rom     |  rom_bank__parameterized1 |          1 |          1 |       0 |    0 |     0 |      1 |      0 |          0 |
+|       g_w[3].u_rom     |  rom_bank__parameterized2 |          1 |          1 |       0 |    0 |     0 |      1 |      0 |          0 |
+|       g_w[4].u_rom     |  rom_bank__parameterized3 |          1 |          1 |       0 |    0 |     0 |      1 |      0 |          0 |
+|       g_w[5].u_rom     |  rom_bank__parameterized4 |          1 |          1 |       0 |    0 |     0 |      1 |      0 |          0 |
+|       g_w[6].u_rom     |  rom_bank__parameterized5 |          1 |          1 |       0 |    0 |     0 |      1 |      0 |          0 |
+|       g_w[7].u_rom     |  rom_bank__parameterized6 |          1 |          1 |       0 |    0 |     0 |      1 |      0 |          0 |
+|       g_w[8].u_rom     |  rom_bank__parameterized7 |          1 |          1 |       0 |    0 |     0 |      1 |      0 |          0 |
+|       g_w[9].u_rom     |  rom_bank__parameterized8 |          1 |          1 |       0 |    0 |     0 |      1 |      0 |          0 |
+|       u_img            |                   img_ram |         30 |         30 |       0 |    0 |    52 |      1 |      0 |          0 |
+|     u_spi              |                 spi_frame |         68 |         68 |       0 |    0 |   112 |      0 |      0 |          0 |
+|       (u_spi)          |                 spi_frame |         22 |         22 |       0 |    0 |    74 |      0 |      0 |          0 |
+|       u_slave          |                 spi_slave |         47 |         47 |       0 |    0 |    38 |      0 |      0 |          0 |
+|         (u_slave)      |                 spi_slave |         32 |         32 |       0 |    0 |    32 |      0 |      0 |          0 |
+|         u_sync         |                   sync2ff |         15 |         15 |       0 |    0 |     6 |      0 |      0 |          0 |
++------------------------+---------------------------+------------+------------+---------+------+-------+--------+--------+------------+
+* Note: The sum of lower-level cells may be larger than their parent cells total, due to cross-hierarchy LUT combining
+
+
