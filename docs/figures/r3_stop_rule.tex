@@ -4,45 +4,88 @@
 \documentclass[tikz,border=10pt]{standalone}
 \makeatletter\def\input@path{{../../figures/}{figures/}}\makeatother
 \input{arch_style}
+\usepackage{textcomp}
+
+% ---- colours of this figure: one per branch (view, label and bar), one for the decisions ----
+\definecolor{va}{HTML}{0072E5}  \definecolor{vb}{HTML}{F77F00}  \definecolor{vc}{HTML}{7B2CBF}
+\definecolor{dec}{HTML}{D90429} \definecolor{paper}{HTML}{F7F9FF}
+% text sizes: title 12 pt, frame title 10 pt, block name 9 pt, description 7.6 pt, note 7 pt
+\newcommand{\dsc}{\fontsize{7.6}{9.2}\selectfont}
+\newcommand{\x}{\texttimes}
+\tikzset{frw/.style={frame, fill=paper, inner sep=0pt},
+         ttl/.style={font=\normalsize\bfseries, anchor=north west, inner sep=0pt},
+         note/.style={font=\scriptsize, inner sep=0pt},
+         sw/.style={draw=black, line width=1pt, minimum width=0.45cm, minimum height=0.36cm, inner sep=0pt}}
+\newcommand{\nd}[2]{\textbf{#1}\\[-1pt]{\dsc #2}}
+\newcommand{\ndd}[3]{\nd{#1}{#2}\\[-2pt]{\dsc #3}}
 
 \begin{document}
 \begin{tikzpicture}
 \def\yA{0}
-\def\yB{-2.9}
-\def\yC{-5.8}
-\node[bdsp, minimum width=2.9cm, minimum height=1.5cm] (v0) at (1.8,\yA) {\nm{View 0}{image as received}};
-\node[bctl, minimum width=3.0cm, minimum height=1.5cm] (m0) at (5.75,\yA) {\nm{margin $\geq$ 5,000?}{scores of view 0}};
-\node[binp, minimum width=2.4cm, minimum height=1.5cm] (l0) at (9.6,\yA) {\nm{Label}{after 1 view}};
-\node[bdsp, minimum width=2.9cm, minimum height=1.5cm] (v1) at (1.8,\yB) {\nm{View 1}{mirrored}};
-\node[bctl, minimum width=3.0cm, minimum height=1.5cm] (m1) at (5.75,\yB) {\nm{margin $\geq$ 10,000?}{sum of 2 views}};
-\node[binp, minimum width=2.4cm, minimum height=1.5cm] (l1) at (9.6,\yB) {\nm{Label}{after 2 views}};
-\node[bdsp, minimum width=2.9cm, minimum height=1.5cm] (v2) at (1.8,\yC) {\nmm{Views 2 and 3}{mirrored, shifted left 1}{image, shifted right 1}};
-\stack{v2}{1}{dsp}{0.14}
-\node[binp, minimum width=2.4cm, minimum height=1.5cm] (l2) at (9.6,\yC) {\nm{Label}{after 4 views}};
-\foreach \a/\b in {v0/m0,m0/l0,v1/m1,m1/l1} \draw[wire] (\a) -- (\b);
-\draw[wire] ($(v2.east)+(0.14,0)$) -- (l2);
-\draw[wire] (m0.south) -- ++(0,-0.6) -| (v1.north);
-\draw[wire] (m1.south) -- ++(0,-0.6) -| (v2.north);
-\foreach \y in {\yA,\yB} {
-  \node[bl] at (7.75,\y+0.38) {yes};
-  \node[bl] at (3.8,\y-0.97) {no};}
+\def\yB{-4.2}
+\def\yC{-8.4}
+\tikzset{box/.style={blk, minimum width=2.6cm, minimum height=1.6cm}}
+% real test images, written by r3_examples.py: \thumb{column}{y}{file}{view}
+\newcommand{\thumb}[4]{%
+  \node[draw=black, line width=0.8pt, inner sep=0pt] (t#1) at (4.55+#1*2,#2)
+       {\includegraphics[width=1.8cm]{examples/#3.png}};
+  \node[note, anchor=north, align=center] at (4.55+#1*2,#2-1.08) {\strut\textbf{view #1}\\[0.5pt]\strut#4};}
+\newcommand{\facts}[3]{\node[note, anchor=north west, align=left] at (3.65,#1-1.83) {\strut#2\\[1.5pt]\strut\textbf{#3}};}
 
-% ---- bars: 3.0 cm = 3,769 images ----
-\foreach \y/\n/\t in {\yA/3769/{3,769 (94.2\%)}, \yB/110/{110 (2.8\%)}, \yC/121/{121 (3.0\%)}} {
-  \pgfmathsetmacro{\bw}{3.0*\n/3769}
-  \fill[black, opacity=0.3] (11.27,\y-0.42) rectangle ++(\bw,0.7);
-  \draw[fill=inp, line width=1.1pt] (11.2,\y-0.35) rectangle ++(\bw,0.7);
-  \node[font=\small\bfseries, anchor=west, inner sep=0pt] at (11.2+\bw+0.22,\y) {\t};}
-\draw[line] (11.2,1.0) -- (11.2,\yC-1.0);
-\node[font=\small\bfseries, anchor=west, inner sep=0pt] at (11.2,1.4) {Test images, of 4,000};
+% ---- one view ----
+\node[box, fill=va, text=white] (v0) at (1.7,\yA) {\nd{View 0}{original}};
+\thumb{0}{\yA}{test_0_view0}{original}
+\draw[wire] (v0) -- (t0);
+\node[box, fill=dec, text=white, minimum width=3.2cm] (m0) at (10.3,\yA) {\nd{margin {\boldmath$\geq$} 5,000?}{scores of view 0}};
+\draw[wire] (t0) -- (m0);
+\node[box, fill=va, text=white] (l0) at (15.0,\yA) {\nd{Label}{after 1 view}};
+\facts{\yA}{\#0 \textperiodcentered\ true: cat \textperiodcentered\ pred: cat}{margin 17,956 {\boldmath$\geq$} 5,000}
+% ---- two views ----
+\node[box, fill=vb, text=black] (v1) at (1.7,\yB) {\nd{View 1}{mirrored}};
+\thumb{0}{\yB}{test_323_view0}{original}
+\draw[wire] (v1) -- (t0);
+\thumb{1}{\yB}{test_323_view1}{mirrored}
+\node[box, fill=dec, text=white, minimum width=3.2cm] (m1) at (10.3,\yB) {\nd{margin {\boldmath$\geq$} 10,000?}{sum of 2 views}};
+\draw[wire] (t1) -- (m1);
+\node[box, fill=vb, text=black] (l1) at (15.0,\yB) {\nd{Label}{after 2 views}};
+\facts{\yB}{\#323 \textperiodcentered\ true: cat \textperiodcentered\ pred: cat}{margin 2,336 {\boldmath$<$} 5,000, then 12,298 {\boldmath$\geq$} 10,000}
+% ---- four views ----
+\node[box, fill=vc, text=white] (v2) at (1.7,\yC) {\ndd{Views 2 and 3}{mirrored, left 1}{original, right 1}};
+\stack{v2}{1}{vc}{0.14}
+\thumb{0}{\yC}{test_32_view0}{original}
+\draw[wire] ($(v2.east)+(0.14,0)$) -- (t0);
+\thumb{1}{\yC}{test_32_view1}{mirrored}
+\thumb{2}{\yC}{test_32_view2}{mirrored, left 1}
+\thumb{3}{\yC}{test_32_view3}{original, right 1}
+\node[box, fill=vc, text=white] (l2) at (15.0,\yC) {\nd{Label}{after 4 views}};
+\draw[wire] (t3) -- (l2);
+\facts{\yC}{\#32 \textperiodcentered\ true: deer \textperiodcentered\ pred: dog}{margin 747 {\boldmath$<$} 5,000, then 2,232 {\boldmath$<$} 10,000}
+% ---- decisions ----
+\foreach \m/\l/\y in {m0/l0/\yA, m1/l1/\yB} {
+  \draw[wire] (\m) -- (\l);
+  \node[bl] at (12.65,\y+0.36) {yes};
+  \node[bl, anchor=west] at (10.55,\y-1.6) {no};}
+\draw[wire] (m0.south) -- (10.3,\yA-2.75) -| (v1.north);
+\draw[wire] (m1.south) -- (10.3,\yB-2.75) -| (v2.north);
+
+% ---- bars: 11 cm = 3,769 images ----
+\foreach \y/\c/\n/\v/\t in {-12.85/va/3769/{1 view}/{3,769 (94.2\%)}, -13.6/vb/110/{2 views}/{110 (2.8\%)},
+                            -14.35/vc/121/{4 views}/{121 (3.0\%)}} {
+  \pgfmathsetmacro{\bw}{\n/3769*11}
+  \node[font=\small\bfseries, anchor=west, inner sep=0pt] at (0.4,\y) {\strut\v};
+  \fill[black, opacity=0.3] (2.07,\y-0.32) rectangle ++(\bw,0.5);
+  \draw[fill=\c, line width=1.1pt] (2.0,\y-0.25) rectangle ++(\bw,0.5);
+  \node[font=\small\bfseries, anchor=west, inner sep=0pt] at (2.0+\bw+0.22,\y) {\strut\t};}
+\draw[line] (2.0,-12.45) -- (2.0,-14.75);
 
 \begin{pgfonlayer}{frames}
-  \node[frame, inner sep=0pt, fit={(0,2.6)(16.7,\yC-1.25)}] (core) {};
+  \node[frw, fit={(0,1.95)(16.7,-11.15)}] (core) {};
+  \node[frw, fit={(0,-11.5)(16.7,-15.0)}] (bars) {};
 \end{pgfonlayer}
-\node[anchor=north west, font=\small\bfseries] at ($(core.north west)+(0.15,-0.15)$)
-     {Mode 3 \normalfont(bitstream): margin = best score $-$ second best score, summed over the views};
+\node[ttl] at ($(core.north west)+(0.3,-0.27)$) {Mode 3 \normalfont\dsc (bitstream): margin = best score \textminus{} second best score, of the scores summed over the views};
+\node[ttl] at ($(bars.north west)+(0.3,-0.27)$) {Test images by number of views \normalfont\dsc (4,000 in total)};
 \node[anchor=south west, font=\large\bfseries, inner xsep=0pt] at ($(core.north west)+(0,0.25)$) {Adaptive view stop rule};
-\node[anchor=north, inner sep=0pt] at ($(current bounding box.south)+(0,-0.45)$)
-     {\archlegendplain{dsp/{compute, one network run}, ctl/{decision}, inp/{output}}};
+\node[anchor=north, inner sep=0pt] at ($(current bounding box.south)+(0,-0.4)$)
+     {\archlegendplain{va/{\strut 1 view}, vb/{\strut 2 views}, vc/{\strut 4 views}, dec/{\strut margin decision}}};
 \end{tikzpicture}
 \end{document}
