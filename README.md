@@ -226,13 +226,19 @@ A ResNet with 1-bit weights and 2-bit activations, built on the W1A2-R2 network.
   <img src="docs/figures/r3_network.png" alt="W1A2-R3 network: first layer with 4-bit weights, six residual blocks with 48, 80, 96 and 128 channels, int8 head, and the structure of the identity and downsampling blocks" width="900">
 </p>
 
-The skip value is not added. It selects one of four sets of three thresholds, and the number of thresholds that are passed is the 2-bit output.
+Follow the skip wire to the red box in the two lower diagrams: the skip value is not added, it selects one of four sets of three thresholds, and the number of thresholds that are passed is the 2-bit output.
 
 <p align="center">
-  <img src="docs/figures/r3_datapath.png" alt="W1A2-R3 hardware: SPI receiver, image RAM, tile loader, 16 XNOR-popcount processing elements, weight, threshold and feature memories, head, and the rule that stops after one, two or four views" width="900">
+  <img src="docs/figures/r3_pe.png" alt="One W1A2-R3 processing element: window cache, 72 XNOR products, popcount, accumulator and three comparators, with the tile loader and the weight, threshold and feature memories around it" width="900">
 </p>
 
-The 16 processing elements compute 16 neighboring pixels at a time. The network runs again on a mirrored or shifted view of the image only when the best class does not lead clearly enough.
+Read the framed row from left to right: 72 products per cycle become one sum and then a 2-bit output, without a multiplier; 16 of these rows compute 16 neighboring pixels at a time.
+
+<p align="center">
+  <img src="docs/figures/r3_datapath.png" alt="W1A2-R3 hardware: SPI receiver, image RAM, tile loader, 16 processing elements, weight, threshold and feature memories, head, and the rule that stops after one, two or four views" width="900">
+</p>
+
+Look at the wire "next view" from the stop rule back to the tile loader: the network runs again on a mirrored or shifted view only when the best class does not lead clearly enough, as the lower row shows.
 
 | Quantity | Value | Target |
 |---|---|---|
@@ -250,7 +256,7 @@ The model files and the bitstream are on Hugging Face: https://huggingface.co/th
 python scripts/fetch_r3_artifacts.py --repo thvienvo/lsi2027-w1a2-r3
 ```
 
-Figure sources: [`docs/figures/r3_network.tex`](docs/figures/r3_network.tex) and [`docs/figures/r3_datapath.tex`](docs/figures/r3_datapath.tex), built with [`docs/figures/build.sh`](docs/figures/build.sh).
+Figure sources: [`docs/figures/r3_network.tex`](docs/figures/r3_network.tex), [`docs/figures/r3_pe.tex`](docs/figures/r3_pe.tex) and [`docs/figures/r3_datapath.tex`](docs/figures/r3_datapath.tex), built with [`docs/figures/build.sh`](docs/figures/build.sh).
 
 ### Z7
 
