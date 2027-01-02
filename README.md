@@ -4,6 +4,8 @@ A small convolutional neural network that classifies 32x32 RGB images into four 
 
 This repository is an entry for the **30th LSI Design Contest**. Work is in progress: the int8 network runs on the ZERO7 board and its labels equal the integer golden model on all 4,000 test images (M05); the live camera demo is not done yet.
 
+The board-verified int8 safety tier is also published as a standalone project: https://github.com/thvien-vo/cnn-zero7-rasp5
+
 ## Target
 
 | Item | Value |
