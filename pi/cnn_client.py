@@ -23,10 +23,12 @@ import subprocess
 import sys
 import time
 import traceback
+import zlib
 from pathlib import Path
 
 IMAGE_BYTES = 3072
 RESULT_BYTES = 6
+CRC_RESULT_BYTES = 10              # debug bitstream of r4: then the CRC-32 of the image, MSB first
 HEADER = 0x5A
 CLK_SYS_HZ = 100e6                 # default clock, see --clk-mhz
 COMPUTE_CYCLES = 123711            # clk_sys cycles from the last image byte to the label (f0)
@@ -177,7 +179,7 @@ class CnnFpga:
     """Context manager for the link to the FPGA."""
 
     def __init__(self, image_hz=DEFAULT_HZ, result_hz=DEFAULT_HZ, max_image_hz=MAX_IMAGE_HZ,
-                 max_result_hz=MAX_RESULT_HZ):
+                 max_result_hz=MAX_RESULT_HZ, check_crc=False):
         if not 0 < image_hz <= max_image_hz:
             raise SetupError("image speed %d Hz is outside 1..%d Hz" % (image_hz, max_image_hz))
         if not 0 < result_hz <= max_result_hz:
@@ -185,7 +187,9 @@ class CnnFpga:
         self.image_hz = image_hz
         self.result_hz = result_hz
         self.stale_result = None       # result frame discarded at start, if any
+        self.result_bytes = CRC_RESULT_BYTES if check_crc else RESULT_BYTES
         self.last_split = None         # (image transfer, wait for done, result read) in seconds
+        self.last_crc = None           # with check_crc: (CRC-32 of the sent image, CRC-32 from the FPGA)
         self._done = None
         self._spi = None
 
@@ -252,7 +256,7 @@ class CnnFpga:
                 return False
 
     def _read_result(self):
-        return bytes(self._spi.xfer2([0] * RESULT_BYTES, self.result_hz))
+        return bytes(self._spi.xfer2([0] * self.result_bytes, self.result_hz))
 
     def classify(self, image_bytes):
         """Send one image; return (label, cycles, round-trip seconds).
@@ -262,7 +266,7 @@ class CnnFpga:
         if len(image_bytes) != IMAGE_BYTES:
             raise ValueError("an image must have exactly %d bytes, got %d"
                              % (IMAGE_BYTES, len(image_bytes)))
-        self.last_split = None
+        self.last_split = self.last_crc = None
         tx = list(image_bytes)
         if self._done_level():
             raise NotReadyError("done is 1 before the image is sent")
@@ -288,6 +292,8 @@ class CnnFpga:
         if not cleared:
             raise DoneNotClearedError("done not cleared: still 1 %.0f ms after the result frame %s"
                                       % (CLEAR_TIMEOUT_S * 1e3, hex_bytes(res)))
+        if self.result_bytes == CRC_RESULT_BYTES:
+            self.last_crc = (zlib.crc32(image_bytes), int.from_bytes(res[6:10], "big"))
         return res[1], int.from_bytes(res[2:6], "big"), elapsed
 
     def recover(self):

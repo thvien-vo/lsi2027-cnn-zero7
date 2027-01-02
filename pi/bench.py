@@ -10,6 +10,10 @@ Needs only the standard library, spidev and gpiozero.
 Ctrl+C finishes the current image, then prints and saves the results so far. With tee, use
 "tee -i": a plain tee is stopped by the same Ctrl+C (the CSV and the log are saved anyway).
 --csv and --log append to an existing file.
+
+--check-crc is for the debug bitstream of R4 only (docs/r4.md, "Debug: image CRC"). It compares the
+CRC-32 of every sent image with the CRC-32 that the FPGA computed from the received bytes, and adds
+the columns of CRC_FIELDS to the CSV, so use a new CSV file.
 Example: python3 bench.py --data testset --csv bench.csv --log bench_errors.log
 """
 import argparse
@@ -39,6 +43,8 @@ CSV_FIELDS = ["time", "speed_hz", "read_speed_hz", "requested", "images", "compl
               "correct", "accuracy_pct", "cycles_min", "cycles_median", "cycles_max",
               "sclk_est_hz", "round_trip_median_ms", "round_trip_p99_ms", "image_median_ms",
               "wait_median_ms", "result_median_ms"]
+
+CRC_FIELDS = ["crc_checked", "crc_errors"]      # only with --check-crc
 
 stop_requested = False
 
@@ -90,12 +96,15 @@ class SpeedResult:
     """Counters and measurements of one image speed."""
 
     def __init__(self, speed, read_speed, requested, clk_hz=CLK_SYS_HZ,
-                 compute_cycles=COMPUTE_CYCLES):
+                 compute_cycles=COMPUTE_CYCLES, check_crc=False):
         self.speed, self.read_speed, self.requested = speed, read_speed, requested
         self.clk_hz, self.compute_cycles = clk_hz, compute_cycles
         self.images = self.match = self.mismatch = self.correct = 0
         self.errors = dict.fromkeys(ERROR_TYPES, 0)
         self.cycles, self.round_trip, self.splits = [], [], []
+        self.check_crc = check_crc
+        self.crc_checked = self.crc_errors = 0
+        self.crc_seen = False          # a CRC other than 0 was received
         self.recovered = True          # False: the next speed must not run
         self.stop_reason = None
 
@@ -115,6 +124,8 @@ class SpeedResult:
                "mismatch": self.mismatch, "errors": self.n_errors, "correct": self.correct,
                "accuracy_pct": "%.2f" % self.accuracy}
         row.update(("err_" + t, n) for t, n in self.errors.items())
+        if self.check_crc:
+            row.update(crc_checked=self.crc_checked, crc_errors=self.crc_errors)
         if self.cycles:
             median = statistics.median(self.cycles)
             row.update(cycles_min=min(self.cycles), cycles_median="%.0f" % median,
@@ -154,6 +165,11 @@ class SpeedResult:
         say("BENCH speed=%d read_speed=%d images=%d match=%d mismatch=%d errors=%d correct=%d "
             "accuracy=%.2f%%" % (self.speed, self.read_speed, self.images, self.match,
                                  self.mismatch, self.n_errors, self.correct, self.accuracy))
+        if self.check_crc:
+            say("BENCH_CRC speed=%d checked=%d crc_errors=%d"
+                % (self.speed, self.crc_checked, self.crc_errors))
+            if self.crc_checked and not self.crc_seen:
+                say("every received CRC is 0: is the debug bitstream (_crc) in the FPGA?")
 
 
 def try_recover(fpga):
@@ -196,6 +212,13 @@ def run_speed(fpga, data, res, log):
             res.cycles.append(cycles)
             res.round_trip.append(elapsed)
             res.splits.append(fpga.last_split)
+            if res.check_crc:
+                sent, received = fpga.last_crc
+                res.crc_checked += 1
+                res.crc_seen |= received != 0
+                if sent != received:
+                    res.crc_errors += 1
+                    log_line(i, "CRC sent=%08x fpga=%08x label=%d" % (sent, received, label))
             if label == golden[i]:
                 res.match += 1
             else:
@@ -204,6 +227,15 @@ def run_speed(fpga, data, res, log):
         if res.images % PROGRESS == 0:
             say("  %d/%d images: match %d, mismatch %d, errors %d"
                 % (res.images, res.requested, res.match, res.mismatch, res.n_errors))
+
+
+def check_csv_header(path, fields):
+    """Raise SetupError if the CSV file exists with other columns."""
+    path = Path(path).expanduser()
+    if path.exists() and path.stat().st_size:
+        with open(path, newline="") as f:
+            if next(csv.reader(f)) != fields:
+                raise SetupError("%s has other columns, use a new file with --check-crc" % path)
 
 
 def open_append(path):
@@ -225,9 +257,15 @@ def main(argv=None):
                     help="image speeds to run one after another, replaces --speed")
     ap.add_argument("--csv", metavar="FILE", help="append one summary row per speed")
     ap.add_argument("--log", metavar="FILE", help="append one line per mismatch or error")
+    ap.add_argument("--check-crc", action="store_true",
+                    help="debug bitstream of r4 only: compare the CRC-32 of every sent image with "
+                         "the CRC-32 computed in the FPGA")
     add_design_options(ap)
     args = ap.parse_args(argv)
     apply_design_defaults(args)
+    if args.check_crc and args.design != "r4":
+        ap.error("--check-crc needs --design r4 and its debug bitstream")
+    fields = CSV_FIELDS + CRC_FIELDS if args.check_crc else CSV_FIELDS
     limits = (args.clk_mhz * 1e6 / 4, args.clk_mhz * 1e6 / 8) if args.experimental_spi else ()
     clk_hz = args.clk_mhz * 1e6
 
@@ -239,9 +277,12 @@ def main(argv=None):
         # constructing the links checks every speed before the first image is sent
         for speed in speeds:
             check_clock(clk_hz, speed, args.read_speed, args.experimental_spi)
-        links = [CnnFpga(speed, args.read_speed, *limits) for speed in speeds]
+        links = [CnnFpga(speed, args.read_speed, *limits, check_crc=args.check_crc)
+                 for speed in speeds]
         data = load_data(args.data, args.count, args.design)
         say("data OK: SHA-256 of images.bin, golden.bin and true.bin match meta.json")
+        if args.check_crc and args.csv:
+            check_csv_header(args.csv, fields)
         try:
             csv_file, log = open_append(args.csv), open_append(args.log)
         except OSError as exc:
@@ -253,7 +294,7 @@ def main(argv=None):
             say("--- image speed %d Hz, result speed %d Hz, %d images"
                 % (speed, args.read_speed, args.count))
             res = SpeedResult(speed, args.read_speed, args.count, clk_hz,
-                              DESIGN_CYCLES[args.design])
+                              DESIGN_CYCLES[args.design], args.check_crc)
             with link as fpga:
                 if fpga.stale_result is not None:
                     say("done was 1 at start: discarded an old result (%s)"
@@ -265,7 +306,7 @@ def main(argv=None):
                     res.stop_reason = "interrupted by the user"
             row = res.row()
             if csv_file:                       # save first, then print
-                writer = csv.DictWriter(csv_file, CSV_FIELDS)
+                writer = csv.DictWriter(csv_file, fields)
                 if csv_file.tell() == 0:
                     writer.writeheader()
                 writer.writerow(row)
@@ -281,7 +322,8 @@ def main(argv=None):
 
     for speed in speeds[len(results):]:
         say("NOT RUN: image speed %d Hz" % speed)
-    ok = len(results) == len(speeds) and all(r.match == args.count for r in results)
+    ok = len(results) == len(speeds) and all(
+        r.match == args.count and not r.crc_errors for r in results)
     return 0 if ok else 1
 
 
