@@ -1,0 +1,37 @@
+% Shared style of r3_network.tex and r3_datapath.tex: white background, black lines and text,
+% one dark colour bar per block type. All text is at least 10 pt at a figure width of about 25 cm.
+\usepackage[T1]{fontenc}
+\usepackage[scaled=1.0]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usetikzlibrary{arrows.meta,backgrounds,calc}
+
+\definecolor{cmp}{HTML}{0B3D91}   % compute
+\definecolor{mem}{HTML}{C04A00}   % memory
+\definecolor{ctl}{HTML}{B00020}   % control and decisions
+\definecolor{itf}{HTML}{0B6E2E}   % input and output
+
+\tikzset{
+  wire/.style={draw=black, line width=1.3pt, -{Stealth[length=3mm,width=2.5mm]}},
+  line/.style={draw=black, line width=1.3pt},
+  next/.style={wire, draw=ctl},
+  lbl/.style={font=\small, text=black, inner sep=1.5pt, fill=white},
+  ttl/.style={font=\large\bfseries, text=black, inner sep=0pt, anchor=west},
+  frm/.style={draw=black, line width=1.3pt},
+  dot/.style={circle, fill=black, inner sep=1.6pt},
+}
+% \bx{name}{x}{y}{width}{height}{colour}{text}: white block, black border, colour bar on the left
+\newcommand{\bx}[7]{%
+  \node[draw=black, fill=white, line width=1.3pt, minimum width=#4cm, minimum height=#5cm,
+        inner sep=0pt] (#1) at (#2,#3) {};
+  \fill[#6] ($(#1.south west)+(0.023,0.023)$) rectangle ($(#1.north west)+(0.23,-0.023)$);
+  \node[font=\small, text=black, align=center, inner sep=0pt] at ($(#1.center)+(0.11,0)$) {#7};}
+% \key{x}{y}{colour}{text}: legend entry
+\newcommand{\key}[4]{%
+  \filldraw[draw=black, fill=#3, line width=1pt] (#1,#2-0.17) rectangle (#1+0.5,#2+0.17);
+  \node[font=\small, anchor=west, inner sep=0pt] at (#1+0.65,#2) {\strut #4};}
+% \whitebg: last command of a picture. Opaque white behind the whole figure and a margin, so that it
+% also reads on a dark page.
+\newcommand{\whitebg}{\begin{scope}[on background layer]
+  \fill[white] ($(current bounding box.south west)+(-0.35,-0.35)$) rectangle
+               ($(current bounding box.north east)+(0.35,0.35)$);
+  \end{scope}}
