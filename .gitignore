@@ -9,5 +9,18 @@ sim_build/
 *.fst
 tb/results.xml
 
+# Datasets, checkpoints, bitstreams and the output of training and evaluation runs
+data/
+experiments/
+runs/
+out/
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.npz
+*.npy
+*.bit
+
 # Result logs that are published
 !results/**/*.log
