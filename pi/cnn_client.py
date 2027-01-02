@@ -32,10 +32,14 @@ CLK_SYS_HZ = 100e6                 # default clock, see --clk-mhz
 COMPUTE_CYCLES = 123711            # clk_sys cycles from the last image byte to the label (f0)
 # r3 answers after 1, 2 or 4 views. The value is one view at 120 MHz and 25 MHz SCLK, simulated;
 # 2 and 4 views take 242,034 and 548,008 cycles. It was not measured on the board.
-DESIGN_CYCLES = {"f0": COMPUTE_CYCLES, "r3": 89047}
-MAX_IMAGE_HZ = 25_000_000          # clk_sys / 4
-MAX_RESULT_HZ = 12_500_000         # clk_sys / 8
+# r4 is the same network with a shorter wait: one view at 150 MHz and 25 MHz SCLK, simulated.
+DESIGN_CYCLES = {"f0": COMPUTE_CYCLES, "r3": 89047, "r4": 49561}
+MAX_IMAGE_HZ = 25_000_000          # clk_sys / 4 of f0, the highest speed tested on the board
+MAX_RESULT_HZ = 12_500_000         # clk_sys / 8 of f0, the highest speed tested on the board
 DEFAULT_HZ = 1_000_000
+# (clk_sys in MHz, image speed, result speed) without options; other designs: 100 MHz and 1 MHz
+DESIGN_DEFAULTS = {"r4": (150.0, MAX_IMAGE_HZ, MAX_RESULT_HZ)}
+PI5_SPI_CLOCK_HZ = 200_000_000     # clock of the SPI blocks in the RP1 chip of the Raspberry Pi 5
 DONE_TIMEOUT_S = 1.0
 CLEAR_TIMEOUT_S = 0.010
 
@@ -51,18 +55,43 @@ LEDS = ("red", "green", "blue", "red+green+blue")
 def add_design_options(ap):
     """Options that describe the bitstream; the defaults are the int8 network F0 at 100 MHz."""
     ap.add_argument("--design", choices=sorted(DESIGN_CYCLES), default="f0",
-                    help="network in the FPGA: f0 (default) or r3")
-    ap.add_argument("--clk-mhz", type=float, default=CLK_SYS_HZ / 1e6, metavar="MHZ",
-                    help="clk_sys of the bitstream (default %(default)g; the r3 bitstream uses 120)")
+                    help="network in the FPGA: f0 (default), r3 or r4")
+    ap.add_argument("--clk-mhz", type=float, metavar="MHZ",
+                    help="clk_sys of the bitstream (default 100, or 150 with --design r4; the r3 "
+                         "bitstream uses 120)")
+    ap.add_argument("--experimental-spi", action="store_true",
+                    help="allow speeds above the tested %d and %d Hz, up to clk_sys/4 for images and "
+                         "clk_sys/8 for results" % (MAX_IMAGE_HZ, MAX_RESULT_HZ))
 
 
-def check_clock(clk_hz, image_hz, result_hz):
-    """Raise SetupError if a slow clk_sys needs lower speeds than MAX_IMAGE_HZ and MAX_RESULT_HZ."""
+def apply_design_defaults(args):
+    """Fill --clk-mhz, --speed and --read-speed if they were not given."""
+    clk_mhz, image_hz, result_hz = DESIGN_DEFAULTS.get(
+        args.design, (CLK_SYS_HZ / 1e6, DEFAULT_HZ, DEFAULT_HZ))
+    args.clk_mhz = clk_mhz if args.clk_mhz is None else args.clk_mhz
+    args.speed = image_hz if args.speed is None else args.speed
+    args.read_speed = result_hz if args.read_speed is None else args.read_speed
+
+
+def pi5_sclk(speed_hz):
+    """SCLK that the Linux driver of the Raspberry Pi 5 makes: 200 MHz over an even divider."""
+    return PI5_SPI_CLOCK_HZ / (min(-(-PI5_SPI_CLOCK_HZ // speed_hz) + 1, 0xFFFE) & 0xFFFE)
+
+
+def check_clock(clk_hz, image_hz, result_hz, experimental=False):
+    """Raise SetupError if clk_sys needs lower speeds; warn if a speed was never tested."""
     if not 1e6 <= clk_hz <= 200e6:
         raise SetupError("--clk-mhz must be in 1..200")
-    if min(image_hz, MAX_IMAGE_HZ) > clk_hz / 4 or min(result_hz, MAX_RESULT_HZ) > clk_hz / 8:
+    if not experimental:
+        # higher speeds are rejected by CnnFpga
+        image_hz, result_hz = min(image_hz, MAX_IMAGE_HZ), min(result_hz, MAX_RESULT_HZ)
+    if image_hz > clk_hz / 4 or result_hz > clk_hz / 8:
         raise SetupError("at clk_sys %g MHz the image speed is at most %.0f Hz and the result "
                          "speed %.0f Hz" % (clk_hz / 1e6, clk_hz / 4, clk_hz / 8))
+    if image_hz > MAX_IMAGE_HZ or result_hz > MAX_RESULT_HZ:
+        print("WARNING: experimental SPI speed, not tested on the board: image %d Hz (SCLK %.3f MHz "
+              "on a Raspberry Pi 5), result %d Hz (SCLK %.3f MHz)"
+              % (image_hz, pi5_sclk(image_hz) / 1e6, result_hz, pi5_sclk(result_hz) / 1e6), flush=True)
 
 
 class CnnError(Exception):
@@ -147,11 +176,12 @@ def check_bufsiz():
 class CnnFpga:
     """Context manager for the link to the FPGA."""
 
-    def __init__(self, image_hz=DEFAULT_HZ, result_hz=DEFAULT_HZ):
-        if not 0 < image_hz <= MAX_IMAGE_HZ:
-            raise SetupError("image speed %d Hz is outside 1..%d Hz" % (image_hz, MAX_IMAGE_HZ))
-        if not 0 < result_hz <= MAX_RESULT_HZ:
-            raise SetupError("result speed %d Hz is outside 1..%d Hz" % (result_hz, MAX_RESULT_HZ))
+    def __init__(self, image_hz=DEFAULT_HZ, result_hz=DEFAULT_HZ, max_image_hz=MAX_IMAGE_HZ,
+                 max_result_hz=MAX_RESULT_HZ):
+        if not 0 < image_hz <= max_image_hz:
+            raise SetupError("image speed %d Hz is outside 1..%d Hz" % (image_hz, max_image_hz))
+        if not 0 < result_hz <= max_result_hz:
+            raise SetupError("result speed %d Hz is outside 1..%d Hz" % (result_hz, max_result_hz))
         self.image_hz = image_hz
         self.result_hz = result_hz
         self.stale_result = None       # result frame discarded at start, if any
@@ -326,21 +356,25 @@ def main(argv=None):
                     help="folder with manifest.json, img_*.hex and label_*.txt")
     ap.add_argument("--count", type=int, default=10, metavar="N", help="number of images")
     ap.add_argument("--start", type=int, default=0, metavar="K", help="index of the first image")
-    ap.add_argument("--speed", type=int, default=DEFAULT_HZ, metavar="HZ",
-                    help="SPI speed of image frames, at most %d" % MAX_IMAGE_HZ)
-    ap.add_argument("--read-speed", type=int, default=DEFAULT_HZ, metavar="HZ",
-                    help="SPI speed of result frames, at most %d" % MAX_RESULT_HZ)
+    ap.add_argument("--speed", type=int, metavar="HZ",
+                    help="SPI speed of image frames (default %d, or %d with --design r4), at most %d "
+                         "without --experimental-spi" % (DEFAULT_HZ, MAX_IMAGE_HZ, MAX_IMAGE_HZ))
+    ap.add_argument("--read-speed", type=int, metavar="HZ",
+                    help="SPI speed of result frames (default %d, or %d with --design r4), at most %d "
+                         "without --experimental-spi" % (DEFAULT_HZ, MAX_RESULT_HZ, MAX_RESULT_HZ))
     ap.add_argument("--pause", type=float, default=0.0, metavar="S",
                     help="seconds to wait after each image, to observe the LEDs")
     add_design_options(ap)
     args = ap.parse_args(argv)
+    apply_design_defaults(args)
+    limits = (args.clk_mhz * 1e6 / 4, args.clk_mhz * 1e6 / 8) if args.experimental_spi else ()
     clk_hz, compute_cycles = args.clk_mhz * 1e6, DESIGN_CYCLES[args.design]
 
     stats = {"images": 0, "match": 0, "mismatch": 0, "errors": 0}
     try:
-        check_clock(clk_hz, args.speed, args.read_speed)
+        check_clock(clk_hz, args.speed, args.read_speed, args.experimental_spi)
         vectors = load_vectors(args.vectors, args.start, args.count)
-        with CnnFpga(args.speed, args.read_speed) as fpga:
+        with CnnFpga(args.speed, args.read_speed, *limits) as fpga:
             if fpga.stale_result is not None:
                 print("done was 1 at start: discarded an old result (%s)"
                       % hex_bytes(fpga.stale_result))

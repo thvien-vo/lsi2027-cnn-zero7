@@ -3,7 +3,8 @@
 
 Runs on the Raspberry Pi 5 next to cnn_client.py, whose safety checks are all kept. The data
 folder comes from python/export_pi_testset.py, or from python/r3/export_r3_testset.py for the
-network R3 (images.bin, true.bin, golden.bin, meta.json). For R3 add --design r3 --clk-mhz 120.
+networks R3 and R4 (images.bin, true.bin, golden.bin, meta.json). For R3 add --design r3
+--clk-mhz 120, for R4 --design r4. R4 computes the same labels as R3, so both use the R3 folder.
 Needs only the standard library, spidev and gpiozero.
 
 Ctrl+C finishes the current image, then prints and saves the results so far. With tee, use
@@ -26,7 +27,7 @@ from pathlib import Path
 from cnn_client import (CLK_SYS_HZ, COMPUTE_CYCLES, DEFAULT_HZ, DESIGN_CYCLES, IMAGE_BYTES,
                         MAX_IMAGE_HZ, MAX_RESULT_HZ, CnnError, CnnFpga, DoneNotClearedError,
                         DoneTimeoutError, HeaderError, LabelError, NotReadyError, SetupError,
-                        add_design_options, check_clock, hex_bytes, run_and_exit)
+                        add_design_options, apply_design_defaults, check_clock, hex_bytes, run_and_exit)
 
 MAX_ERRORS = 20
 PROGRESS = 500
@@ -68,7 +69,7 @@ def load_data(folder, count, design="f0"):
         meta = json.loads((folder / "meta.json").read_text())
         total = meta["count"]
         made_for = meta.get("design", "f0")
-        if made_for != design:
+        if made_for != {"r4": "r3"}.get(design, design):
             raise ValueError("the golden labels are for the design %s, not %s" % (made_for, design))
         data = []
         for name, size in (("images.bin", IMAGE_BYTES), ("golden.bin", 1), ("true.bin", 1)):
@@ -214,16 +215,20 @@ def main(argv=None):
     ap.add_argument("--data", required=True, metavar="DIR",
                     help="folder made by python/export_pi_testset.py")
     ap.add_argument("--count", type=int, default=4000, metavar="N", help="images per speed")
-    ap.add_argument("--speed", type=int, default=DEFAULT_HZ, metavar="HZ",
-                    help="SPI speed of image frames, at most %d" % MAX_IMAGE_HZ)
-    ap.add_argument("--read-speed", type=int, default=DEFAULT_HZ, metavar="HZ",
-                    help="SPI speed of result frames, at most %d" % MAX_RESULT_HZ)
+    ap.add_argument("--speed", type=int, metavar="HZ",
+                    help="SPI speed of image frames (default %d, or %d with --design r4), at most %d "
+                         "without --experimental-spi" % (DEFAULT_HZ, MAX_IMAGE_HZ, MAX_IMAGE_HZ))
+    ap.add_argument("--read-speed", type=int, metavar="HZ",
+                    help="SPI speed of result frames (default %d, or %d with --design r4), at most %d "
+                         "without --experimental-spi" % (DEFAULT_HZ, MAX_RESULT_HZ, MAX_RESULT_HZ))
     ap.add_argument("--sweep", type=lambda s: [int(v) for v in s.split(",")], metavar="HZ,HZ,...",
                     help="image speeds to run one after another, replaces --speed")
     ap.add_argument("--csv", metavar="FILE", help="append one summary row per speed")
     ap.add_argument("--log", metavar="FILE", help="append one line per mismatch or error")
     add_design_options(ap)
     args = ap.parse_args(argv)
+    apply_design_defaults(args)
+    limits = (args.clk_mhz * 1e6 / 4, args.clk_mhz * 1e6 / 8) if args.experimental_spi else ()
     clk_hz = args.clk_mhz * 1e6
 
     speeds = args.sweep or [args.speed]
@@ -233,8 +238,8 @@ def main(argv=None):
     try:
         # constructing the links checks every speed before the first image is sent
         for speed in speeds:
-            check_clock(clk_hz, speed, args.read_speed)
-        links = [CnnFpga(speed, args.read_speed) for speed in speeds]
+            check_clock(clk_hz, speed, args.read_speed, args.experimental_spi)
+        links = [CnnFpga(speed, args.read_speed, *limits) for speed in speeds]
         data = load_data(args.data, args.count, args.design)
         say("data OK: SHA-256 of images.bin, golden.bin and true.bin match meta.json")
         try:

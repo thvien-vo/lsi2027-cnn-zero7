@@ -20,6 +20,8 @@ State of 2 January 2027.
 | WNS after routing | +1.122 ns at 100 MHz | +0.585 ns at 120 MHz |
 | Source | [`results/M05/M05_board.md`](results/M05/M05_board.md) | [`docs/r3.md`](docs/r3.md) |
 
+**W1A2-R4** is the R3 network with the same weights and results on a smaller and faster core: 7,084 LUT, 0 DSP48E1, 32 BRAM36, WNS +0.741 ns at 150 MHz, and a mean latency of about 1.56 ms with SPI at 25 MHz or 1.33 ms at 33.3 MHz (estimates; 33.3 MHz not measured); it is verified in simulation and **not run on the board yet**: [`docs/r4.md`](docs/r4.md).
+
 A third part, **Z7**, is training code only and has no results yet: [`docs/z7_train.md`](docs/z7_train.md).
 
 ## Target
