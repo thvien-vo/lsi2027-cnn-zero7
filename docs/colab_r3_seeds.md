@@ -4,12 +4,16 @@
 
 ## Before the first run
 
-The training needs the two teachers and the four prepared data files with the SHA-256 values in `python/r3/configs/kit.sha256`. Put them in one of two places:
+The two teachers are downloaded from the public Hugging Face repository `thvienvo/lsi2027-w1a2-r3`, without a token. The four prepared data files are not published there yet:
 
-- Google Drive, folder `MyDrive/lsi2027_r3_seeds/kit/` (directly in it, or in `teachers/` and `data/`), or
-- the Hugging Face repository `thvienvo/lsi2027-w1a2-r3-teachers`, in `teachers/` and `data/`.
+- `cinic10_imagenet_4cls.npz`
+- `oxford_pet_catdog_32.npz`
+- `stanford_dogs_clean_32.npz`
+- `stl10_4cls_32.npz`
 
-If a file is missing or different, the notebook stops in step 4, before the training. It does not rebuild the data from the original sets, because the selection of the images is not recorded.
+Put them in Google Drive, folder `My Drive/lsi2027_r3_seeds/kit/` (directly in it, or in `data/`). The notebook looks in the Hugging Face repository first, then in this folder, and checks every file against the SHA-256 values in `python/r3/configs/kit.sha256`.
+
+If a file is missing or different, the notebook stops in step 4 with its name, before the training. It does not rebuild the data from the original sets, because the selection of the images is not recorded.
 
 Upload to Hugging Face needs a token with write access as Colab secret `HF_TOKEN`, with notebook access switched on. Without it the results stay on Drive.
 
@@ -48,4 +52,4 @@ The teachers run in bfloat16, which a T4 only emulates, so its time is the least
 
 ## Smoke test
 
-`SMOKE_TEST = True` runs all steps in a few minutes with one seed, three epochs of 40 batches, CIFAR-10 training images in place of the other data sets and teachers with random weights. It needs no Drive and no upload, and does not evaluate the test images. `SMOKE_CIFAR` names a folder with `cifar-10-batches-py`, `WORK_DIR` the working folder. Its numbers mean nothing.
+`SMOKE_TEST = True` runs all steps in a few minutes with one seed, three epochs of 40 batches, CIFAR-10 training images in place of the other data sets and the real teachers. It needs no Drive and no upload, and does not evaluate the test images. `SMOKE_CIFAR` names a folder with `cifar-10-batches-py`, `WORK_DIR` the working folder. Its numbers mean nothing.
