@@ -10,7 +10,9 @@ Only the training pool is used for training. The epoch is chosen on validation. 
 
   python python/r3/finetune.py --kit data/r3_kit            # CUDA, resumes by itself
   python python/r3/finetune.py --kit data/r3_kit --check    # conversion check only
-The kit holds council.py, source/, teachers/ and data/ of the W1A2 3A run (docs/r3.md). It is not part of this repository.
+  python python/r3/finetune.py --config python/r3/configs/ft_ep104.json          # settings of the released model
+  python python/r3/finetune.py --config python/r3/configs/extra_edm_real.json    # with more training images
+The kit holds teachers/ and data/ of the W1A2 3A run (configs/README.md). It is not part of this repository.
 """
 import argparse, copy, json, os, sys, time
 from pathlib import Path
@@ -30,6 +32,8 @@ ap.add_argument("--lr", type=float, default=1e-3)
 ap.add_argument("--latent", type=float, default=0.35, help="start value of |w| of the binary weights")
 ap.add_argument("--per-class", type=int, nargs=4, default=[22000, 28000, 17000, 17000], help="images per epoch outside CIFAR-10")
 ap.add_argument("--sdogs", type=float, default=0.25, help="share of Stanford Dogs in the dog images")
+ap.add_argument("--extra", type=Path, nargs="*", default=[], help="outputs of extra_data.py and real_data.py, without _x.npy")
+ap.add_argument("--extra-per-class", type=int, default=25000, help="images per class and epoch, shared equally by the sets of --extra")
 ap.add_argument("--ema", type=float, default=0.998)
 ap.add_argument("--temp", type=float, default=3.0)
 ap.add_argument("--alpha", type=float, default=0.85, help="weight of the soft targets")
@@ -38,6 +42,20 @@ ap.add_argument("--eval-every", type=int, default=4)
 ap.add_argument("--seed", type=int, default=2029)
 ap.add_argument("--check", action="store_true")
 ap.add_argument("--limit", type=int, default=0, help="batches per epoch, for a short trial")
+ap.add_argument("--config", type=Path, help="JSON file with values for the options above, see configs/")
+pre = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+pre.add_argument("--config", type=Path)
+conf = pre.parse_known_args()[0].config
+if conf:                                                            # options on the command line win
+    conf = json.loads(conf.read_text())
+    unknown = set(conf) - {x.dest for x in ap._actions}
+    assert not unknown, f"unknown options in the config file: {unknown}"
+    for x in ap._actions:
+        if x.dest in conf and x.type is Path:
+            v = conf[x.dest]
+            conf[x.dest] = [ROOT / p for p in v] if isinstance(v, list) else ROOT / v
+            x.required = False
+    ap.set_defaults(**conf)
 a = ap.parse_args()
 a.kit = a.kit.expanduser().resolve()
 os.environ["W1A2_KIT"] = str(a.kit)
@@ -171,7 +189,13 @@ def main():
     ids = {id(p) for p in body}
     opt = torch.optim.AdamW([{"params": body, "weight_decay": 0.0},
                              {"params": [p for p in net.parameters() if id(p) not in ids], "weight_decay": 1e-4}], lr=a.lr)
-    nout = sum(a.per_class)
+    ex = [np.load(f"{p}_x.npy", mmap_mode="r") for p in a.extra]
+    ey = [np.load(f"{p}_y.npy") for p in a.extra]
+    share = a.extra_per_class // max(len(ex), 1)
+    assert all(np.bincount(y, minlength=4).min() > 0 for y in ey), "an extra set has no image of one class"
+    for p, y in zip(a.extra, ey):
+        print(f"extra images {p.name}: {np.bincount(y, minlength=4).tolist()} per class, {share} of each per epoch", flush=True)
+    nout = sum(a.per_class) + 4 * share * len(ex)
     steps = a.limit or -(-(2 * len(xc) + nout) // a.bs)
     total, hist, start, best = a.epochs * steps, [], 1, r0["comb"]
     last = a.out / "latest.pt"
@@ -181,7 +205,18 @@ def main():
         g.set_state(ck["g"].cpu()); start, hist, best = ck["ep"] + 1, ck["hist"], ck["best"]
         print(f"resumed after epoch {ck['ep']}", flush=True)
 
-    def epoch_data():
+    def extra_data(ep):
+        """Other extra images in every epoch. The files stay on the disk, only this selection is read."""
+        r, x, y = np.random.default_rng((a.seed, ep)), [], []
+        for m, k in zip(ex, ey):
+            i = [np.flatnonzero(k == c) for c in range(4)]
+            # a class with too few images is used completely, the rest are repeats
+            i = np.sort(np.concatenate([r.choice(v, share, replace=False) if len(v) >= share else
+                                        np.concatenate([v, r.choice(v, share - len(v))]) for v in i]))
+            x.append(np.asarray(m[i])); y.append(k[i])
+        return torch.from_numpy(np.concatenate(x)).to(dev), torch.from_numpy(np.concatenate(y)).to(dev)
+
+    def epoch_data(ep):
         x, y = [xc, xc], [yc, yc]
         for c, n in enumerate(a.per_class):
             nd = int(n * a.sdogs) if c == 1 and xd is not None else 0
@@ -190,11 +225,15 @@ def main():
             if nd:
                 j = base.sample_n(torch.arange(len(xd), device=dev), nd, g)
                 x.append(xd[j]); y.append(yd[j])
-        return torch.cat(x), torch.cat(y)
+        real = sum(map(len, x))
+        if ex:
+            xe, ye2 = extra_data(ep)
+            x.append(xe); y.append(ye2)
+        return torch.cat(x), torch.cat(y), real
 
     for ep in range(start, a.epochs + 1):
         t0, clean, tot = time.time(), ep > a.epochs - a.polish, 0.0
-        x, y = epoch_data()
+        x, y, real = epoch_data(ep)
         perm = torch.randperm(len(x), generator=g, device=dev)
         net.train()
         for it in range(steps):
@@ -227,7 +266,7 @@ def main():
         rec = dict(ep=ep, loss=round(tot / steps, 4), lr=round(lr, 6))
         if ep % a.eval_every == 0 or clean or ep == a.epochs:
             e = copy.deepcopy(ema)
-            base.recalibrate_bn(e, x[perm[:24 * a.bs]], dev, g, n_batches=24, bs=a.bs)
+            base.recalibrate_bn(e, x[perm[perm < real][:24 * a.bs]], dev, g, n_batches=24, bs=a.bs)   # real images only
             can, sc = integer_scores(e, sets)
             r = report(sc, sets); rec.update(r)
             line(f"ep {ep:3d}/{a.epochs} loss {rec['loss']:.4f} {time.time() - t0:5.0f}s", r)
