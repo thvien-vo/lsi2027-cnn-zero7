@@ -1,0 +1,33 @@
+% Stop rule of the adaptive views (mode 3) for README.md and docs/r3.md.
+% Rule and limits: rtl/r3/w1a2r3_core.v (S_DECIDE, M1, M2); image counts: docs/r3.md.
+% Shared style: figures/arch_style.tex. Build: bash docs/figures/build.sh
+\documentclass[tikz,border=10pt]{standalone}
+\makeatletter\def\input@path{{../../figures/}{figures/}}\makeatother
+\input{arch_style}
+
+\begin{document}
+\begin{tikzpicture}
+\def\yV{0}
+\def\yL{-3.0}
+\node[bdsp, minimum width=3.1cm, minimum height=1.5cm] (v0) at (1.55,\yV) {\nm{View 0}{image as received}};
+\node[bctl, minimum width=3.1cm, minimum height=1.5cm] (m0) at (6.05,\yV) {\nm{margin $\geq$ 5,000?}{scores of view 0}};
+\node[bdsp, minimum width=3.1cm, minimum height=1.5cm] (v1) at (10.55,\yV) {\nm{View 1}{mirrored}};
+\node[bctl, minimum width=3.1cm, minimum height=1.5cm] (m1) at (15.05,\yV) {\nm{margin $\geq$ 10,000?}{sum of 2 views}};
+\node[bdsp, minimum width=3.1cm, minimum height=1.5cm] (v2) at (19.55,\yV) {\nmm{Views 2 and 3}{mirrored, shifted left 1}{image, shifted right 1}};
+\stack{v2}{1}{dsp}{0.14}
+\node[binp, minimum width=3.1cm, minimum height=1.3cm] (l0) at (6.05,\yL) {\nm{Label, 1 view}{3,769 test images}};
+\node[binp, minimum width=3.1cm, minimum height=1.3cm] (l1) at (15.05,\yL) {\nm{Label, 2 views}{110 test images}};
+\node[binp, minimum width=3.1cm, minimum height=1.3cm] (l2) at (19.55,\yL) {\nm{Label, 4 views}{121 test images}};
+\foreach \a/\b in {v0/m0,m0/v1,v1/m1,m1/v2,m0/l0,m1/l1,v2/l2} \draw[wire] (\a) -- (\b);
+\foreach \x in {8.2,17.2} \node[bl] at (\x,\yV+0.38) {no};
+\foreach \x in {6.05,15.05} \node[bl, anchor=west] at (\x+0.24,-1.45) {yes};
+\begin{pgfonlayer}{frames}
+  \node[frame, inner sep=0pt, fit={(-0.4,1.95)(21.6,-4.05)}] (core) {};
+\end{pgfonlayer}
+\node[anchor=north west, font=\small\bfseries] at ($(core.north west)+(0.15,-0.15)$)
+     {Mode 3 \normalfont(bitstream): margin = best score $-$ second best score, scores are summed over the views};
+\node[anchor=south west, font=\large\bfseries, inner xsep=0pt] at ($(core.north west)+(0,0.25)$) {Adaptive view stop rule};
+\node[anchor=north, inner sep=0pt] at ($(current bounding box.south)+(0,-0.45)$)
+     {\archlegendplain{dsp/{compute, one network run}, ctl/{decision}, inp/{output}}};
+\end{tikzpicture}
+\end{document}

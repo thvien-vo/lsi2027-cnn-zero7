@@ -1,60 +1,68 @@
-% W1A2-R3 network for README.md and docs/r3.md. Build: bash docs/figures/build.sh
-% Layer table: rtl/r3/r3_layers.vh. Shortcut average, head and threshold selection:
-% rtl/r3/w1a2r3_core.v and rtl/r3/w1a2r3_pe.v.
-\documentclass[tikz,border=10pt,11pt]{standalone}
-\input{r3_style}
+% W1A2-R3 network and its two block types, for README.md and docs/r3.md.
+% Layer table: rtl/r3/r3_layers.vh; thresholds, shortcut and head: rtl/r3/w1a2r3_{core,pe}.v.
+% Shared style: figures/arch_style.tex. Build: bash docs/figures/build.sh
+\documentclass[tikz,border=10pt]{standalone}
+\makeatletter\def\input@path{{../../figures/}{figures/}}\makeatother
+\input{arch_style}
+
 \begin{document}
 \begin{tikzpicture}
-\figtitle{1.75}{W1A2-R3: a 6-block ResNet with 1-bit weights and 2-bit activations,\\ skips choose thresholds instead of adding}
+\def\yN{0}       % network row
+\def\yT{-3.85}    % upper row of the block details
+\def\yU{-6.45}    % lower row of the block details
+\def\hb{1.6}
 
-% ---- network: first row to the right, second row to the left ----
-\bx{img}{1}{1}{itf}{Image}{3 channels, uint8\\32$\times$32}
-\bx{stem}{2}{1}{cmp}{First layer}{conv 3$\times$3, 3$\to$48\\odd 4-bit weights\\32$\times$32}
-\bx{b0}{3}{1}{cmp}{Block b0}{identity skip\\48$\to$48 channels\\32$\times$32}
-\bx{b1}{4}{1}{cmp}{Block b1}{downsampling\\48$\to$80 channels\\16$\times$16}
-\bx{b2}{5}{1}{cmp}{Block b2}{identity skip\\80$\to$80 channels\\16$\times$16}
-\bx{b3}{5}{2}{cmp}{Block b3}{downsampling\\80$\to$96 channels\\8$\times$8}
-\bx{b4}{4}{2}{cmp}{Block b4}{identity skip\\96$\to$96 channels\\8$\times$8}
-\bx{b5}{3}{2}{cmp}{Block b5}{downsampling\\96$\to$128 channels\\4$\times$4}
-\bx{fc}{2}{2}{cmp}{Head}{sum over 4$\times$4\\FC 128$\to$4\\int8 weights}
-\bx{out}{1}{2}{itf}{Label}{scores summed over\\1, 2 or 4 views,\\largest wins}
-\foreach \a/\b in {img/stem,stem/b0,b0/b1,b1/b2,b2/b3,b3/b4,b4/b5,b5/fc,fc/out} \draw[wire] (\a) -- (\b);
+% ---- network ----
+\node[binp, minimum width=1.7cm, minimum height=\hb cm] (img) at (0.85,\yN) {\nmm{Image}{RGB, uint8}{32$\times$32}};
+\node[bdsp, minimum width=2.3cm, minimum height=\hb cm] (st) at (3.5,\yN) {\nmmm{First layer}{conv 3$\times$3, 3$\rightarrow$48}{odd 4-bit weights}{32$\times$32}};
+\foreach \i/\k/\c/\s in {0/identity/{48$\rightarrow$48}/32, 1/down/{48$\rightarrow$80}/16, 2/identity/{80$\rightarrow$80}/16,
+                         3/down/{80$\rightarrow$96}/8, 4/identity/{96$\rightarrow$96}/8, 5/down/{96$\rightarrow$128}/4}
+  \node[bdsp, minimum width=1.6cm, minimum height=\hb cm] (b\i) at (7.0+\i*2.1,\yN) {\nmmm{b\i}{\k}{\c}{\s$\times$\s}};
+\node[blut, minimum width=2.0cm, minimum height=\hb cm] (hd) at (20.6,\yN) {\nmmm{Head}{sum over 4$\times$4}{FC 128$\rightarrow$4}{int8 weights}};
+\node[binp, minimum width=2.1cm, minimum height=\hb cm] (lab) at (23.2,\yN) {\nmmm{Label}{sum of 1, 2 or}{4 views, largest}{score wins}};
+\foreach \a/\b in {img/st,st/b0,b0/b1,b1/b2,b2/b3,b3/b4,b4/b5,b5/hd,hd/lab} \draw[wire] (\a) -- (\b);
+\begin{pgfonlayer}{frames}
+  \node[frame, inner xsep=0.45cm, inner ysep=0.35cm, fit={(b0)(b5)($(b0.north)+(0,0.55)$)}] (body) {};
+\end{pgfonlayer}
+\node[anchor=north west, font=\small\bfseries] at ($(body.north west)+(0.1,-0.1)$)
+     {Six residual blocks \normalfont(1-bit weights, 2-bit activations)};
 
 % ---- identity block ----
-\begin{scope}[yshift=-8.35cm]
-\node[sec] at (-\BW/2,1.65) {Identity block (b0, b2, b4)};
-\bx{i1}{2}{1}{cmp}{conv 3$\times$3}{1-bit weights,\\3 thresholds}
-\bx{i2}{3}{1}{cmp}{conv 3$\times$3}{1-bit weights}
-\bx{i3}{4}{1}{ctl}{compare}{3 thresholds}
-\node[lbl, anchor=west] (ii) at (-\BW/2,0) {input, 2 bits};
-\node[lbl, anchor=west] (io) at ({\cx{5}-\BW/2+0.1},0) {output, 2 bits};
-\draw[wire] ($(ii.east)+(0.2,0)$) -- (i1);
-\draw[wire] (i1) -- (i2); \draw[wire] (i2) -- (i3); \draw[wire] (i3) -- ($(io.west)+(-0.2,0)$);
-\node[dot] (id) at (1.2,0) {};
-\draw[wire] (id) -- (1.2,-1.85) -| (i3.south);
-\node[lbl, anchor=north] at ({\cx{2.5}},-2.1) {2-bit skip selects 1 of 4 threshold sets};
-\end{scope}
+\node[bdsp, minimum width=2.2cm, minimum height=1.7cm] (i1) at (2.95,\yT) {\nmm{conv 3$\times$3}{1-bit weights}{3 thresholds}};
+\node[bdsp, minimum width=2.2cm, minimum height=1.7cm] (i2) at (6.1,\yT) {\nm{conv 3$\times$3}{1-bit weights}};
+\node[bctl, minimum width=2.0cm, minimum height=1.7cm] (i3) at (9.15,\yT) {\nm{compare}{3 thresholds}};
+\draw[wire] (0.25,\yT) -- (i1); \draw[wire] (i1) -- (i2); \draw[wire] (i2) -- (i3);
+\draw[wire] (i3) -- (11.35,\yT);
+\node[bl] at (0.75,\yT+0.38) {2-bit};
+\node[bl] at (10.75,\yT+0.38) {2-bit};
+\fill (1.25,\yT) circle (0.07);
+\draw[wire] (1.25,\yT) -- (1.25,\yU) -| (i3.south);
+\node[bl] at (5.2,\yU+0.38) {skip, 2-bit: selects 1 of 4 threshold sets};
 
 % ---- downsampling block ----
-\begin{scope}[yshift=-13.45cm]
-\node[sec] at (-\BW/2,1.65) {Downsampling block (b1, b3, b5)};
-\bx{d1}{2}{1}{cmp}{conv 3$\times$3}{stride 2,\\1-bit weights,\\3 thresholds}
-\bx{d2}{3}{1}{cmp}{conv 3$\times$3}{1-bit weights}
-\bx{d3}{4}{1}{ctl}{compare}{3 thresholds}
-\bx{da}{2}{2}{cmp}{average 2$\times$2}{rounded, 2 bits}
-\bx{ds}{3}{2}{cmp}{conv 1$\times$1}{1-bit weights,\\3 thresholds}
-\node[lbl, anchor=west] (di) at (-\BW/2,0) {input, 2 bits};
-\node[lbl, anchor=west] (do) at ({\cx{5}-\BW/2+0.1},0) {output, 2 bits};
-\draw[wire] ($(di.east)+(0.2,0)$) -- (d1);
-\draw[wire] (d1) -- (d2); \draw[wire] (d2) -- (d3); \draw[wire] (d3) -- ($(do.west)+(-0.2,0)$);
-\node[dot] (dd) at (1.2,0) {};
-\draw[wire] (dd) |- (da.west); \draw[wire] (da) -- (ds);
-\draw[wire] (ds.east) -| (d3.south);
-\node[lbl, anchor=west, align=left] at ({\cx{4}+0.3},-2.45) {2-bit skip selects\\1 of 4 threshold sets};
+\begin{scope}[xshift=12.65cm]
+\node[bdsp, minimum width=2.2cm, minimum height=1.7cm] (d1) at (2.95,\yT) {\nmmm{conv 3$\times$3}{stride 2}{1-bit weights}{3 thresholds}};
+\node[bdsp, minimum width=2.2cm, minimum height=1.7cm] (d2) at (6.1,\yT) {\nm{conv 3$\times$3}{1-bit weights}};
+\node[bctl, minimum width=2.0cm, minimum height=1.7cm] (d3) at (9.15,\yT) {\nm{compare}{3 thresholds}};
+\node[blut, minimum width=2.2cm, minimum height=1.7cm] (da) at (2.95,\yU) {\nm{average 2$\times$2}{rounded, 2-bit}};
+\node[bdsp, minimum width=2.2cm, minimum height=1.7cm] (ds) at (6.1,\yU) {\nmm{conv 1$\times$1}{1-bit weights}{3 thresholds}};
+\draw[wire] (0.25,\yT) -- (d1); \draw[wire] (d1) -- (d2); \draw[wire] (d2) -- (d3);
+\draw[wire] (d3) -- (11.35,\yT);
+\node[bl] at (0.75,\yT+0.38) {2-bit};
+\node[bl] at (10.75,\yT+0.38) {2-bit};
+\fill (1.25,\yT) circle (0.07);
+\draw[wire] (1.25,\yT) |- (da.west); \draw[wire] (da) -- (ds); \draw[wire] (ds.east) -| (d3.south);
+\node[bl, anchor=north west, align=left] at (7.5,\yU-0.24) {skip, 2-bit: selects\\1 of 4 threshold sets};
 \end{scope}
+\begin{pgfonlayer}{frames}
+  \node[frame, inner sep=0pt, fit={(0,-1.8)(11.6,-7.65)}] (fi) {};
+  \node[frame, inner sep=0pt, fit={(12.65,-1.8)(24.25,-7.65)}] (fd) {};
+\end{pgfonlayer}
+\node[anchor=north west, font=\small\bfseries] at ($(fi.north west)+(0.15,-0.15)$) {Identity block \normalfont(b0, b2, b4)};
+\node[anchor=north west, font=\small\bfseries] at ($(fd.north west)+(0.15,-0.15)$) {Downsampling block \normalfont(b1, b3, b5)};
 
-% ---- legend ----
-\legend{-19.2}{cmp/compute, ctl/threshold decision, itf/input and output}
-\note{-19.9}{Each block of the network gives its output size. Activations between layers have 2 bits (0 to 3).}
+\node[anchor=south west, font=\large\bfseries, inner xsep=0pt] at (0,1.95) {W1A2-R3 network};
+\node[anchor=north, inner sep=0pt] at ($(current bounding box.south)+(0,-0.45)$)
+     {\archlegendplain{dsp/{compute, XNOR-popcount}, lut/{logic, LUT}, ctl/{threshold decision}, inp/{input, output}}};
 \end{tikzpicture}
 \end{document}

@@ -1,37 +1,61 @@
-% One processing element of W1A2-R3 for README.md. Build: bash docs/figures/build.sh
-% Widths: rtl/r3/w1a2r3_pe.v and w1a2r3_core.v. BRAM and DSP totals: docs/r3.md.
-\documentclass[tikz,border=10pt,11pt]{standalone}
-\input{r3_style}
+% One processing element (PE) of W1A2-R3 and the memories around it, for README.md and docs/r3.md.
+% Widths and operations: rtl/r3/w1a2r3_pe.v, w1a2r3_core.v, rom_bank.v, feat_ram.v.
+% Shared style: figures/arch_style.tex. Build: bash docs/figures/build.sh
+\documentclass[tikz,border=10pt]{standalone}
+\makeatletter\def\input@path{{../../figures/}{figures/}}\makeatother
+\input{arch_style}
+
 \begin{document}
 \begin{tikzpicture}
-\figtitle{1.75}{16 XNOR-popcount units replace all DSPs: 0 DSP48E1, 37 BRAM36 at 120 MHz}
+\def\yM{0.3}     % operations
+% ---- lane: front PE and 15 copies ----
+\node[bdsp, minimum width=14.8cm, minimum height=4.4cm] (lane) at (11.1,0) {};
+\stack{lane}{15}{dsp}{0.07}
+\node[bctl, minimum width=2.5cm, minimum height=1.5cm] (ld) at (1.35,\yM) {\nmmm{Tile loader}{16 output pixels}{flip, shift by}{column address}};
+\node[bmem, minimum width=2.6cm, minimum height=1.5cm] (wc) at (5.6,\yM) {\nmm{Window cache}{3$\times$3, two pages}{LUT RAM}};
+\node[op] (xn) at (8.95,\yM) {$\odot$};
+\node[op] (pc) at (11.3,\yM) {$\Sigma$};
+\node[op] (ac) at (13.65,\yM) {$+$};
+\node[op] (cp) at (17.0,\yM) {$\geq$};
+\node[wl, anchor=north, align=center] at ($(xn.south)+(0,-0.2)$) {72 XNOR\\\mdseries 1-bit weight $\times$\\\mdseries 2-bit activation};
+\node[wl, anchor=north, align=center] at ($(pc.south)+(0,-0.2)$) {popcount\\\mdseries CARRY4 pairs,\\\mdseries adder tree,\\\mdseries sum 0 to 216};
+\node[wl, anchor=north, align=center] at ($(ac.south)+(0,-0.2)$) {accumulator\\\mdseries 17 bits; shifts left\\\mdseries in the first layer};
+\node[wl, anchor=north east, align=right] at ($(cp.south)+(-0.22,-0.05)$) {3 comparators\\\mdseries thresholds passed\\\mdseries = 2-bit output};
+\node[wl, anchor=east] at ($(cp)+(-0.22,-1.75)$) {skip selects 1 of 4 sets};
+\node[font=\bfseries, text=white, anchor=south west] at ($(lane.south west)+(0.2,0.15)$) {$\times$16 (PEs)};
 
-\bx{ld}{1}{1}{ctl}{Tile loader}{16 output pixels;\\flip and shift by\\column address}
-\bx{wrom}{2}{1}{mem}{Weight ROM}{72-bit words\\24 BRAM36}
-\bx{trom}{5}{1}{mem}{Threshold ROM}{and head weights\\36-bit words\\3 BRAM36}
+% ---- memories ----
+\node[bmem, minimum width=3.0cm, minimum height=1.8cm] (wr) at (8.95,5.3) {};
+\node[anchor=north, align=center, font=\small] at ($(wr.north)+(0,-0.1)$) {\nmm{Weight ROM}{72-bit words}{24 BRAM36}};
+\node[rd, anchor=south] at ($(wr.south)+(0,0.06)$) (wrrd) {RD Port};
+\node[bmem, minimum width=3.4cm, minimum height=1.8cm] (tr) at (17.0,5.3) {};
+\node[anchor=north, align=center, font=\small] at ($(tr.north)+(0,-0.1)$) {\nmm{Threshold ROM}{+ head weights}{36-bit words, 3 BRAM36}};
+\node[rd, anchor=south] at ($(tr.south)+(0,0.06)$) (trrd) {RD Port};
+\node[bmem, minimum width=2.9cm, minimum height=4.4cm] (fr) at (22.75,0) {};
+\node[anchor=north, align=center, font=\small] at ($(fr.north)+(0,-0.12)$) {\nmm{Feature RAM}{32-bit words}{9 BRAM36}};
+\node[wr, anchor=west] at (fr.west |- cp) (frwr) {WR Port};
+\node[rd, anchor=west] at ($(fr.west)+(0,-1.45)$) (frrd) {RD Port};
 
-\bx{wc}{1}{2}{mem}{Window cache}{3$\times$3 window,\\two pages\\(LUT RAM)}
-\bx{xn}{2}{2}{cmp}{72 XNOR}{1-bit weight $\times$\\2-bit activation}
-\bx{pc}{3}{2}{cmp}{Popcount}{CARRY4 pairs,\\adder tree,\\sum 0 to 216}
-\bx{ac}{4}{2}{cmp}{Accumulator}{17 bits; shifts left\\in the first layer}
-\bx{cp}{5}{2}{ctl}{3 comparators}{count of passed\\thresholds is the\\2-bit output}
-\draw[black, line width=1.4pt] ($(wc.north west)+(-0.3,0.3)$) rectangle ($(cp.south east)+(0.3,-0.3)$);
-\node[sec] at ({\cx{3}-\BW/2},{\cy{2}+\BH/2+0.68}) {Processing element (PE), 16 in parallel};
-
-\bx{fr}{5}{3}{mem}{Feature RAM}{source, skip,\\destination\\9 BRAM36}
-
-\draw[wire] (wc) -- (xn); \bush[0.15]{2.35}{\cy{2}}{144}
+% ---- wires ----
+\draw[wire, hbus={0.33}{16}] (ld) -- (wc);
+\draw[wire, hbusw={0.42}{144}] (wc) -- (xn);
 \draw[wire] (xn) -- (pc);
-\draw[wire] (pc) -- (ac); \bush[0.15]{12.35}{\cy{2}}{8}
-\draw[wire] (ac) -- (cp); \bush[0.15]{17.35}{\cy{2}}{17}
-\draw[wire] (ld) -- (wc);   \busv{\cx{1}}{-1.65}{16}
-\draw[wire] (wrom) -- (xn); \busv{\cx{2}}{-1.65}{72}
-\draw[wire] (trom) -- (cp); \busv{\cx{5}}{-1.65}{36}
-\draw[wire] ($(cp.south)+(0.9,0)$) -- ($(fr.north)+(0.9,0)$); \busv{\cx{5}+0.9}{-5.55}{32}
-\draw[wire] ($(fr.north)+(-0.9,0)$) -- ($(cp.south)+(-0.9,0)$);
-\node[lbl, anchor=east] at ({\cx{5}-1.2},-5.7) {skip value selects the threshold set};
+\draw[wire, hbusw={0.42}{8}] (pc) -- (ac);
+\draw[wire, hbusw={0.5}{17}] (ac.east) -- (cp.west);
+\draw[wire] ($(ac.east)+(0.45,0)$) |- ($(ac.north)+(0,0.5)$) -- (ac.north);
+\fill ($(ac.east)+(0.45,0)$) circle (0.07);
+\draw[wire, vbus={0.13}{72}] (wrrd.south) -- (xn.north);
+\draw[wire, vbus={0.13}{36}] (trrd.south) -- (cp.north);
+\draw[wire, hbus={0.75}{32}] (cp.east) -- (frwr.west);
+\node[wl] at (17.98,\yM+0.35) {2-bit};
+\draw[wire] (frrd.west) -| (cp.south);
+\node[bl] at (20.35,-1.1) {skip};
 
-\legend{-9.4}{cmp/compute, mem/memory, ctl/control and thresholds}
-\note{-10.1}{Numbers on wires: bus width in bits. Each PE computes one output pixel; all 16 PEs use the same weights.}
+\begin{pgfonlayer}{frames}
+  \node[frame, inner xsep=0.35cm, inner ysep=0.4cm, fit={(ld)(lane)(wr)(fr)}] (core) {};
+\end{pgfonlayer}
+\node[anchor=south west, font=\large\bfseries, inner xsep=0pt] at ($(core.north west)+(0,0.25)$) {Processing element, $\times$16};
+\node[anchor=north, inner sep=0pt] at ($(current bounding box.south)+(0,-0.45)$)
+     {\archlegend{dsp/{compute}, bus/{operation}, mem/memory, rdp/{read port}, wrp/{write port}, ctl/{control}}};
 \end{tikzpicture}
 \end{document}
