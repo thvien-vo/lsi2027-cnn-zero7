@@ -4,74 +4,140 @@
 \documentclass[tikz,border=10pt]{standalone}
 \makeatletter\def\input@path{{../../figures/}{figures/}}\makeatother
 \input{arch_style}
+\usepackage{textcomp}
+
+% ---- colours of this figure: one per stage, and one per operation in the block details ----
+\definecolor{cst}{HTML}{E63946}  \definecolor{cba}{HTML}{F77F00}  \definecolor{cbb}{HTML}{FCBF49}
+\definecolor{cbc}{HTML}{38B000}  \definecolor{cbd}{HTML}{00A6A6}  \definecolor{cbe}{HTML}{1D4ED8}
+\definecolor{cbf}{HTML}{7B2CBF}  \definecolor{chd}{HTML}{D6336C}  \definecolor{clb}{HTML}{1B7F3B}
+\definecolor{cvc}{HTML}{0072E5}  \definecolor{cvo}{HTML}{9D0191}  \definecolor{cav}{HTML}{FFB000}
+\definecolor{ccm}{HTML}{D90429}  \definecolor{csk}{HTML}{4B0082}  \definecolor{cwin}{HTML}{FFE600}
+\definecolor{paper}{HTML}{F7F9FF}
+% text sizes: title 12 pt, frame title 10 pt, block name 9 pt, description 7.6 pt, note 7 pt
+\newcommand{\dsc}{\fontsize{7.6}{9.2}\selectfont}
+\newcommand{\x}{\texttimes}
+\tikzset{frw/.style={frame, fill=paper, inner sep=0pt},
+         ttl/.style={font=\normalsize\bfseries, anchor=north west, inner sep=0pt},
+         note/.style={font=\scriptsize, inner sep=0pt},
+         sw/.style={draw=black, line width=1pt, minimum width=0.45cm, minimum height=0.36cm, inner sep=0pt}}
+\newcommand{\nd}[2]{\textbf{#1}\\[-1pt]{\dsc #2}}
+\newcommand{\ndd}[3]{\nd{#1}{#2}\\[-2pt]{\dsc #3}}
+\newcommand{\nddd}[4]{\ndd{#1}{#2}{#3}\\[-2pt]{\dsc #4}}
+% volume: \vol{name}{left x}{centre y}{height = width}{channels}{colour}; 32 pixels = 2.7 cm,
+% 100 channels = 1.1 cm in depth. Defines name-l and name-r, the ends of a horizontal wire.
+\newcommand{\vol}[6]{%
+  \pgfmathsetmacro{\cs}{#4*2.7/32}\pgfmathsetmacro{\cdx}{#5*0.011*0.82}\pgfmathsetmacro{\cdy}{#5*0.011*0.5}
+  \pgfmathsetmacro{\cyo}{#3-(\cs+\cdy)/2}
+  \pgfmathsetmacro{\cl}{\cdy>\cs ? \cdx*(\cdy-\cs)/(2*\cdy) : 0}
+  \draw[draw=none, fill=black, opacity=0.3, shift={(0.07,-0.07)}] (#2,\cyo) -- ++(\cs,0) -- ++(\cdx,\cdy)
+       -- ++(0,\cs) -- ++(-\cs,0) -- ++(-\cdx,-\cdy) -- cycle;
+  \begin{scope}[line width=1.1pt, line join=round]
+    \draw[fill=#6!70!white] (#2,\cyo+\cs) -- ++(\cdx,\cdy) -- ++(\cs,0) -- ++(-\cdx,-\cdy) -- cycle;
+    \draw[fill=#6!62!black] (#2+\cs,\cyo) -- ++(\cdx,\cdy) -- ++(0,\cs) -- ++(-\cdx,-\cdy) -- cycle;
+    \draw[fill=#6] (#2,\cyo) rectangle ++(\cs,\cs);
+  \end{scope}
+  \coordinate (#1-l) at (#2+\cl,#3);
+  \coordinate (#1-r) at (#2+\cs+\cdx-\cl,#3);}
+\newcommand{\vlab}[4]{\node[anchor=north, align=center, font=\small, inner sep=0pt] at (#1,#2) {\nd{#3}{#4}};}
 
 \begin{document}
 \begin{tikzpicture}
 \def\yA{0}        % volumes, first row (to the right)
-\def\yB{-4.35}    % volumes, second row (to the left)
-\def\yT{-8.75}    % upper row of the block details
-\def\yU{-11.25}   % lower row of the block details
-\newcommand{\vlab}[4]{\node[anchor=north, align=center, font=\small, inner sep=0pt] at (#1,#2)
-  {\textbf{#3}\\[-1pt]\scriptsize #4};}
+\def\yB{-4.55}    % volumes, second row (to the left)
+\def\yT{-9.55}    % upper row of the block details
+\def\yU{-12.0}    % lower row of the block details
 
-% ---- feature volumes ----
-\cuboid{img}{0.35}{\yA}{32}{3}{inp}
-\cuboid{st}{3.6}{\yA}{32}{48}{dsp}
-\cuboid{b0}{7.35}{\yA}{32}{48}{dsp}
-\cuboid{b1}{11.1}{\yA}{16}{80}{dsp}
-\cuboid{b2}{13.75}{\yA}{16}{80}{dsp}
-\cuboid{b3}{13.95}{\yB}{8}{96}{dsp}
-\cuboid{b4}{11.15}{\yB}{8}{96}{dsp}
-\cuboid{b5}{8.25}{\yB}{4}{128}{dsp}
-\node[blut, minimum width=2.5cm, minimum height=1.6cm] (hd) at (5.35,\yB) {\nmmm{Head}{sum over 4$\times$4}{FC 128$\rightarrow$4}{int8 weights}};
-\node[binp, minimum width=2.5cm, minimum height=1.6cm] (lab) at (1.6,\yB) {\nmmm{Label}{scores summed over}{1, 2 or 4 views,}{largest wins}};
-\foreach \a/\b in {img/st,st/b0,b0/b1,b1/b2} \draw[wire] (\a-r) -- (\b-l);
-\draw[wire] (b2-r) -- ++(0.45,0) |- ($(b3-r)+(0.16,0)$);
-\draw[wire] (b3-l) -- ($(b4-r)+(0.16,0)$); \draw[wire] (b4-l) -- ($(b5-r)+(0.28,0)$); \draw[wire] (b5-l) -- (hd.east);
-\draw[wire] (hd) -- (lab);
-\def\yl{-1.5}
-\vlab{1.45}{\yl}{Image}{32$\times$32$\times$3, uint8}
-\vlab{4.95}{\yl}{First layer}{32$\times$32$\times$48\\[-2pt]\scriptsize conv 3$\times$3, odd 4-bit weights}
-\vlab{8.7}{\yl}{b0, identity}{32$\times$32$\times$48}
-\vlab{12.05}{\yl}{b1, down}{16$\times$16$\times$80}
-\vlab{14.7}{\yl}{b2, identity}{16$\times$16$\times$80}
-\def\yl{-5.25}
-\vlab{14.7}{\yl}{b3, down}{8$\times$8$\times$96}
-\vlab{11.9}{\yl}{b4, identity}{8$\times$8$\times$96}
-\vlab{9.05}{\yl}{b5, down}{4$\times$4$\times$128}
-
-% ---- identity block ----
-\node[bdsp, minimum width=1.85cm, minimum height=1.6cm] (i1) at (1.85,\yT) {\nmm{conv 3$\times$3}{1-bit weights}{3 thresholds}};
-\node[bdsp, minimum width=1.85cm, minimum height=1.6cm] (i2) at (4.3,\yT) {\nm{conv 3$\times$3}{1-bit weights}};
-\node[bctl, minimum width=1.85cm, minimum height=1.6cm] (i3) at (6.65,\yT) {\nm{compare}{3 thresholds}};
-\draw[wire] (0.15,\yT) -- (i1); \draw[wire] (i1) -- (i2); \draw[wire] (i2) -- (i3); \draw[wire] (i3) -- (8.1,\yT);
-\fill (0.5,\yT) circle (0.07);
-\draw[wire] (0.5,\yT) -- (0.5,\yU) -| (i3.south);
-\node[bl] at (3.5,\yU+0.38) {2-bit skip selects 1 of 4 threshold sets};
-
-% ---- downsampling block ----
-\begin{scope}[xshift=8.45cm]
-\node[bdsp, minimum width=1.85cm, minimum height=1.6cm] (d1) at (1.85,\yT) {\nmmm{conv 3$\times$3}{stride 2}{1-bit weights}{3 thresholds}};
-\node[bdsp, minimum width=1.85cm, minimum height=1.6cm] (d2) at (4.3,\yT) {\nm{conv 3$\times$3}{1-bit weights}};
-\node[bctl, minimum width=1.85cm, minimum height=1.6cm] (d3) at (6.65,\yT) {\nm{compare}{3 thresholds}};
-\node[blut, minimum width=1.85cm, minimum height=1.6cm] (da) at (1.85,\yU) {\nmm{average}{2$\times$2, rounded}{2-bit}};
-\node[bdsp, minimum width=1.85cm, minimum height=1.6cm] (ds) at (4.3,\yU) {\nmm{conv 1$\times$1}{1-bit weights}{3 thresholds}};
-\draw[wire] (0.15,\yT) -- (d1); \draw[wire] (d1) -- (d2); \draw[wire] (d2) -- (d3); \draw[wire] (d3) -- (8.1,\yT);
-\fill (0.5,\yT) circle (0.07);
-\draw[wire] (0.5,\yT) |- (da.west); \draw[wire] (da) -- (ds); \draw[wire] (ds.east) -| (d3.south);
-\node[bl, anchor=north west, align=left] at (5.5,\yU-0.24) {2-bit skip selects\\1 of 4 sets};
+% ---- input: a real test image as a 32 x 32 pixel matrix, with one 3 x 3 window ----
+\begin{scope}[shift={(0.450,-1.35)}]
+  \fill[black, opacity=0.3] (0.07,-0.07) rectangle ++(2.7,2.7);
+  \node[anchor=south west, inner sep=0pt] at (0,0) {\includegraphics[width=2.7cm]{examples/test_0_view0.png}};
+  \draw[step=2.7cm/32, black, line width=0.2pt] (0,0) grid (2.7,2.7);
+  \draw[line width=1.1pt] (0,0) rectangle (2.7,2.7);
+  % the outline is outside the 3 x 3 pixels, so that they stay visible
+  \draw[black, line width=3.4pt] (11*2.7/32-0.05,20*2.7/32-0.05) rectangle ++(3*2.7/32+0.1,3*2.7/32+0.1);
+  \draw[cwin, line width=2pt] (11*2.7/32-0.05,20*2.7/32-0.05) rectangle ++(3*2.7/32+0.1,3*2.7/32+0.1);
 \end{scope}
-\begin{pgfonlayer}{frames}
-  \node[frame, inner sep=0pt, fit={(0,2.15)(16.7,-6.3)}] (fn) {};
-  \node[frame, inner sep=0pt, fit={(0,-6.75)(8.25,-12.4)}] (fi) {};
-  \node[frame, inner sep=0pt, fit={(8.45,-6.75)(16.7,-12.4)}] (fd) {};
-\end{pgfonlayer}
-\node[anchor=north west, font=\small\bfseries] at ($(fn.north west)+(0.15,-0.12)$) {Feature volumes, H$\times$W$\times$C \normalfont(b0 to b5: 1-bit weights, 2-bit activations)};
-\node[anchor=north west, font=\small\bfseries] at ($(fi.north west)+(0.15,-0.12)$) {Identity block \normalfont(b0, b2, b4)};
-\node[anchor=north west, font=\small\bfseries] at ($(fd.north west)+(0.15,-0.12)$) {Downsampling block \normalfont(b1, b3, b5)};
+\coordinate (img-r) at (3.150,\yA);
 
+% ---- volumes ----
+\vol{st}{4.554}{\yA}{32}{48}{cst}
+\vol{b0}{9.091}{\yA}{32}{48}{cba}
+\vol{b1}{13.628}{\yA}{16}{80}{cbb}
+\vol{b2}{13.628}{\yB}{16}{80}{cbc}
+\vol{b3}{11.387}{\yB}{8}{96}{cbd}
+\vol{b4}{9.145}{\yB}{8}{96}{cbe}
+\vol{b5}{6.952}{\yB}{4}{128}{cbf}
+\node[blk, fill=chd, text=white, minimum width=2.55cm, minimum height=1.8cm] (hd) at (4.976,\yB)
+     {\nddd{Head}{sum over 4\x4}{FC, 128 to 4}{int8 weights}};
+\node[blk, fill=clb, text=white, minimum width=2.55cm, minimum height=1.8cm] (lab) at (1.725,\yB)
+     {\nddd{Label}{scores of 1, 2 or}{4 views added,}{largest wins}};
+\foreach \a/\b in {img/st,st/b0,b0/b1} \draw[wire] (\a-r) -- (\b-l);
+\draw[wire] (b1-r) -- (16.2,\yA) |- (b2-r);
+\draw[wire] (b2-l) -- ($(b3-r)+(0.14,0)$);
+\draw[wire] (b3-l) -- ($(b4-r)+(0.14,0)$);
+\draw[wire] (b4-l) -- ($(b5-r)+(0.26,0)$);
+\draw[wire] (b5-l) -- (hd.east);
+\draw[wire] (hd) -- (lab);
+\vlab{1.800}{-1.8}{Image}{32\x32\x3, uint8}
+\node[note, anchor=north] at (1.800,-2.6) {CIFAR-10 test image \#0};
+\vlab{6.121}{-1.8}{First layer}{32\x32\x48}
+\node[note, anchor=north] at (6.121,-2.6) {conv 3\x3, odd 4-bit weights};
+\vlab{10.658}{-1.8}{b0, identity}{32\x32\x48}
+\vlab{14.664}{-1.8}{b1, down}{16\x16\x80}
+\vlab{14.664}{-5.75}{b2, identity}{16\x16\x80}
+\vlab{12.157}{-5.75}{b3, down}{8\x8\x96}
+\vlab{9.915}{-5.75}{b4, identity}{8\x8\x96}
+\vlab{7.698}{-5.75}{b5, down}{4\x4\x128}
+
+% ---- block details ----
+\tikzset{det/.style={blk, minimum width=1.85cm, minimum height=1.8cm},
+         skip/.style={draw=csk, line width=2.4pt, -{Stealth[length=3.2mm,width=3.2mm]}}}
+\newcommand{\convs}[3]{\node[det, fill=cvc, text=white] (#1) at (#2,\yT) {#3};\stack{#1}{2}{cvc}{0.08}}
+\begin{scope}
+\convs{i1}{1.87}{\ndd{conv 3\x3}{1-bit weights}{3 thresholds}}
+\convs{i2}{4.32}{\nd{conv 3\x3}{1-bit weights}}
+\node[det, fill=ccm, text=white] (i3) at (6.77,\yT) {\nd{compare}{3 thresholds}};
+\draw[skip] (0.38,\yT) -- (0.38,\yU) -| (i3.south);
+\draw[wire] (0.15,\yT) -- (i1);
+\draw[wire] ($(i1.east)+(0.16,0)$) -- (i2); \draw[wire] ($(i2.east)+(0.16,0)$) -- (i3);
+\draw[wire] (i3) -- (8.1,\yT);
+\fill (0.38,\yT) circle (0.08);
+\node[bl, text=csk] at (3.6,\yU+0.42) {2-bit skip selects 1 of 4 threshold sets};
+\end{scope}
+\begin{scope}[xshift=8.45cm]
+\convs{d1}{1.87}{\nddd{conv 3\x3}{stride 2}{1-bit weights}{3 thresholds}}
+\convs{d2}{4.32}{\nd{conv 3\x3}{1-bit weights}}
+\node[det, fill=ccm, text=white] (d3) at (6.77,\yT) {\nd{compare}{3 thresholds}};
+\node[det, fill=cav, text=black] (da) at (1.87,\yU) {\nddd{average}{of 2\x2,}{rounded to}{2 bits}};
+\node[det, fill=cvo, text=white] (ds) at (4.32,\yU) {\ndd{conv 1\x1}{1-bit weights}{3 thresholds}};
+\draw[skip] (0.38,\yT) |- (da.west); \draw[skip] (da) -- (ds); \draw[skip] (ds.east) -| (d3.south);
+\draw[wire] (0.15,\yT) -- (d1);
+\draw[wire] ($(d1.east)+(0.16,0)$) -- (d2); \draw[wire] ($(d2.east)+(0.16,0)$) -- (d3);
+\draw[wire] (d3) -- (8.1,\yT);
+\fill (0.38,\yT) circle (0.08);
+\node[bl, text=csk, anchor=north west, align=left] at (5.45,\yU-0.26) {2-bit skip selects\\1 of 4 threshold sets};
+\end{scope}
+
+\begin{pgfonlayer}{frames}
+  \node[frw, fit={(0,2.65)(16.7,-6.85)}] (fn) {};
+  \node[frw, fit={(0,-7.3)(8.25,-13.25)}] (fi) {};
+  \node[frw, fit={(8.45,-7.3)(16.7,-13.25)}] (fd) {};
+\end{pgfonlayer}
+\node[ttl] at ($(fn.north west)+(0.3,-0.27)$) {Feature volumes, H\x W\x C \normalfont\dsc (b0 to b5: 1-bit weights, 2-bit activations)};
+\node[ttl] at ($(fi.north west)+(0.3,-0.27)$) {Identity block \normalfont\dsc (b0, b2, b4)};
+\node[ttl] at ($(fd.north west)+(0.3,-0.27)$) {Downsampling block \normalfont\dsc (b1, b3, b5)};
 \node[anchor=south west, font=\large\bfseries, inner xsep=0pt] at ($(fn.north west)+(0,0.25)$) {W1A2-R3 network};
-\node[anchor=north, inner sep=0pt] at ($(current bounding box.south)+(0,-0.45)$)
-     {\archlegendplain{dsp/{compute, XNOR-popcount}, lut/{logic, LUT}, ctl/{threshold decision}, inp/{input, output}}};
+
+% ---- legend: stages, operations ----
+\newcommand{\lgrow}[3]{%
+  \node[note, font=\scriptsize\bfseries, anchor=west] (k0) at (0.35,#1) {\strut#2};
+  \foreach \c/\t [count=\i, evaluate=\i as \p using int(\i-1)] in {#3} {
+    \node[sw, fill=\c, right=0.24cm of k\p] (s\i) {};
+    \node[note, right=0.1cm of s\i] (k\i) {\strut\t};
+    \xdef\lglast{k\i}}}
+\lgrow{-13.95}{Stages:}{cst/first layer, cba/b0, cbb/b1, cbc/b2, cbd/b3, cbe/b4, cbf/b5, chd/Head, clb/Label, cwin/{3\x3 window of a convolution}}
+\lgrow{-14.55}{Blocks:}{cvc/{conv 3\x3}, cvo/{conv 1\x1}, cav/average, ccm/{threshold comparison}}
+\draw[draw=csk, line width=2.4pt] ($(\lglast.east)+(0.24,0)$) -- ++(0.7,0) coordinate (e);
+\node[note, anchor=west] at ($(e)+(0.1,0)$) {\strut skip path};
 \end{tikzpicture}
 \end{document}
