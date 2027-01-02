@@ -93,3 +93,33 @@
     \draw[line width=1pt] ($(lgb)+(0.36,-0.15)$) -- ($(lgb)+(0.54,0.15)$);
     \node[lt, anchor=west] at ($(lgb)+(1.0,0)$) {/n = bus width in bits};
   \end{tikzpicture}}
+
+% ---- additions for the W1A2-R3 figures (docs/figures/r3_*.tex) ----
+\definecolor{ctl}{HTML}{B3131B}     % control and threshold decisions
+\definecolor{inp}{HTML}{0B6E2E}     % network input and output
+\tikzset{
+  bctl/.style={blk, fill=ctl, text=white},
+  binp/.style={blk, fill=inp, text=white},
+  % bus width with 2 mm between the number and the slash: black, and white inside dark blocks
+  hbus/.style 2 args={bmark={#1}{above=9pt}{#2}},
+  vbus/.style 2 args={bmark={#1}{right=9pt}{#2}},
+  hbusw/.style 2 args={bmark={#1}{above=9pt, text=white}{#2}},
+}
+% \nm with two or three lines below the name
+\newcommand{\nmm}[3]{\textbf{#1}\\[-1pt]{\scriptsize #2}\\[-2pt]{\scriptsize #3}}
+\newcommand{\nmmm}[4]{\nmm{#1}{#2}{#3}\\[-2pt]{\scriptsize #4}}
+% the legend without the bus-width mark, for figures without buses
+\newcommand{\archlegendplain}[1]{%
+  \begin{tikzpicture}[sw/.style={draw=black, line width=1pt, minimum width=0.55cm,
+                                 minimum height=0.42cm, inner sep=0pt},
+                      lt/.style={font=\small, inner sep=1pt}]
+    \foreach \c/\t [count=\i] in {#1} {
+      \ifnum\i=1
+        \node[sw, fill=\c] (lgs\i) at (0,0) {};
+      \else
+        \pgfmathtruncatemacro{\p}{\i-1}
+        \node[sw, fill=\c, right=0.35cm of lgt\p] (lgs\i) {};
+      \fi
+      \node[lt, right=0.1cm of lgs\i] (lgt\i) {\t};
+    }
+  \end{tikzpicture}}
