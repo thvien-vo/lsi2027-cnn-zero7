@@ -9,10 +9,12 @@ This repository is an entry for the **30th LSI Design Contest**. Work is in prog
 The project includes an INT8 streaming CNN with SPI and top-level logic, L01
 logic-gate feasibility experiments, the L02 CLGN baseline (`k=16` streaming core),
 the L02 `clgn-k256-ens2` upgrade (`71.00%` val, 43.5 BRAM, 100 MHz, 0 DSP), and the
-latest **`w1a2-r2`** architecture — a **0-DSP, 0-Shift-Add W1A2 ResNet `[48,80,96,128]`**
+**`w1a2-r2`** architecture — a **0-DSP, 0-Shift-Add W1A2 ResNet `[48,80,96,128]`**
 with static `12-bit threshold table` thresholding, `CARRY4`-fused XNOR PEs, and hardware
 **Adaptive `1→2→4V-Shift` TTA** integrated into the full ZERO7 board top `top_zero7_w1a2`
 at **100 MHz and 120 MHz** (**`37/45` BRAM36, `8,368` LUT (57.32%), `0` DSP, `2.691 ms` avg**).
+
+[W1A2-R3](results/W1A2_R3/README.md) uses an odd 4-bit first layer, an INT8 head and row bands that start processing during the SPI transfer. For the epoch 104 model, use the matching 58 test vectors and the [R3 board instructions](host/README.md#check-w1a2-r3-on-the-pi). Physical board validation is pending.
 
 [M01 float CNN](#running-m01-float-baseline) ·
 [M03 convolution RTL](#running-m03-convolution-rtl) ·
@@ -20,7 +22,8 @@ at **100 MHz and 120 MHz** (**`37/45` BRAM36, `8,368` LUT (57.32%), `0` DSP, `2.
 [L01 logic-gate feasibility](#l01-logic-gate-feasibility) ·
 [L02 CLGN baseline](#l02-clgn-baseline) ·
 [L02 CLGN k256-ens2](#l02-clgn-k256-ens2) ·
-[**L02 W1A2-R2 (Latest)**](#l02-w1a2-r2-0-dsp-adaptive-resnet)
+[L02 W1A2-R2](#l02-w1a2-r2-0-dsp-adaptive-resnet) ·
+[**L02 W1A2-R3**](results/W1A2_R3/README.md)
 
 | Item | Value |
 |---|---|
@@ -505,7 +508,7 @@ and **37/45 BRAM36** (8 BRAM36 spare).
 
 ### Architectural evolution: `k=16` CLGN → `clgn-k256-ens2` → `W1A2-R2`
 
-| Area | `k=16` CLGN baseline | `clgn-k256-ens2` | **`W1A2-R2` (Latest)** |
+| Area | `k=16` CLGN baseline | `clgn-k256-ens2` | **`W1A2-R2`** |
 |---|---|---|---|
 | Network family | 4-stage streaming LUT-gate CNN | Folded `k=256` 2-model LUT-gate ensemble | **16-layer ResNet `[48,80,96,128]` `b1221`** (13 Conv3×3 + 3 Conv1×1 skip + FC) |
 | Weight / Activation | 1-bit Boolean gates (op-only) | 1-bit Boolean gates + `YCoCg-R` `T=7` | **1-bit `W1 {-1,+1}` / 2-bit `uint2 A2 {0,1,2,3}`** (RGB signed input) |

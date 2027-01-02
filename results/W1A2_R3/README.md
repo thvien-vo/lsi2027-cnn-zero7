@@ -6,6 +6,12 @@ Weights: `models/w1a2_r3/canonical_ft_ep104.npz`, 120 more epochs from `models/w
 
 Status: RTL simulated bit-exactly and routed at 120 MHz with timing met: [bitstream and reports](reports_zero7_120mhz). Not yet on the board. The 4,000 test images are unopened.
 
+## Choose matching artifacts
+
+The archived 100 MHz build contains the first weights. Use the archived 120 MHz build or rebuild at 100 MHz from epoch 104 before checking `tb/w1a2_r3/vec`. The stop thresholds are 5000 and 10000. See the [board checklist](../../host/README.md#check-w1a2-r3-on-the-pi).
+
+For the current 58 vectors, MODE 1 uses 44 one-view and 14 two-view predictions. MODE 3 uses 44, 7 and 7 predictions at one, two and four views. Keep the older logs below for comparison. Fresh simulator output goes to `reports/W1A2_R3/logs`.
+
 ## Results
 
 | Mode 3 (1, 2 or 4 views) | R2 | R3, first weights | R3, fine-tuned |
@@ -57,16 +63,30 @@ Logs in [`logs/`](logs/). Everything runs with `bash scripts/w1a2_r3/regress.sh`
 - SPI top, 12 images, SCLK 25 and 16.67 MHz, clk_sys 100 and 120 MHz: malformed frames, reset during the transfer, traffic while busy, short result read, LEDs, cycle counter.
 - 28 injected faults, all detected ([logs/mutation.log](logs/mutation.log)).
 
-## Commands
+## Checks without external datasets
 
+Run these from the repository root. The first two commands validate fixture shape and ROM contents at the word level. The host tests use NumPy and exercise a mock SPI link. Verilator, GNU Make and a C++ compiler are required for the last command.
+
+```sh
+python3 scripts/w1a2_r3/check_inputs.py
+python3 -m unittest discover -s scripts/w1a2_r3 -v
+python3 -m unittest discover -s host -v
+N=2 GAP=32 bash scripts/w1a2_r3/sim.sh 3
 ```
+
+Check that the final line starting with `CORE_PASS` reports exactly two images. Missing or malformed vectors must stop the run. The SPI test also rejects a full image followed by three stray bits, and tests a read that ends one bit before a complete result. A Vivado build with invalid or negative setup or hold slack exits before writing a new bitstream.
+
+## Full validation and build
+
+```sh
 export W1A2_FOUR_CLASSES=/path/four_classes.npz W1A2_OOD=/path/cinic10_imagenet_4cls.npz
 python3 python/w1a2_r3/golden.py                    # 6,000 validation images, about 5 minutes
 python3 python/w1a2_r3/gen.py vectors               # ROMs, layer table, test vectors
 bash scripts/w1a2_r3/regress.sh                     # Verilator, about 40 minutes on two cores
 bash scripts/w1a2_r3/run_vivado.sh 100              # Linux; Windows: run_vivado.ps1 -Mhz 100
-python3 python/w1a2_r3/final_test.py --yes-open-the-test-set     # once, after the freeze
 ```
+
+Keep `python/w1a2_r3/final_test.py` separate from routine regression. Only the team responsible for the frozen submission should run it once, after the model, limits and mode are fixed.
 
 ## Limits
 
