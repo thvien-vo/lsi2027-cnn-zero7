@@ -7,55 +7,82 @@
 
 \begin{document}
 \begin{tikzpicture}
-\def\yM{0.3}     % operations
-% ---- lane: front PE and 15 copies ----
-\node[bdsp, minimum width=14.8cm, minimum height=4.4cm] (lane) at (11.1,0) {};
-\stack{lane}{15}{dsp}{0.07}
-\node[bctl, minimum width=2.5cm, minimum height=1.5cm] (ld) at (1.35,\yM) {\nmmm{Tile loader}{16 output pixels}{flip, shift by}{column address}};
-\node[bmem, minimum width=2.6cm, minimum height=1.5cm] (wc) at (5.6,\yM) {\nmm{Window cache}{3$\times$3, two pages}{LUT RAM}};
-\node[op] (xn) at (8.95,\yM) {$\odot$};
-\node[op] (pc) at (11.3,\yM) {$\Sigma$};
-\node[op] (ac) at (13.65,\yM) {$+$};
-\node[op] (cp) at (17.0,\yM) {$\geq$};
+\def\yR{5.0}     % loader and ROMs
+\def\yM{0.45}    % operations
+\def\yE{-4.55}   % worked example, feature RAM
+% ---- front PE and 15 copies ----
+\node[bdsp, minimum width=15.0cm, minimum height=3.8cm] (lane) at (7.85,0) {};
+\stack{lane}{15}{dsp}{0.05}
+\node[bmem, minimum width=2.5cm, minimum height=1.4cm] (wc) at (1.95,\yM) {\nmm{Window cache}{3$\times$3, two pages}{LUT RAM}};
+\node[op] (xn) at (5.0,\yM) {$\odot$};
+\node[op] (pc) at (7.55,\yM) {$\Sigma$};
+\node[op] (ac) at (10.1,\yM) {$+$};
+\node[op] (cp) at (13.45,\yM) {$\geq$};
 \node[wl, anchor=north, align=center] at ($(xn.south)+(0,-0.2)$) {72 XNOR\\\mdseries 1-bit weight $\times$\\\mdseries 2-bit activation};
 \node[wl, anchor=north, align=center] at ($(pc.south)+(0,-0.2)$) {popcount\\\mdseries CARRY4 pairs,\\\mdseries adder tree,\\\mdseries sum 0 to 216};
 \node[wl, anchor=north, align=center] at ($(ac.south)+(0,-0.2)$) {accumulator\\\mdseries 17 bits; shifts left\\\mdseries in the first layer};
 \node[wl, anchor=north east, align=right] at ($(cp.south)+(-0.22,-0.05)$) {3 comparators\\\mdseries thresholds passed\\\mdseries = 2-bit output};
-\node[wl, anchor=east] at ($(cp)+(-0.22,-1.75)$) {skip selects 1 of 4 sets};
-\node[font=\bfseries, text=white, anchor=south west] at ($(lane.south west)+(0.2,0.15)$) {$\times$16 (PEs)};
+\node[font=\bfseries, text=white, anchor=south west] at ($(lane.south west)+(0.2,0.12)$) {$\times$16 (PEs)};
 
-% ---- memories ----
-\node[bmem, minimum width=3.0cm, minimum height=1.8cm] (wr) at (8.95,5.3) {};
+% ---- loader and memories ----
+\node[bctl, minimum width=2.5cm, minimum height=1.7cm] (ld) at (1.95,\yR) {\nmmm{Tile loader}{16 output pixels}{flip, shift by}{column address}};
+\node[bmem, minimum width=2.6cm, minimum height=1.8cm] (wr) at (5.0,\yR) {};
 \node[anchor=north, align=center, font=\small] at ($(wr.north)+(0,-0.1)$) {\nmm{Weight ROM}{72-bit words}{24 BRAM36}};
 \node[rd, anchor=south] at ($(wr.south)+(0,0.06)$) (wrrd) {RD Port};
-\node[bmem, minimum width=3.4cm, minimum height=1.8cm] (tr) at (17.0,5.3) {};
+\node[bmem, minimum width=3.4cm, minimum height=1.8cm] (tr) at (13.45,\yR) {};
 \node[anchor=north, align=center, font=\small] at ($(tr.north)+(0,-0.1)$) {\nmm{Threshold ROM}{+ head weights}{36-bit words, 3 BRAM36}};
 \node[rd, anchor=south] at ($(tr.south)+(0,0.06)$) (trrd) {RD Port};
-\node[bmem, minimum width=2.9cm, minimum height=4.4cm] (fr) at (22.75,0) {};
-\node[anchor=north, align=center, font=\small] at ($(fr.north)+(0,-0.12)$) {\nmm{Feature RAM}{32-bit words}{9 BRAM36}};
-\node[wr, anchor=west] at (fr.west |- cp) (frwr) {WR Port};
-\node[rd, anchor=west] at ($(fr.west)+(0,-1.45)$) (frrd) {RD Port};
+\node[bmem, minimum width=4.0cm, minimum height=2.0cm] (fr) at (14.05,\yE+0.85) {};
+\node[anchor=south, align=center, font=\small] at ($(fr.south)+(0,0.12)$) {\nm{Feature RAM}{32-bit words, 9 BRAM36}};
+\node[rd, anchor=north] at ($(cp |- fr.north)+(0,-0.06)$) (frrd) {RD Port};
+\node[wr, anchor=north] at ($(14.85,0 |- fr.north)+(0,-0.06)$) (frwr) {WR Port};
 
 % ---- wires ----
-\draw[wire, hbus={0.33}{16}] (ld) -- (wc);
+\draw[wire, vbus={0.18}{16}] (ld) -- (wc);
 \draw[wire, hbusw={0.42}{144}] (wc) -- (xn);
 \draw[wire] (xn) -- (pc);
 \draw[wire, hbusw={0.42}{8}] (pc) -- (ac);
 \draw[wire, hbusw={0.5}{17}] (ac.east) -- (cp.west);
-\draw[wire] ($(ac.east)+(0.45,0)$) |- ($(ac.north)+(0,0.5)$) -- (ac.north);
-\fill ($(ac.east)+(0.45,0)$) circle (0.07);
-\draw[wire, vbus={0.13}{72}] (wrrd.south) -- (xn.north);
-\draw[wire, vbus={0.13}{36}] (trrd.south) -- (cp.north);
-\draw[wire, hbus={0.75}{32}] (cp.east) -- (frwr.west);
-\node[wl] at (17.98,\yM+0.35) {2-bit};
-\draw[wire] (frrd.west) -| (cp.south);
-\node[bl] at (20.35,-1.1) {skip};
+\draw[wire] ($(ac.east)+(0.4,0)$) |- ($(ac.north)+(0,0.45)$) -- (ac.north);
+\fill ($(ac.east)+(0.4,0)$) circle (0.07);
+\draw[wire, vbus={0.18}{72}] (wrrd.south) -- (xn.north);
+\draw[wire, vbus={0.18}{36}] (trrd.south) -- (cp.north);
+\draw[wire] (cp.east) -- (14.85,\yM) -- (frwr.north);
+\draw[line width=1pt] (14.76,-2.33) -- (14.94,-2.03);
+\node[bl, anchor=west] at (15.15,-2.18) {32};
+\node[wl] at (14.45,\yM+0.36) {2-bit};
+\draw[wire] (frrd.north) -- (cp.south);
+\node[bl, anchor=east] at (13.2,-2.27) {skip selects 1 of 4 threshold sets};
+
+% ---- worked example: 4 products, values checked with the RTL formula ~(a ^ {w, w}) ----
+\node[draw=black, fill=fpgabg, line width=1.3pt, rounded corners=3pt, minimum width=11.3cm, minimum height=4.35cm, shad]
+     (ex) at (6.0,\yE-0.325) {};
+\node[anchor=north west, font=\small\bfseries] at ($(ex.north west)+(0.1,-0.1)$) {Worked example \normalfont(4 of 72 products, example values)};
+\tikzset{num/.style={draw=black, line width=0.9pt, minimum width=0.95cm, minimum height=0.5cm, inner sep=0pt,
+                     font=\scriptsize\bfseries}}
+\foreach \y/\t in {0.75/{weight (bit)}, 0.05/{activation (bits)}, -0.95/{XNOR (bits)}}
+  \node[bl, anchor=west] at (0.55,\yE+\y) {\t};
+\foreach \i/\w/\a/\p in {0/{$+$1 (1)}/{3 (11)}/{3 (11)}, 1/{$-$1 (0)}/{1 (01)}/{2 (10)},
+                         2/{$+$1 (1)}/{2 (10)}/{2 (10)}, 3/{$-$1 (0)}/{0 (00)}/{3 (11)}} {
+  \node[num, fill=mem] at (3.35+\i*1.05,\yE+0.75) {\w};
+  \node[num, fill=mem] (ea\i) at (3.35+\i*1.05,\yE+0.05) {\a};
+  \node[num, fill=bus] (ep\i) at (3.35+\i*1.05,\yE-0.95) {\p};
+  \draw[wire] (ea\i) -- (ep\i);}
+\node[op] (es) at (8.0,\yE-0.95) {$\Sigma$};
+\node[op] (ec) at (9.6,\yE-0.95) {$\geq$};
+\node[num, fill=dsp, text=white] (eo) at (10.95,\yE-0.95) {2 (10)};
+\draw[wire] (ep3) -- (es); \draw[wire] (es) -- (ec); \draw[wire] (ec) -- (eo);
+\node[bl] at (8.0,\yE-0.28) {sum 10};
+\node[bl, align=center] at (9.6,\yE-0.1) {thresholds\\5, 9, 12};
+\node[bl] at (10.95,\yE-0.45) {output};
+\node[font=\scriptsize, anchor=south west, align=left, inner sep=0pt] at ($(ex.south west)+(0.2,0.15)$)
+     {Weight $-$1: the XNOR gives 3 $-$ activation. Output = number of thresholds passed.\\[1pt]\textbf{No DSP48E1:} a product is an XNOR and the sum is a popcount, so no multiplier is needed.};
 
 \begin{pgfonlayer}{frames}
-  \node[frame, inner xsep=0.35cm, inner ysep=0.4cm, fit={(ld)(lane)(wr)(fr)}] (core) {};
+  \node[frame, inner sep=0pt, fit={(0,6.3)(16.7,-7.4)}] (core) {};
 \end{pgfonlayer}
 \node[anchor=south west, font=\large\bfseries, inner xsep=0pt] at ($(core.north west)+(0,0.25)$) {Processing element, $\times$16};
 \node[anchor=north, inner sep=0pt] at ($(current bounding box.south)+(0,-0.45)$)
-     {\archlegend{dsp/{compute}, bus/{operation}, mem/memory, rdp/{read port}, wrp/{write port}, ctl/{control}}};
+     {\archlegendcompact{1}{dsp/{compute}, bus/{operation}, mem/memory, rdp/{read port}, wrp/{write port}, ctl/{control}}};
 \end{tikzpicture}
 \end{document}

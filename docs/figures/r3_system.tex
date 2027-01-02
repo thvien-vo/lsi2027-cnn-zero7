@@ -7,87 +7,95 @@
 
 \begin{document}
 \begin{tikzpicture}
-\def\yS{7.0}     % SPI and result row
-\def\yR{3.4}     % image RAM, ROMs, stop rule
+\def\yS{6.9}     % SPI and result row
+\def\yR{3.3}     % image RAM, ROMs, stop rule
 \def\yM{0}       % loader, PEs, view sum
-\def\yF{-3.4}    % feature RAM, head
+\def\yF{-3.3}    % feature RAM, head
+\def\xL{1.95}    % left column
+\def\xR{14.75}   % right column
 
 % ---- interface row ----
-\node[bitf, minimum width=2.8cm, minimum height=1.1cm] (spi) at (2.6,\yS) {\nm{spi\_frame\_r3}{3,072 bytes per image}};
-\node[bitf, minimum width=2.8cm, minimum height=1.1cm] (res) at (17.4,\yS) {\nm{result}{label, cycle count}};
-\node[bclk, minimum width=3.0cm, minimum height=1.0cm] (clk) at (11.0,\yS+1.9) {\nm{clk\_rst\_r3}{MMCM 20$\rightarrow$120 MHz}};
-\node[bl, anchor=east] at ($(clk.west)+(-0.25,0)$) {clk\_sys, rst $\rightarrow$ all blocks};
-\node[bio, minimum width=1.7cm, minimum height=0.9cm] (led) at (17.4,\yS+1.9) {\textbf{LED}\\[-1pt]{\scriptsize\strut}};
+\node[bitf, minimum width=2.6cm, minimum height=1.1cm] (spi) at (\xL,\yS) {\nm{SPI receiver}{3,072 bytes}};
+\node[bitf, minimum width=2.6cm, minimum height=1.1cm] (res) at (\xR,\yS) {\nm{Result}{label, cycle count}};
+\node[bclk, minimum width=2.8cm, minimum height=1.0cm] (clk) at (9.2,\yS+1.9) {\nm{clk\_rst\_r3}{MMCM 20$\rightarrow$120 MHz}};
+\node[bl, anchor=west, align=left] at ($(clk.east)+(0.25,0)$) {clk\_sys, rst\\$\rightarrow$ all blocks};
+\node[bio, minimum width=1.7cm, minimum height=0.9cm] (led) at (\xR,\yS+1.9) {\textbf{LED}\\[-1pt]{\scriptsize\strut}};
 \foreach \dx/\c in {-0.42/ledr, 0/ledg, 0.42/ledb}
   \draw[fill=\c, draw=black, line width=0.8pt] ($(led.center)+(\dx,-0.2)$) circle (0.13);
 \draw[wire] (res) -- (led);
-\draw[wire] (-2.9,\yS+0.22) -- ($(spi.west)+(0,0.22)$);
-\draw[wire] ($(spi.west)+(0,-0.22)$) -- (-2.9,\yS-0.22);
-\node[bl] at (-1.4,\yS+0.6) {SCLK, MOSI, CS\_N};
-\node[bl] at (-1.4,\yS-0.6) {MISO, done};
+\draw[main] (1.3,\yS+4.0) -- (1.3,0 |- spi.north);
+\draw[wire] (2.6,0 |- spi.north) -- (2.6,\yS+3.9);
+\node[bl, anchor=south west] at (0,\yS+4.15) {SCLK, MOSI, CS\_N};
+\node[bl, anchor=west] at (2.85,\yS+3.7) {MISO, done};
 \draw[wire] (res) -- (spi);
-\node[bl] at (10.0,\yS+0.38) {6 B frame};
-\draw[wire] ($(clk.north)+(0,1.7)$) -- node[bl, right=6pt, pos=0.25] {20 MHz, pin B13} (clk.north);
+\node[bl] at (8.3,\yS+0.38) {6 B frame};
+\draw[wire] ($(clk.north)+(0,1.6)$) -- node[bl, right=6pt, pos=0.25] {20 MHz, pin B13} (clk.north);
 
 % ---- image RAM as a row of cells ----
-\foreach \i in {0,...,7} \node[cell] (ib\i) at (1.48+\i*0.32,\yR) {};
+\foreach \i in {0,...,7} \node[cell] (ib\i) at (\xL-1.12+\i*0.32,\yR) {};
 \node[fit=(ib0)(ib7), inner sep=0pt] (img) {};
-\node[anchor=west, align=left, font=\small] at (4.05,\yR) {\textbf{img\_ram\_r3}\\[-1pt]{\scriptsize 1,024$\times$24 bits}\\[-2pt]{\scriptsize 1 BRAM36}};
+\node[anchor=west, align=left, font=\small, inner sep=0pt] at (3.5,\yR) {\nmm{Image RAM}{1,024$\times$24 bits}{1 BRAM36}};
 
 % ---- core ----
-\node[bctl, minimum width=2.8cm, minimum height=1.7cm] (ld) at (2.6,\yM) {\nmmm{Tile loader}{16 output pixels}{flip, shift by}{column address}};
-\node[bdsp, minimum width=6.0cm, minimum height=1.7cm] (pe) at (10.8,\yM) {\nm{PE}{XNOR, popcount, 3 comparators}};
+\node[bctl, minimum width=2.6cm, minimum height=1.7cm] (ld) at (\xL,\yM) {\nmmm{Tile loader}{16 output pixels}{flip, shift by}{column address}};
+\node[bdsp, minimum width=5.3cm, minimum height=1.7cm] (pe) at (8.85,\yM) {\nm{PE}{XNOR, popcount, 3 comparators}};
 \stack{pe}{2}{dsp}{0.12}
 \node[font=\bfseries, text=white, anchor=south east] at ($(pe.south east)+(-0.15,0.1)$) {$\times$16};
-\node[bmem, minimum width=2.7cm, minimum height=1.8cm] (wr) at (9.2,\yR) {};
+\node[bmem, minimum width=2.4cm, minimum height=1.8cm] (wr) at (7.45,\yR) {};
 \node[anchor=north, align=center, font=\small] at ($(wr.north)+(0,-0.1)$) {\nmm{Weight ROM}{72-bit words}{24 BRAM36}};
 \node[rd, anchor=south] at ($(wr.south)+(0,0.06)$) (wrrd) {RD Port};
-\node[bmem, minimum width=2.7cm, minimum height=1.8cm] (tr) at (12.5,\yR) {};
+\node[bmem, minimum width=2.75cm, minimum height=1.8cm] (tr) at (10.25,\yR) {};
 \node[anchor=north, align=center, font=\small] at ($(tr.north)+(0,-0.1)$) {\nmm{Threshold ROM}{+ head weights}{36-bit, 3 BRAM36}};
 \node[rd, anchor=south] at ($(tr.south)+(0,0.06)$) (trrd) {RD Port};
-\node[bmem, minimum width=6.0cm, minimum height=1.8cm] (fr) at (10.8,\yF) {};
-\node[align=center, font=\small] at ($(fr.center)+(0.1,-0.2)$) {\nmm{Feature RAM}{3$\times$3,072$\times$32 bits}{9 BRAM36}};
-\node[rd, anchor=west] at ($(fr.west)+(0.06,-0.4)$) (frs) {RD Port};
-\node[rd, anchor=north] at ($(fr.north)+(-1.6,-0.06)$) (frk) {RD Port};
-\node[wr, anchor=north] at ($(fr.north)+(1.7,-0.06)$) (frw) {WR Port};
-\node[blut, minimum width=2.8cm, minimum height=1.5cm] (hd) at (17.4,\yF) {\nmm{Head}{channel sum 0 to 48}{$\times$ int8 weights}};
-\node[blut, minimum width=2.8cm, minimum height=1.5cm] (sm) at (17.4,\yM) {\nm{View sum}{4 scores, 19 bits}};
-\node[bctl, minimum width=2.8cm, minimum height=1.5cm] (sr) at (17.4,\yR) {\nmm{Stop rule}{margin = best score}{$-$ second best}};
+\node[bmem, minimum width=5.3cm, minimum height=2.0cm] (fr) at (8.85,\yF) {};
+\node[anchor=south, align=center, font=\small] at ($(fr.south)+(0.2,0.1)$) {\nmm{Feature RAM}{3$\times$3,072$\times$32 bits}{9 BRAM36}};
+\node[rd, anchor=west] at ($(fr.west)+(0.06,-0.45)$) (frs) {RD Port};
+\node[rd, anchor=north] at ($(wr.center |- fr.north)+(0,-0.06)$) (frk) {RD Port};
+\node[wr, anchor=north] at ($(tr.center |- fr.north)+(0,-0.06)$) (frw) {WR Port};
+\node[blut, minimum width=2.6cm, minimum height=1.5cm] (hd) at (\xR,\yF) {\nmm{Head}{channel sum 0 to 48}{$\times$ int8 weights}};
+\node[blut, minimum width=2.6cm, minimum height=1.5cm] (sm) at (\xR,\yM) {\nm{View sum}{4 scores, 19 bits}};
+\node[bctl, minimum width=2.6cm, minimum height=1.5cm] (sr) at (\xR,\yR) {\nmm{Stop rule}{margin = best score}{$-$ second best}};
 
-\draw[wire, vbus={0.14}{8}]   (spi.south) -- (img.north);
-\draw[wire, vbus={0.4}{24}]  (img.south) -- (ld.north);
-\draw[wire, hbus={0.4}{16}]  ($(ld.east)+(0,-0.45)$) -- ($(pe.west)+(0,-0.45)$);
+% ---- main data path ----
+\draw[main, vbus={0.14}{8}]  (spi.south) -- (img.north);
+\draw[main, vbus={0.4}{24}]  (img.south) -- (ld.north);
+\draw[main, hbus={0.4}{16}]  ($(ld.east)+(0,-0.45)$) -- ($(pe.west)+(0,-0.45)$);
+\draw[main, vbus={0.35}{32}] (frw.north |- pe.south) -- (frw.north);
+\draw[main] (frs.west) -| (ld.south);
+\draw[line width=1pt] (4.81,\yF-0.63) -- (4.99,\yF-0.27);
+\node[bl] at (4.9,\yF+0.08) {32};
+\node[bl] at (4.0,\yF-0.87) {source activations};
+\draw[main] ($(pe.east)+(0.24,0)$) -- (12.5,\yM) |- (hd.west);
+\draw[line width=1pt] (12.41,-1.83) -- (12.59,-1.47);
+\node[bl, anchor=west] at (12.85,-1.65) {32};
+\draw[main] (hd) -- (sm);
+\draw[main, vbus={0.4}{76}] (sm) -- (sr);
+\draw[main, vbus={0.3}{2}] (sr) -- (res);
+% ---- other wires ----
 \draw[wire, vbus={0.3}{72}]  (wrrd.south) -- (wrrd.south |- pe.north);
 \draw[wire, vbus={0.3}{36}]  (trrd.south) -- (trrd.south |- pe.north);
-\draw[wire, vbus={0.4}{32}]  (frw.north |- pe.south) -- (frw.north);
 \draw[wire] (frk.north) -- (frk.north |- pe.south);
-\node[bl, anchor=west] at ($(frk.north)+(0.24,0.85)$) {skip};
-\draw[wire] (frs.west) -| (ld.south);
-\draw[line width=1pt] (6.11,\yF-0.55) -- (6.29,\yF-0.25);
-\node[bl] at (6.2,\yF+0.1) {32};
-\node[bl] at (5.0,\yF-0.82) {source activations};
-\draw[wire] ($(pe.east)+(0.24,0)$) -- (15.0,\yM) |- (hd.west);
-\draw[line width=1pt] (14.91,-1.85) -- (15.09,-1.55);
-\node[bl, anchor=west] at (15.33,-1.7) {32};
-\draw[wire] (hd) -- (sm);
-\draw[wire, vbus={0.4}{76}] (sm) -- (sr);
-\draw[wire, vbus={0.3}{2}] (sr) -- (res);
-\draw[wire] (sr.west) -- (15.0,\yR) |- (6.9,4.85) |- ($(ld.east)+(0,0.45)$);
-\node[bl] at (5.45,\yM+0.8) {next view};
+\node[bl, anchor=west] at ($(frk.north)+(0.24,0.75)$) {skip};
+\draw[wire] (sr.west) -- (12.5,\yR) |- (5.65,4.75) |- ($(ld.east)+(0,0.45)$);
+\node[bl] at (4.45,\yM+0.82) {next view};
+
+% ---- steps of one image ----
+\foreach \n/\b in {1/spi,3/ld,4/pe,4/fr,5/hd,6/sm,6/sr,7/res} \node[stepno] at (\b.north west) {\n};
+\node[stepno] at ($(img.north west)+(-0.02,0.22)$) {2};
 
 \begin{pgfonlayer}{frames}
-  \node[frame, inner sep=0pt, fit={(0.85,5.5)(19.15,-4.7)}] (core) {};
+  \node[frame, inner sep=0pt, fit={(0.3,5.4)(16.4,-4.65)}] (core) {};
 \end{pgfonlayer}
-\node[anchor=north west, font=\small\bfseries] at ($(core.north west)+(2.0,-0.12)$) {w1a2r3\_core};
+\node[anchor=north west, font=\small\bfseries] at ($(core.north west)+(1.9,-0.12)$) {w1a2r3\_core};
 \begin{pgfonlayer}{fpgabg}
   \node[draw=black, dashed, line width=1.4pt, rounded corners=4pt, fill=fpgabg, inner sep=0pt,
-        fit={(0.45,10.0)(19.55,-5.15)}] (fpga) {};
+        fit={(0,9.85)(16.7,-5.0)}] (fpga) {};
 \end{pgfonlayer}
-\node[anchor=north west, align=left, font=\bfseries] at ($(fpga.north west)+(0.2,-0.15)$)
-     {Spartan-7 XC7S25 @ 120 MHz\\[1pt]{\scriptsize\mdseries 0 DSP48E1}\\[-2pt]{\scriptsize\mdseries BRAM36: 24 + 3 + 9 + 1 = 37 of 45}};
-\node[anchor=south west, font=\large\bfseries, inner xsep=0pt] at (-2.9,10.25) {W1A2-R3 system overview};
+\node[anchor=north west, align=left, font=\bfseries] at (2.75,9.7)
+     {Spartan-7 XC7S25\\@ 120 MHz\\[1pt]{\scriptsize\mdseries 0 DSP48E1}\\[-2pt]{\scriptsize\mdseries BRAM36: 24 + 3 + 9 + 1 = 37 of 45}};
+\node[anchor=south west, font=\large\bfseries, inner xsep=0pt] at (0,11.75) {W1A2-R3 system overview};
 \node[anchor=north, inner sep=0pt] at ($(current bounding box.south)+(0,-0.45)$)
-     {\archlegend{dsp/{compute}, lut/{logic, LUT}, mem/memory, rdp/{read port}, wrp/{write port},
-                  ctl/{control}, itf/interface, clkc/{clock / reset}}};
+     {\archlegendcompact{1}{dsp/{compute}, lut/{logic}, mem/memory, rdp/{read port}, wrp/{write port},
+                  ctl/{control}, itf/interface, clkc/{clock}}};
 \end{tikzpicture}
 \end{document}
