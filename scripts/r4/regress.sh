@@ -1,7 +1,7 @@
 #!/bin/bash
 # Full W1A2-R4 regression: five modes at the byte rate of SCLK 33.3 MHz, other byte rates, exact stop
 # limits and the SPI top; with CIFAR=<folder cifar-10-batches-py> also the 200 test images of set200.csv.
-# JOBS (default 2) simulations run at a time. About 20 minutes with JOBS=2, 3 minutes with JOBS=12.
+# JOBS (default 2) simulations run at a time. About 11 minutes with JOBS=16 on a 20-thread laptop.
 set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 1
 python3 scripts/r3/check_inputs.py --count 50 || exit 1          # R4 uses the vectors and weights of R3
