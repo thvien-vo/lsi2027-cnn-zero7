@@ -8,15 +8,19 @@ This repository is an entry for the **30th LSI Design Contest**. Work is in prog
 
 The project includes an INT8 streaming CNN with SPI and top-level logic, L01
 logic-gate feasibility experiments, the L02 CLGN baseline (`k=16` streaming core),
-and the L02 **`clgn-k256-ens2`** upgrade (BRAM-programmed `k=256` 2-model sequential
-ensemble integrated into the full ZERO7 board top `top_zero7_l02` at 100 MHz with 0 DSP).
+the L02 `clgn-k256-ens2` upgrade (`71.00%` val, 43.5 BRAM, 100 MHz, 0 DSP), and the
+latest **`w1a2-r2`** architecture — a **0-DSP, 0-Shift-Add W1A2 ResNet `[48,80,96,128]`**
+with static `12-bit threshold table` thresholding, `CARRY4`-fused XNOR PEs, and hardware
+**Adaptive `1→2→4V-Shift` TTA** integrated into the full ZERO7 board top `top_zero7_w1a2`
+at **100 MHz and 120 MHz** (**`37/45` BRAM36, `8,368` LUT (57.32%), `0` DSP, `2.691 ms` avg**).
 
 [M01 float CNN](#running-m01-float-baseline) ·
 [M03 convolution RTL](#running-m03-convolution-rtl) ·
 [M04 streaming CNN and SPI](#running-m04-pooling-fully-connected-layer-spi-top-level) ·
 [L01 logic-gate feasibility](#l01-logic-gate-feasibility) ·
 [L02 CLGN baseline](#l02-clgn-baseline) ·
-[L02 CLGN k256-ens2](#l02-clgn-k256-ens2)
+[L02 CLGN k256-ens2](#l02-clgn-k256-ens2) ·
+[**L02 W1A2-R2 (Latest)**](#l02-w1a2-r2-0-dsp-adaptive-resnet)
 
 | Item | Value |
 |---|---|
@@ -490,6 +494,136 @@ vivado -mode batch -source scripts/build_clgn_k256_ens2_zero7.tcl
 | [`tb/clgn_k256_ens2/`](tb/clgn_k256_ens2/), [`tb/fixtures/clgn_k256_ens2/`](tb/fixtures/clgn_k256_ens2/) | Core and full-SPI SystemVerilog testbenches + bit-exact validation vectors |
 | [`scripts/run_clgn_k256_ens2_sim.py`](scripts/run_clgn_k256_ens2_sim.py), [`scripts/build_clgn_k256_ens2_zero7.tcl`](scripts/build_clgn_k256_ens2_zero7.tcl) | One-command Icarus Verilog simulation runner and Vivado 2022.2 full-board build script |
 | [`results/CLGN_K256_ENS2/`](results/CLGN_K256_ENS2/) | Detailed report ([`README.md`](results/CLGN_K256_ENS2/README.md)), archived Vivado post-route reports and bitstream |
+
+## L02 W1A2-R2 (0-DSP Adaptive ResNet)
+
+Transitioning from `clgn-k256-ens2` (`71.00%` CIFAR-val, 43.5 BRAM), **`W1A2-R2`** upgrades
+the ZERO7 accelerator to a 16-layer **1-bit weight (`{-1, +1}`) / 2-bit unsigned activation
+(`uint2 {0, 1, 2, 3}`) ResNet `[48, 80, 96, 128]` (`b1221`: 850,448 weights, 123.03M MACs)**
+co-designed specifically for `XC7S25` with **0 DSP48E1**, **0 runtime Shift-Add multipliers**,
+and **37/45 BRAM36** (8 BRAM36 spare).
+
+### Architectural evolution: `k=16` CLGN → `clgn-k256-ens2` → `W1A2-R2`
+
+| Area | `k=16` CLGN baseline | `clgn-k256-ens2` | **`W1A2-R2` (Latest)** |
+|---|---|---|---|
+| Network family | 4-stage streaming LUT-gate CNN | Folded `k=256` 2-model LUT-gate ensemble | **16-layer ResNet `[48,80,96,128]` `b1221`** (13 Conv3×3 + 3 Conv1×1 skip + FC) |
+| Weight / Activation | 1-bit Boolean gates (op-only) | 1-bit Boolean gates + `YCoCg-R` `T=7` | **1-bit `W1 {-1,+1}` / 2-bit `uint2 A2 {0,1,2,3}`** (RGB signed input) |
+| Requantization & Skip | GroupSum popcount | GroupSum popcount (`4×13-bit`) | **Static per-skip `12-bit threshold table` (`int13` stem)** — 0 skip adder, 0 Shift-Add |
+| Compute engine | Unrolled LUT gates (`9,906` LUT OOC) | `PAR=1` folded gate engine (`2,926` LUT) | **16× `CARRY4`-fused XNOR PEs** (`390` LUT/PE, 72 MACs/PE/cycle, 2 bit-planes) |
+| Test-Time Augmentation | Single-pass | 2-model sequential ensemble | **Hardware Adaptive `1→2→4V-Shift` TTA (`MODE 0..4`)** via `img_ram` col-remapping (`0` extra BRAM) |
+| Full-board clock & BRAM | OOC only (`100 MHz`) | `100 MHz`, `43.5/45` BRAM (`96.7%`) | **`100 & 120 MHz`**, **`37/45` BRAM (`82.2%`)**, **`0` DSP** |
+| Validation accuracy (2k CIFAR / 4k OOD) | `60.40%` CIFAR | `71.00%` CIFAR | **`93.30% / 79.28%`** (`J131` in `.bit`) · **`92.95% / 80.92%`** (drop-in `3A`) |
+
+### Key hardware innovations in `W1A2-R2`
+
+1. **Static per-skip `12-bit threshold table` thresholding (`0` DSP, `0` Shift-Add, `0` skip adder):**
+   - For every internal conv layer, BatchNorm folding and all 4 possible 2-bit residual skip values
+     (`skip ∈ {0,1,2,3}`) are pre-computed into a static monotonic 3-threshold table `Theta[c, skip, 0..2]`
+     (`uint12`, packed 36 bits/word across `3 BRAM36`).
+   - Output `uint2` is simply `(U >= T1) + (U >= T2) + (U >= T3)` directly on the unsigned XNOR popcount
+     accumulator `U = popcount(XNOR(w, a0)) + 2·popcount(XNOR(w, a1))`.
+2. **Explicit `CARRY4` XNOR-fused PE (`rtl/w1a2_r2/w1a2_pe.v`):**
+   - Instead of separate XNOR + popcount trees (`442` LUT/PE), pairs of `1b × 2b` products are fused directly
+     into Xilinx `CARRY4` LUTs before bit-plane popcount, reducing each PE to **`390` LUT** and bringing
+     the full-board top from `8,914` LUT (`61.05%`) down to **`8,368` LUT (`57.32%`)**.
+3. **Zero-BRAM Adaptive `1→2→4V-Shift` TTA (`MODE 0..4` in `w1a2_core.v`):**
+   - Generates up to 4 views (`orig`, `hflip`, `hflip` shift-left-1, `orig` shift-right-1 with edge repeat)
+     solely by remapping the `img_ram` read column address.
+   - Accumulates `4 × 18-bit` scores (`acc_q`, adding `head_b` once per pass) and evaluates `top1 - top2`
+     in `S_RANK` / `S_DECIDE` (+5 cycles/pass): stops after 1 pass if `margin >= M1`, or after 2 passes if
+     `margin >= M2`, running all 4 passes only on ambiguous images (`~1.50` avg passes on 6,000 validation images).
+4. **On-chip BRAM36 budget (`37 / 45` RAMB36E1, `8` BRAM36 spare):**
+   - `24` BRAM36 weight ROM (`w00..w23.mem`, 72-bit words, shared across 16 PEs)
+   - `9` BRAM36 feature/skip RAM (3 ping-pong/skip faces × 3 BRAM36, 32-bit words)
+   - `3` BRAM36 static threshold ROM (`t0..t2.mem`, 36-bit words)
+   - `1` BRAM36 RGB input buffer (`img_ram.v`, 32×32×24-bit)
+
+### Full-board Vivado 2022.2 post-route results (`top_zero7_w1a2`, `xc7s25csga225-1`)
+
+Archived in [`results/W1A2_R2/reports_zero7_100mhz/`](results/W1A2_R2/reports_zero7_100mhz/) and
+[`results/W1A2_R2/reports_zero7_120mhz/`](results/W1A2_R2/reports_zero7_120mhz/).
+
+| Metric | `clgn-k256-ens2` (100 MHz) | **`W1A2-R2` 100 MHz** (`R2_100_6d8dc58c`) | **`W1A2-R2` 120 MHz** (`R2_120_f5616052`) |
+|---|---:|---:|---:|
+| Slice LUTs (`/ 14,600`) | 2,926 (20.04%) | **8,371 (57.34%)** | **8,368 (57.32%)** |
+| Slice Registers (FF `/ 29,200`) | 2,372 (8.12%) | **10,678 (36.57%)** | **10,678 (36.57%)** |
+| Block RAM (`RAMB36E1 / 45`) | 43.5 (96.67%) | **37 (82.22%)** | **37 (82.22%)** |
+| DSP48E1 (`/ 80`) | 0 | **0** | **0** |
+| MMCME2_ADV / Clocking | 20 → 100 MHz | **20 × 50 / 10 = 100 MHz** | **20 × 54 / 9 = 120 MHz** (`W1A2_CLK120`) |
+| Timing `clk_sys` (`WNS` / `WHS`, ns) | +0.099 / +0.059 | **+1.726 / +0.033** | **+0.934 / +0.022** |
+| DRC / Methodology errors | 0 / 0 | **0 / 0** | **0 / 0** |
+| Core latency (1 / 2 / 4 passes, ms) | 3.24 ms | **1.366 / 2.733 / 5.465** | **1.139 / 2.277 / 4.554** |
+| End-to-end SPI 25 MHz (1 / 2 / 4 passes, ms) | 4.22 ms | **2.349 / 3.715 / 6.448** | **2.121 / 3.260 / 5.537** |
+| **Average latency `MODE 3` (SPI 25 MHz)** | 4.22 ms (`237 FPS`) | **3.033 ms (`~330 FPS`)** | **2.691 ms (`~371 FPS`)** |
+| Power — Post-Route Netlist SAIF *(95% direct nets)* | — | **0.392 W (1-pass) / 0.430 W (4-pass)** | — *(pending)* |
+| Power — Vectorless *(not comparable to SAIF)* | 0.244 W | 0.413 W | 0.468 W |
+| Bitstream | `top_zero7_k256_ens2.bit` | [`top_zero7_w1a2.bit`](results/W1A2_R2/reports_zero7_100mhz/top_zero7_w1a2.bit) | [`top_zero7_w1a2.bit`](results/W1A2_R2/reports_zero7_120mhz/top_zero7_w1a2.bit) |
+
+*Note on power & cycle counter:* In the 100 MHz post-route netlist SAIF (`95%` direct net match,
+`0.064 W` static), BRAM accounts for `0.110 W` and MMCM for `0.105 W`. The SPI result packet
+returns raw `clk_sys` cycles, so for the 120 MHz bitstream the host divides by `120,000` (instead
+of `100,000`) to obtain milliseconds.
+
+### Models & exact integer validation results (6,000 images; 4,000 test set SEALED)
+
+**The 4,000-image CIFAR-10 official test set remains 100% SEALED (never opened or evaluated).**
+All numbers below are exact `0-DSP Q4` integer hardware scores on `2,000` CIFAR-10 validation +
+`4,000` CINIC-10 ImageNet OOD validation images (`cat / dog / deer / horse`).
+
+| Model in `models/w1a2_r2/` | Hardware status | BRAM / DSP | Mode | CIFAR-val (2k) | OOD-val (4k) | OOD `cat / dog / deer / horse` | Mean |
+|---|---|---:|---|---:|---:|---|---:|
+| **R2 bitstream model** (`j131_locked`) | **Embedded in `R2_100` & `R2_120` `.bit`** | `37 / 0` | `MODE 3` (`1.50V`, `M=220/440`) | **93.30%** | **79.28%** | `82.5 / 68.1 / 81.8 / 84.7` | **86.29%** |
+| **Compatible alternate model** (`dropin_3a_ema_polish`) | **100% drop-in for `W1A2-R2`** *(0 Verilog edits)* | `37 / 0` | `MODE 3` (`1.84V`, `M=400/800`) | **92.95%** | **80.92%** | `84.1 / 72.0 / 81.5 / 86.1` | **86.94%** |
+
+
+### Verification evidence (`results/W1A2_R2/`)
+
+- **Independent NumPy golden (`python/w1a2_r2/golden.py`):** recomputed all `6,000 × 4` views (`diff = 0` against locked golden across all 5 MODEs; [`golden_check.json`](results/W1A2_R2/golden_check.json)).
+- **Verilator core regression (`scripts/w1a2_r2/sim.sh`):** `71` images × `5` MODEs (12 representative, 9 exact boundary cases `margin = 220/219/440/438` and ties, 50 evenly spaced) + layer-by-layer feature-word check across all 16 layers × 4 views on image 0 + mid-pass reset.
+- **Full-SPI async regression (`scripts/w1a2_r2/sim_spi.sh`):** `12` images across `SCLK = 25` and `16.67 MHz` at both `100` and `120 MHz`, including mid-run reset between pass 2 and 3, malformed frames, busy traffic, LEDs, and cycle counter.
+- **Mutation testing (`scripts/w1a2_r2/mutate.sh`):** **`20 / 20`** injected RTL faults caught ([`logs/mutation.log`](results/W1A2_R2/logs/mutation.log)).
+- **Drop-in model swap check:** verified swapping a different `.npz` through `gen.py` matches 24 images in `MODE 3` with zero Verilog edits.
+- **XSim post-route netlist simulation (`R2_100_6d8dc58c`):** full-chip post-route netlist driven via SPI 25 MHz in `MODE 3` matched RTL scores, labels, and exact cycle counts on both 1-pass (`234,918` cycles) and 4-pass (`644,817` cycles) images ([`netlist_sim.txt`](results/W1A2_R2/reports_zero7_100mhz/netlist_sim.txt)).
+
+### Run `W1A2-R2` simulation, synthesis & drop-in model swap
+
+Run from the repository root. For Vivado, set `XILINX_VIVADO` or make `vivado.bat` available on `PATH`. See the [R2 build and verification guide](results/W1A2_R2/README.md).
+
+```text
+# 1. Verify bundled RTL & ROMs (Verilator in WSL Ubuntu-24.04)
+wsl.exe -d Ubuntu-24.04 -- bash scripts/w1a2_r2/sim.sh         # 71 imgs x 5 MODEs
+wsl.exe -d Ubuntu-24.04 -- bash scripts/w1a2_r2/sim_spi.sh     # 12 images per system clock, alternating SCLK
+wsl.exe -d Ubuntu-24.04 -- bash scripts/w1a2_r2/mutate.sh      # 20/20 mutation checks
+
+# 2. Rebuild full-board Vivado 2022.2 bitstream -> reports/W1A2_R2/
+./scripts/w1a2_r2/run_vivado.ps1 -Mhz 100                      # or -Mhz 120
+```
+
+To **use the compatible alternate model** (0 Verilog changes, boosts OOD to `80.92%` / Dog OOD `72.0%`): in a separate checkout, copy `models/w1a2_r2/dropin_3a_ema_polish/canonical_q4_ema_polish.npz` over `models/w1a2_r2/j131_locked/canonical_q4_best_combined.npz`, retune `M1/M2` (e.g. `300/600` or `400/800`), then run `python python/w1a2_r2/gen.py` → `sim.sh` → `run_vivado.ps1`.
+
+### Data needed for golden checks and model regeneration
+
+The bundled RTL regressions use `tb/w1a2_r2/vec/` and do not require the training dataset. The full 6,000-image NumPy golden check and `gen.py` additionally require the original validation data and split files, which are not bundled. Set `W1A2_DATA_ROOT` to the external experiment directory containing `L02_accuracy_reproduction_20261208/data/four_classes.npz`, `CLGN_contest_rebuild_20261208/runs/contest4_k16/split_indices.npz`, and `data/external/cinic10_imagenet_4cls.npz`. Set `W1A2_OOD_NPZ` to the original OOD archive if it lives elsewhere. The original locked four-view golden under `results/W1A2_R2/spec/` is optional and can also be located through `W1A2_SPEC_DIR`. If absent, comparisons against the model export remain available and `locked_golden` is reported as false.
+
+For example, in PowerShell, set `$env:W1A2_DATA_ROOT` to that directory, then run `python python/w1a2_r2/golden.py` or `python python/w1a2_r2/gen.py`. Regenerate vectors and rerun RTL regression after swapping models. The existing reports describe the original completed checks. Source portability fixes made for publishing are covered by a separate smoke check.
+
+### Limitations & next milestone
+
+- **Board testing pending:** both `100 MHz` and `120 MHz` bitstreams are Vivado-routed (`0` DRC/Methodology) and simulated, not yet measured on physical ZERO7 + Raspberry Pi 5 hardware.
+- **120 MHz netlist/SAIF pending:** XSim post-route netlist and SAIF power were measured on `100 MHz`; `120 MHz` currently uses vectorless power and XDC/RTL SPI checks.
+- **Planned for W1A2-R3.** Evaluate a four-bit XNOR stem and an INT8 classification head in RTL.
+
+### `W1A2-R2` source map
+
+| Path | Purpose |
+|---|---|
+| [`models/w1a2_r2/`](models/w1a2_r2/) | R2 bitstream model and compatible alternate checkpoint. [Model metadata and SHA-256 hashes](models/w1a2_r2/metadata.json). |
+| [`rtl/w1a2_r2/`](rtl/w1a2_r2/), [`rtl/mem/w1a2_r2/`](rtl/mem/w1a2_r2/) | Full `top_zero7_w1a2` RTL (`w1a2_core.v`, `w1a2_pe.v`, SPI/MMCM) and 31 packed `.mem` ROMs |
+| [`python/w1a2_r2/`](python/w1a2_r2/) | NumPy reference inference, ROM generator, and PyTorch training scripts. |
+| [`tb/w1a2_r2/`](tb/w1a2_r2/) | Core, SPI, post-route netlist & power SystemVerilog testbenches + 71-image golden vectors |
+| [`scripts/w1a2_r2/`](scripts/w1a2_r2/) | Verilator regression/mutation scripts, Vivado 2022.2 Tcl/PowerShell build & XDC (`zero7_w1a2.xdc`) |
+| [`results/W1A2_R2/`](results/W1A2_R2/) | Detailed audit report ([`README.md`](results/W1A2_R2/README.md)), Verilator/XSim logs, `100/120 MHz` reports + bitstreams, and verification reports |
 
 ## License
 
