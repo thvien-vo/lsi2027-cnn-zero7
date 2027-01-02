@@ -223,22 +223,28 @@ Both are additions to the int8 network above, which stays the network verified o
 A ResNet with 1-bit weights and 2-bit activations, built on the W1A2-R2 network. It uses no DSP: a convolution is an XNOR and a popcount. Details, limits and commands: [`docs/r3.md`](docs/r3.md).
 
 <p align="center">
-  <img src="docs/figures/r3_network.png" alt="W1A2-R3 network: first layer with 4-bit weights, six residual blocks with 48, 80, 96 and 128 channels, int8 head, and the structure of the identity and downsampling blocks" width="900">
+  <img src="docs/figures/r3_network.png" alt="W1A2-R3 network: image, first layer with 4-bit weights, six residual blocks with 48, 80, 96 and 128 channels, int8 head and label, and the structure of the identity and downsampling blocks" width="900">
 </p>
 
 Follow the skip wire to the red box in the two lower diagrams: the skip value is not added, it selects one of four sets of three thresholds, and the number of thresholds that are passed is the 2-bit output.
 
 <p align="center">
-  <img src="docs/figures/r3_pe.png" alt="One W1A2-R3 processing element: window cache, 72 XNOR products, popcount, accumulator and three comparators, with the tile loader and the weight, threshold and feature memories around it" width="900">
+  <img src="docs/figures/r3_system.png" alt="W1A2-R3 system overview: SPI frame logic, image RAM, tile loader, 16 processing elements, weight, threshold and feature memories, head, view sum, stop rule and result" width="900">
 </p>
 
-Read the framed row from left to right: 72 products per cycle become one sum and then a 2-bit output, without a multiplier; 16 of these rows compute 16 neighboring pixels at a time.
+Follow the loop through the tile loader, the 16 processing elements and the feature RAM: the same hardware computes all layers, and the stop rule either sends the label to the result or starts the next view.
 
 <p align="center">
-  <img src="docs/figures/r3_datapath.png" alt="W1A2-R3 hardware: SPI receiver, image RAM, tile loader, 16 processing elements, weight, threshold and feature memories, head, and the rule that stops after one, two or four views" width="900">
+  <img src="docs/figures/r3_pe.png" alt="One W1A2-R3 processing element, one of 16: window cache, 72 XNOR products, popcount, accumulator and three comparators, with the weight, threshold and feature memories" width="900">
 </p>
 
-Look at the wire "next view" from the stop rule back to the tile loader: the network runs again on a mirrored or shifted view only when the best class does not lead clearly enough, as the lower row shows.
+Read the front layer of the stack from left to right: 72 products per cycle become one sum and then a 2-bit output, without a DSP; 16 such elements compute 16 neighboring pixels at a time.
+
+<p align="center">
+  <img src="docs/figures/r3_stop_rule.png" alt="Adaptive view stop rule: one view if the margin is at least 5,000, two views if it is at least 10,000, otherwise four views" width="900">
+</p>
+
+Look at the two red boxes: 3,769 of the 4,000 test images stop at the first one, after a single view, and only 121 need all four views.
 
 | Quantity | Value | Target |
 |---|---|---|
@@ -256,7 +262,7 @@ The model files and the bitstream are on Hugging Face: https://huggingface.co/th
 python scripts/fetch_r3_artifacts.py --repo thvienvo/lsi2027-w1a2-r3
 ```
 
-Figure sources: [`docs/figures/r3_network.tex`](docs/figures/r3_network.tex), [`docs/figures/r3_pe.tex`](docs/figures/r3_pe.tex) and [`docs/figures/r3_datapath.tex`](docs/figures/r3_datapath.tex), built with [`docs/figures/build.sh`](docs/figures/build.sh).
+Figure sources: [`docs/figures/r3_network.tex`](docs/figures/r3_network.tex), [`docs/figures/r3_system.tex`](docs/figures/r3_system.tex), [`docs/figures/r3_pe.tex`](docs/figures/r3_pe.tex) and [`docs/figures/r3_stop_rule.tex`](docs/figures/r3_stop_rule.tex), with the style of the figures above ([`figures/arch_style.tex`](figures/arch_style.tex)), built with [`docs/figures/build.sh`](docs/figures/build.sh).
 
 ### Z7
 
