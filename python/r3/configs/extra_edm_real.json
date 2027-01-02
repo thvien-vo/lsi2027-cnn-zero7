@@ -1,0 +1,20 @@
+{
+  "kit": "data/r3_kit",
+  "npz": "data/r3/canonical_ft_ep104.npz",
+  "split": "data/splits/split_indices.npz",
+  "out": "reports/r3/extra_edm_real",
+  "epochs": 60,
+  "polish": 20,
+  "lr": 0.001,
+  "latent": 0.35,
+  "per_class": [22000, 28000, 17000, 17000],
+  "sdogs": 0.25,
+  "ema": 0.998,
+  "temp": 3.0,
+  "alpha": 0.85,
+  "bs": 256,
+  "eval_every": 4,
+  "seed": 2029,
+  "extra": ["data/extra/edm_1m_4cls", "data/extra/real_4cls"],
+  "extra_per_class": 25000
+}
