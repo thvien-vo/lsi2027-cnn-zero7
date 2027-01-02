@@ -10,7 +10,8 @@ Only the training pool is used for training. The epoch is chosen on validation. 
 
   python python/r3/finetune.py --kit data/r3_kit            # CUDA, resumes by itself
   python python/r3/finetune.py --kit data/r3_kit --check    # conversion check only
-The kit holds council.py, source/, teachers/ and data/ of the W1A2 3A run (docs/r3.md). It is not part of this repository.
+  python python/r3/finetune.py --config python/r3/configs/ft_ep104.json    # settings of the released model
+The kit holds teachers/ and data/ of the W1A2 3A run (docs/r3_training.md). It is not part of this repository.
 """
 import argparse, copy, json, os, sys, time
 from pathlib import Path
@@ -38,6 +39,19 @@ ap.add_argument("--eval-every", type=int, default=4)
 ap.add_argument("--seed", type=int, default=2029)
 ap.add_argument("--check", action="store_true")
 ap.add_argument("--limit", type=int, default=0, help="batches per epoch, for a short trial")
+ap.add_argument("--config", type=Path, help="JSON file with values for the options above, see configs/")
+pre = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+pre.add_argument("--config", type=Path)
+conf = pre.parse_known_args()[0].config
+if conf:                                                            # options on the command line win
+    conf = json.loads(conf.read_text())
+    unknown = set(conf) - {x.dest for x in ap._actions}
+    assert not unknown, f"unknown options in the config file: {unknown}"
+    for x in ap._actions:
+        if x.dest in conf and x.type is Path:
+            conf[x.dest] = ROOT / conf[x.dest]
+            x.required = False
+    ap.set_defaults(**conf)
 a = ap.parse_args()
 a.kit = a.kit.expanduser().resolve()
 os.environ["W1A2_KIT"] = str(a.kit)
