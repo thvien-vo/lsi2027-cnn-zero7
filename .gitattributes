@@ -35,3 +35,12 @@ models/w1a2_r2/** -text whitespace=cr-at-eol
 rtl/mem/w1a2_r2/** -text whitespace=cr-at-eol
 tb/w1a2_r2/vec/** -text whitespace=cr-at-eol
 results/W1A2_R2/** -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+
+# W1A2-R3 and the board host
+python/w1a2_r3/*.py text eol=lf
+scripts/w1a2_r3/** text eol=lf
+scripts/program_zero7.tcl text eol=lf
+rtl/w1a2_r3/** text eol=lf
+rtl/mem/w1a2_r3/** text eol=lf
+tb/w1a2_r3/** text eol=lf
+host/** text eol=lf

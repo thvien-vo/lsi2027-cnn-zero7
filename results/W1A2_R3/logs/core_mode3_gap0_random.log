@@ -1,0 +1,2 @@
+CORE_PASS mode 3 gap 0 images 12, passes 1/2/4: 5/3/4, last byte to result cycles 149579/302937/608922, first byte to result 163632/316572/622632
+- tb_core_r3.sv:118: Verilog $finish

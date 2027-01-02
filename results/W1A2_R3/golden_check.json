@@ -1,0 +1,113 @@
+{
+ "npz_sha256": "9b03edb8a31ca12cecd530d18ed7452ac5e20f0f1234de82d2531878f7a72d01",
+ "score_bound_1v": 58819,
+ "cif": {
+  "n": 2000,
+  "max_diff_4v": 0,
+  "mode0": {
+   "correct": 1859,
+   "acc": 92.95,
+   "passes": {
+    "1": 2000,
+    "2": 0,
+    "4": 0
+   },
+   "avg_passes": 1.0
+  },
+  "mode1": {
+   "correct": 1882,
+   "acc": 94.1,
+   "passes": {
+    "1": 1891,
+    "2": 109,
+    "4": 0
+   },
+   "avg_passes": 1.0545
+  },
+  "mode2": {
+   "correct": 1888,
+   "acc": 94.4,
+   "passes": {
+    "1": 0,
+    "2": 2000,
+    "4": 0
+   },
+   "avg_passes": 2.0
+  },
+  "mode3": {
+   "correct": 1881,
+   "acc": 94.05,
+   "passes": {
+    "1": 1891,
+    "2": 50,
+    "4": 59
+   },
+   "avg_passes": 1.1135
+  },
+  "mode4": {
+   "correct": 1882,
+   "acc": 94.1,
+   "passes": {
+    "1": 0,
+    "2": 0,
+    "4": 2000
+   },
+   "avg_passes": 4.0
+  }
+ },
+ "ood": {
+  "n": 4000,
+  "max_diff_4v": 0,
+  "mode0": {
+   "correct": 3296,
+   "acc": 82.4,
+   "passes": {
+    "1": 4000,
+    "2": 0,
+    "4": 0
+   },
+   "avg_passes": 1.0
+  },
+  "mode1": {
+   "correct": 3347,
+   "acc": 83.675,
+   "passes": {
+    "1": 3294,
+    "2": 706,
+    "4": 0
+   },
+   "avg_passes": 1.1765
+  },
+  "mode2": {
+   "correct": 3351,
+   "acc": 83.775,
+   "passes": {
+    "1": 0,
+    "2": 4000,
+    "4": 0
+   },
+   "avg_passes": 2.0
+  },
+  "mode3": {
+   "correct": 3365,
+   "acc": 84.125,
+   "passes": {
+    "1": 3294,
+    "2": 181,
+    "4": 525
+   },
+   "avg_passes": 1.439
+  },
+  "mode4": {
+   "correct": 3365,
+   "acc": 84.125,
+   "passes": {
+    "1": 0,
+    "2": 0,
+    "4": 4000
+   },
+   "avg_passes": 4.0
+  }
+ },
+ "mismatches": 0
+}

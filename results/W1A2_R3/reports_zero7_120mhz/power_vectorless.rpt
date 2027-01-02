@@ -1,0 +1,200 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+--------------------------------------------------------------------------------------------------
+| Tool Version     : Vivado v.2022.2 (lin64) Build 3671981 Fri Oct 14 04:59:54 MDT 2022
+| Date             : Fri Jan  1 21:04:04 2027
+| Host             : phong-ASUS-TUF-Gaming-F16-FX607VUR-FX607VU running 64-bit Ubuntu 22.04.5 LTS
+| Command          : report_power -file power_vectorless.rpt
+| Design           : top_zero7_w1a2r3
+| Device           : xc7s25csga225-1
+| Design State     : routed
+| Grade            : commercial
+| Process          : typical
+| Characterization : Production
+--------------------------------------------------------------------------------------------------
+
+Power Report
+
+Table of Contents
+-----------------
+1. Summary
+1.1 On-Chip Components
+1.2 Power Supply Summary
+1.3 Confidence Level
+2. Settings
+2.1 Environment
+2.2 Clock Constraints
+3. Detailed Reports
+3.1 By Hierarchy
+
+1. Summary
+----------
+
++--------------------------+--------------+
+| Total On-Chip Power (W)  | 0.519        |
+| Design Power Budget (W)  | Unspecified* |
+| Power Budget Margin (W)  | NA           |
+| Dynamic (W)              | 0.455        |
+| Device Static (W)        | 0.064        |
+| Effective TJA (C/W)      | 3.7          |
+| Max Ambient (C)          | 83.1         |
+| Junction Temperature (C) | 26.9         |
+| Confidence Level         | Medium       |
+| Setting File             | ---          |
+| Simulation Activity File | ---          |
+| Design Nets Matched      | NA           |
++--------------------------+--------------+
+* Specify Design Power Budget using, set_operating_conditions -design_power_budget <value in Watts>
+
+
+1.1 On-Chip Components
+----------------------
+
++--------------------------+-----------+----------+-----------+-----------------+
+| On-Chip                  | Power (W) | Used     | Available | Utilization (%) |
++--------------------------+-----------+----------+-----------+-----------------+
+| Clocks                   |     0.045 |        5 |       --- |             --- |
+| Slice Logic              |     0.093 |    24366 |       --- |             --- |
+|   LUT as Logic           |     0.062 |     6193 |     14600 |           42.42 |
+|   LUT as Distributed RAM |     0.018 |     2080 |      5000 |           41.60 |
+|   Register               |     0.008 |    10606 |     29200 |           36.32 |
+|   CARRY4                 |     0.005 |      915 |      3650 |           25.07 |
+|   F7/F8 Muxes            |    <0.001 |      234 |     14600 |            1.60 |
+|   LUT as Shift Register  |    <0.001 |       72 |      5000 |            1.44 |
+|   Others                 |     0.000 |      113 |       --- |             --- |
+| Signals                  |     0.083 |    14631 |       --- |             --- |
+| Block RAM                |     0.125 |       37 |        45 |           82.22 |
+| MMCM                     |     0.109 |        1 |         3 |           33.33 |
+| I/O                      |    <0.001 |        9 |       150 |            6.00 |
+| Static Power             |     0.064 |          |           |                 |
+| Total                    |     0.519 |          |           |                 |
++--------------------------+-----------+----------+-----------+-----------------+
+
+
+1.2 Power Supply Summary
+------------------------
+
++-----------+-------------+-----------+-------------+------------+-------------+-------------+------------+
+| Source    | Voltage (V) | Total (A) | Dynamic (A) | Static (A) | Powerup (A) | Budget (A)  | Margin (A) |
++-----------+-------------+-----------+-------------+------------+-------------+-------------+------------+
+| Vccint    |       1.000 |     0.340 |       0.334 |      0.006 |       NA    | Unspecified | NA         |
+| Vccaux    |       1.800 |     0.070 |       0.061 |      0.009 |       NA    | Unspecified | NA         |
+| Vcco33    |       3.300 |     0.001 |       0.000 |      0.001 |       NA    | Unspecified | NA         |
+| Vcco25    |       2.500 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vcco18    |       1.800 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vcco15    |       1.500 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vcco135   |       1.350 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vcco12    |       1.200 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vccaux_io |       1.800 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vccbram   |       1.000 |     0.013 |       0.011 |      0.001 |       NA    | Unspecified | NA         |
+| Vccadc    |       1.800 |     0.020 |       0.000 |      0.020 |       NA    | Unspecified | NA         |
++-----------+-------------+-----------+-------------+------------+-------------+-------------+------------+
+
+
+1.3 Confidence Level
+--------------------
+
++-----------------------------+------------+-------------------------------------------------------+------------------------------------------------------------------------------------------------------------+
+| User Input Data             | Confidence | Details                                               | Action                                                                                                     |
++-----------------------------+------------+-------------------------------------------------------+------------------------------------------------------------------------------------------------------------+
+| Design implementation state | High       | Design is routed                                      |                                                                                                            |
+| Clock nodes activity        | High       | User specified more than 95% of clocks                |                                                                                                            |
+| I/O nodes activity          | Medium     | More than 5% of inputs are missing user specification | Provide missing input activity with simulation results or by editing the "By Resource Type -> I/Os" view   |
+| Internal nodes activity     | Medium     | User specified less than 25% of internal nodes        | Provide missing internal nodes activity with simulation results or by editing the "By Resource Type" views |
+| Device models               | High       | Device models are Production                          |                                                                                                            |
+|                             |            |                                                       |                                                                                                            |
+| Overall confidence level    | Medium     |                                                       |                                                                                                            |
++-----------------------------+------------+-------------------------------------------------------+------------------------------------------------------------------------------------------------------------+
+
+
+2. Settings
+-----------
+
+2.1 Environment
+---------------
+
++-----------------------+--------------------------+
+| Ambient Temp (C)      | 25.0                     |
+| ThetaJA (C/W)         | 3.7                      |
+| Airflow (LFM)         | 250                      |
+| Heat Sink             | medium (Medium Profile)  |
+| ThetaSA (C/W)         | 46.2                     |
+| Board Selection       | medium (10"x10")         |
+| # of Board Layers     | 12to15 (12 to 15 Layers) |
+| Board Temperature (C) | 25.0                     |
++-----------------------+--------------------------+
+
+
+2.2 Clock Constraints
+---------------------
+
++-----------+---------------------+-----------------+
+| Clock     | Domain              | Constraint (ns) |
++-----------+---------------------+-----------------+
+| clk0      | u_clk_rst/clk0      |             8.3 |
+| clk_20m   | clk_20m             |            50.0 |
+| clkfb_out | u_clk_rst/clkfb_out |            50.0 |
++-----------+---------------------+-----------------+
+
+
+3. Detailed Reports
+-------------------
+
+3.1 By Hierarchy
+----------------
+
++------------------------+-----------+
+| Name                   | Power (W) |
++------------------------+-----------+
+| top_zero7_w1a2r3       |     0.455 |
+|   u_clk_rst            |     0.110 |
+|   u_logic              |     0.345 |
+|     u_core             |     0.344 |
+|       g_face[0].u_face |     0.008 |
+|       g_face[2].u_face |     0.007 |
+|       g_pe[0].u_pe     |     0.011 |
+|       g_pe[10].u_pe    |     0.011 |
+|       g_pe[11].u_pe    |     0.011 |
+|       g_pe[12].u_pe    |     0.011 |
+|       g_pe[13].u_pe    |     0.011 |
+|       g_pe[14].u_pe    |     0.011 |
+|       g_pe[15].u_pe    |     0.011 |
+|       g_pe[1].u_pe     |     0.011 |
+|       g_pe[2].u_pe     |     0.011 |
+|       g_pe[3].u_pe     |     0.011 |
+|       g_pe[4].u_pe     |     0.012 |
+|       g_pe[5].u_pe     |     0.011 |
+|       g_pe[6].u_pe     |     0.011 |
+|       g_pe[7].u_pe     |     0.012 |
+|       g_pe[8].u_pe     |     0.011 |
+|       g_pe[9].u_pe     |     0.011 |
+|       g_t[0].u_rom     |     0.002 |
+|       g_t[1].u_rom     |     0.002 |
+|       g_t[2].u_rom     |     0.002 |
+|       g_w[0].u_rom     |     0.004 |
+|       g_w[10].u_rom    |     0.004 |
+|       g_w[11].u_rom    |     0.004 |
+|       g_w[12].u_rom    |     0.004 |
+|       g_w[13].u_rom    |     0.004 |
+|       g_w[14].u_rom    |     0.004 |
+|       g_w[15].u_rom    |     0.004 |
+|       g_w[16].u_rom    |     0.004 |
+|       g_w[17].u_rom    |     0.004 |
+|       g_w[18].u_rom    |     0.004 |
+|       g_w[19].u_rom    |     0.004 |
+|       g_w[1].u_rom     |     0.004 |
+|       g_w[20].u_rom    |     0.004 |
+|       g_w[21].u_rom    |     0.004 |
+|       g_w[22].u_rom    |     0.004 |
+|       g_w[23].u_rom    |     0.004 |
+|       g_w[2].u_rom     |     0.004 |
+|       g_w[3].u_rom     |     0.004 |
+|       g_w[4].u_rom     |     0.004 |
+|       g_w[5].u_rom     |     0.004 |
+|       g_w[6].u_rom     |     0.004 |
+|       g_w[7].u_rom     |     0.004 |
+|       g_w[8].u_rom     |     0.004 |
+|       g_w[9].u_rom     |     0.004 |
+|       u_img            |     0.003 |
++------------------------+-----------+
+
+
