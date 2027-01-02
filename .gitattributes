@@ -26,3 +26,12 @@ results/CLGN_K256_ENS2/** -text whitespace=cr-at-eol
 results/CLGN_K256_ENS2/reports_zero7/*.rpt whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
 results/CLGN_K256_ENS2/release_checks/changes.diff whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
 python/clgn_k256/*.py text eol=lf
+
+# W1A2 executable sources use LF; frozen evidence preserves source bytes.
+python/w1a2_r2/*.py text eol=lf
+scripts/w1a2_r2/** text eol=lf
+rtl/w1a2_r2/** text eol=lf
+models/w1a2_r2/** -text whitespace=cr-at-eol
+rtl/mem/w1a2_r2/** -text whitespace=cr-at-eol
+tb/w1a2_r2/vec/** -text whitespace=cr-at-eol
+results/W1A2_R2/** -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
