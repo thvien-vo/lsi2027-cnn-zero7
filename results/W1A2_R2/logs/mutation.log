@@ -1,0 +1,21 @@
+weight bit, first conv: detected, TRACE FAIL view 0 layer 1 addr 3 got 42105041 want 42105040
+weight bit, last conv: detected, SCORE FAIL image 3 view 3 class 0 got -499 want -500
+head weight bit: detected, SCORE FAIL image 0 view 0 class 0 got -401 want -383
+threshold >= to >: detected, TRACE FAIL view 0 layer 0 addr 30 got 155a5551 want 555a5551
+threshold bit 12 of the stem: detected, TRACE FAIL view 0 layer 0 addr 3 got 259a5915 want 259a5911
+pair carry lost: detected, TRACE FAIL view 0 layer 0 addr 0 got 00000002 want 1b6a1a16
+average rounding: detected, TRACE FAIL view 0 layer 3 addr 0 got 40101a10 want 00101610
+shortcut padding clear: detected, TRACE FAIL view 0 layer 8 addr 0 got 1501b444 want 00007000
+flip off: detected, TRACE FAIL view 1 layer 0 addr 0 got 1b6a1a16 want 1b6a5912
+flipl1 edge not repeated: detected, TRACE FAIL view 2 layer 0 addr 90 got 259a5901 want 259a5905
+r1 edge not repeated: detected, TRACE FAIL view 3 layer 0 addr 0 got 1b5a5916 want 1b6a1916
+margin >= to >: detected, PASSES FAIL image 12 got 2 want 1
+M1 one too low: detected, PASSES FAIL image 13 got 1 want 2
+M2 two too low: detected, PASSES FAIL image 15 got 2 want 4
+bias not added: detected, SCORE FAIL image 0 view 0 class 0 got 2862 want -383
+bias added twice: detected, SCORE FAIL image 0 view 0 class 0 got -3628 want -383
+bias added in view 0 only: detected, SCORE FAIL image 2 view 1 class 0 got 3139 want -106
+tie takes the higher class: detected, LABEL FAIL image 16 got 2 want 0
+second best not updated: detected, VIEW FAIL image 4 stopped before view 1
+sums not cleared at start: detected, SCORE FAIL image 1 view 0 class 0 got 18 want 401
+20 of 20 detected

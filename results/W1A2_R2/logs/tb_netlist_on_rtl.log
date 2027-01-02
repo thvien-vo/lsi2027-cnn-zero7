@@ -1,0 +1,12 @@
+image 0 class 0 netlist -383 golden -383
+image 0 class 1 netlist -376 golden -376
+image 0 class 2 netlist 283 golden 283
+image 0 class 3 netlist -379 golden -379
+passes 1 label 2 cycles 234918
+image 4 class 0 netlist -1635 golden -1635
+image 4 class 1 netlist -1529 golden -1529
+image 4 class 2 netlist -567 golden -567
+image 4 class 3 netlist 667 golden 667
+passes 4 label 3 cycles 644817
+NETLIST_PASS 2 images
+- tb_netlist.sv:118: Verilog $finish

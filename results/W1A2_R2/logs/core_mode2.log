@@ -1,0 +1,2 @@
+CORE_PASS mode 2 images 71, passes 1/2/4: 0/71/0, start to result cycles 0/273266/0
+- tb_core.sv:102: Verilog $finish

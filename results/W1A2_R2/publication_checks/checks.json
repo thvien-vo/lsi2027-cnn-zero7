@@ -1,0 +1,31 @@
+{
+  "model_metadata_sha256": "PASS all three model archives",
+  "diff_check": "PASS",
+  "validation_loader": "PASS 2000 CIFAR and 4000 OOD with W1A2_DATA_ROOT",
+  "locked_golden_found": true,
+  "smoke_tests": [
+    {
+      "mode": 0,
+      "images": 2
+    },
+    {
+      "mode": 3,
+      "images": 12,
+      "pass_histogram": [
+        4,
+        4,
+        4
+      ]
+    }
+  ],
+  "full_regression_rerun_for_publication": false,
+  "changes": [
+    "LF shell scripts and scoped Git attributes",
+    "simulation default matches 71 bundled fixtures",
+    "external validation data root is configurable",
+    "optional locked golden when external reference files are absent",
+    "README clarifies data prerequisites and bitstream wording"
+  ],
+  "author": "vipersa007",
+  "base": "af79b93dc708b553b6c44ec0a9a202ee56298cda"
+}
