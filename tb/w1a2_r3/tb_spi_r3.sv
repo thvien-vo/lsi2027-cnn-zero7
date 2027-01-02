@@ -44,18 +44,28 @@ task frame(input integer n); cur <= idx; cs0(); for (integer p = 0; p < n; p++) 
 task reset; rst = 1; adv(6); rst = 0; adv(12); if (done || {led_r,led_g,led_b} != 0) $fatal(1, "SPI FAIL reset"); endtask
 initial begin
   $readmemh("img.mem", img); $readmemh("gold.mem", gold); $readmemh("info.mem", info);
-  idx = 0; while (info[1+5*idx+3][6:4] != 4) idx = idx + 1;   // an image that takes four views
+  if ($isunknown(info[0]) || info[0] < 1 || info[0] > 128 || FIRST < 0 || N < 1 || FIRST + N > info[0])
+    $fatal(1, "SPI INPUT FAIL first %0d, requested %0d, available %0d", FIRST, N, info[0]);
+  idx = 0;
+  while (idx < info[0] && info[1+5*idx+3][6:4] !== 3'd4) idx = idx + 1;
+  if (idx == info[0]) $fatal(1, "SPI INPUT FAIL no four-view image");
   adv(10); reset();
   frame(17); frame(1500); frame(3071); frame(3073);
   adv(5); if (dropped != 4) $fatal(1, "SPI FAIL %0d of 4 dropped frames reported", dropped);
   cs0(); repeat (3) begin spi_mosi = 1; #20 spi_sclk = 1; #20 spi_sclk = 0; end cs1();
+  // A partial byte after the full image must invalidate the entire transaction.
+  cs0(); for (integer p = 0; p < 3072; p++) xfer(img[3072*idx+p], d);
+  repeat (3) begin spi_mosi = 1; #20 spi_sclk = 1; #20 spi_sclk = 0; end cs1();
+  adv(5); if (dropped != 6) $fatal(1, "SPI FAIL expected six drops including both partial frames");
   cs0(); for (integer p = 0; p < 2000; p++) xfer(img[3072*idx+p], d); reset(); cs1();   // reset while receiving
   adv(700000);
   if (observed != 0 || done) $fatal(1, "SPI FAIL malformed frame");
   aborting = 0;
   for (integer v = 1; v < 3; v++) begin
-    frame(3072);
-    while (!(dut.u_core.view_q == v && dut.u_core.layer_q == 9)) begin adv(1); if (done) $fatal(1, "SPI FAIL early"); end
+    frame(3072); t0 = ticks;
+    while (!(dut.u_core.view_q == v && dut.u_core.layer_q == 9)) begin
+      adv(1); if (done || ticks - t0 > 2000000) $fatal(1, "SPI FAIL reset target not reached");
+    end
     reset();
   end
   idx = FIRST;
@@ -67,12 +77,17 @@ initial begin
     for (integer c = 1; c < 4; c++) if (sum[c] > sum[best]) best = c;
     led = best == 3 ? 3'b111 : 3'b100 >> best;
     if ({led_r,led_g,led_b} !== led || observed != idx - FIRST + 1) $fatal(1, "SPI FAIL LED/result count");
-    cs0(); xfer(0, d); xfer(0, d); cs1(); if (!done) $fatal(1, "SPI FAIL short read consumed the result");
+    // Read five bytes, then seven bits of the sixth. Only a complete retry may consume it.
+    cs0(); for (integer p = 0; p < 5; p++) xfer(0, rx[p]);
+    repeat (7) begin #(half) spi_sclk = 1; #(half) spi_sclk = 0; end cs1();
+    if (!done || rx[0] !== 8'h5A || rx[1] !== best[7:0] || {rx[2],rx[3],rx[4]} !== ref_cycles[31:8])
+      $fatal(1, "SPI FAIL short read or result prefix");
     cs0(); for (integer p = 0; p < 6; p++) xfer(0, rx[p]); cs1();
     if (rx[0] !== 8'h5A || {24'd0, rx[1]} !== best || {rx[2],rx[3],rx[4],rx[5]} !== ref_cycles || done) $fatal(1, "SPI FAIL result frame");
     $display("image %0d passes %0d SCLK half %0.0f ns, byte0 to result %0d cycles = %0.4f ms", idx, passes, half, ref_cycles, ref_cycles * (CLKPS / 1.0e9));
     idx = idx + 1;
   end
+  if (observed != N) $fatal(1, "SPI FAIL expected %0d results, got %0d", N, observed);
   $display("SPI_PASS images %0d..%0d clk_sys period %0d ps", FIRST, FIRST + N - 1, CLKPS); $finish;
 end
 endmodule

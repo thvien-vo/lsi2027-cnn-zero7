@@ -63,6 +63,9 @@ task ok;   commit = 1; committed = 1; step(1); commit = 0; endtask
 task drop; abort = 1; step(1); abort = 0; endtask
 initial begin
   $readmemh("img.mem", img); $readmemh("gold.mem", gold); $readmemh("info.mem", info); $readmemh("trace.mem", trace);
+  if (MODE < 0 || MODE > 4 || N < 1 || GAP < 0 || $isunknown(info[0]) ||
+      info[0] < 4 || info[0] > 128 || N > info[0])
+    $fatal(1, "INPUT FAIL mode %0d, requested %0d, available %0d", MODE, N, info[0]);
   step(6); rst = 0; step(20);
   // dropped frames: early, in the middle of a band, after the last byte, and after the core is done
   bytes(3, 40);   step(3);  drop(); step(20);
@@ -74,12 +77,13 @@ initial begin
   for (integer v = 0; v < (CHECK_INFO ? info[1+5*longest+MODE][6:4] : 1); v++) begin
     bytes(longest, 3072); step(5); ok();
     while (!(dut.view_q == v && dut.layer_q == 6 && dut.oc_q == 40)) begin
-      step(1); if (out_valid) $fatal(1, "VIEW FAIL image %0d stopped before view %0d", longest, v);
+      step(1); if (tick - t0 > 2000000) $fatal(1, "timeout waiting for reset target");
+      if (out_valid) $fatal(1, "VIEW FAIL image %0d stopped before view %0d", longest, v);
     end
     rst = 1; step(3); rst = 0; step(20);
     if (out_valid) $fatal(1, "valid after reset");
   end
-  for (integer idx = 0; idx < N && idx < info[0]; idx++) begin
+  for (integer idx = 0; idx < N; idx++) begin
     tracing = idx == 0; words = 0; views = 0; cur = idx; sum = '{0, 0, 0, 0}; checking = 1;
     bytes(idx, 3072);
     step(idx == 4 ? 400000 : 10); ok();                     // image 4: commit after the core is done
@@ -108,11 +112,14 @@ initial begin
     end
     repeat ($urandom_range(1, 30)) begin
       step(1);
-      if (!out_valid || label != best || $signed(scores[18:0]) !== sum[0]) $fatal(1, "result not held");
+      if (!out_valid || label !== best[1:0]) $fatal(1, "result not held");
+      for (integer c = 0; c < 4; c++)
+        if ($signed(scores[19*c+:19]) !== sum[c]) $fatal(1, "result not held for class %0d", c);
     end
     out_ready = 1; step(1); out_ready = 0; step(2);
     if (out_valid) $fatal(1, "valid after handshake");
   end
+  if (hist[1] + hist[2] + hist[4] != N) $fatal(1, "COUNT FAIL expected %0d images", N);
   $display("CORE_PASS mode %0d gap %0d images %0d, passes 1/2/4: %0d/%0d/%0d, last byte to result cycles %0d/%0d/%0d, first byte to result %0d/%0d/%0d",
            MODE, GAP, hist[1] + hist[2] + hist[4], hist[1], hist[2], hist[4], cyc[1], cyc[2], cyc[4], tot[1], tot[2], tot[4]);
   $finish;

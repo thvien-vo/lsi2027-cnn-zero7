@@ -1,7 +1,11 @@
 #!/bin/bash
 # W1A2-R3: each injected fault must make the core test fail. JOBS (default 2) run at a time.
 set -uo pipefail
-cd "$(dirname "$0")/../.."; here="$PWD"; log="$here/reports/W1A2_R3/logs"; mkdir -p "$log"; out=$(mktemp -d)
+cd "$(dirname "$0")/../.." || exit 1
+python3 scripts/w1a2_r3/check_inputs.py --count 9 || exit 1
+here="$PWD"; log="$here/reports/W1A2_R3/logs"; mkdir -p "$log" || exit 1
+out=$(mktemp -d) || exit 1
+trap 'rm -rf -- "$out"' EXIT
 ties() { # all classes get the weights, the bias and the expected scores of class 0
   python3 - <<'PY'
 t=open('t2.mem').read().split(); t[896:]=[f'0{r[-2:]*4}' for r in t[896:]]; open('t2.mem','w').write('\n'.join(t)+'\n')
@@ -10,22 +14,27 @@ g=open('gold.mem').read().split(); open('gold.mem','w').write('\n'.join(g[i//4*4
 PY
 }
 run() {  # number, name, mode, images, gap, extra parameters, command applied to the copied sources
-  tmp=$(mktemp -d); cp rtl/w1a2_r3/{w1a2r3_core,w1a2r3_pe,img_ram_r3}.v rtl/w1a2_r3/*.vh rtl/w1a2_r2/{rom_bank,feat_ram}.v rtl/mem/w1a2_r3/*.mem \
-    tb/w1a2_r3/vec/*.mem tb/w1a2_r2/sim_carry4.v tb/w1a2_r3/tb_core_r3.sv "$tmp"; cd "$tmp"
+  tmp=$(mktemp -d) || return 1; cp rtl/w1a2_r3/{w1a2r3_core,w1a2r3_pe,img_ram_r3}.v rtl/w1a2_r3/*.vh rtl/w1a2_r2/{rom_bank,feat_ram}.v rtl/mem/w1a2_r3/*.mem \
+    tb/w1a2_r3/vec/*.mem tb/w1a2_r2/sim_carry4.v tb/w1a2_r3/tb_core_r3.sv "$tmp" || return 1
+  cd "$tmp" || return 1
   [[ "$6" == *TIES* ]] && ties; x=${6/TIES/}
   a=$(cat *.v *.vh *.mem | md5sum); eval "$7"; b=$(cat *.v *.vh *.mem | md5sum)
   if [ "$a" = "$b" ] && [ "$2" != "no fault, ties" ]; then echo "$2: NOT APPLIED"
   elif ! { verilator -O3 -Wno-fatal --cc --exe --main --timing --top-module tb_core_r3 -GMODE=$3 -GN=$4 -GGAP=$5 $x *.v tb_core_r3.sv &&
            make -j 2 -C obj_dir -f Vtb_core_r3.mk OPT_FAST=-O1 OPT_SLOW=-O0; } > build.log 2>&1; then echo "$2: BUILD ERROR"
-  elif ./obj_dir/Vtb_core_r3 > run.log 2>&1; then echo "$2: SURVIVED"
-  else echo "$2: detected, $(grep -m1 -o -E '[A-Z]+ FAIL.*|valid .*|trace word.*|cycle count.*|result not.*|timeout.*' run.log)"; fi > "$out/$1"
+  elif ./obj_dir/Vtb_core_r3 > run.log 2>&1; then
+    if grep -q "^CORE_PASS mode $3 gap $5 images $4," run.log; then echo "$2: SURVIVED"
+    else echo "$2: RUN ERROR (no PASS marker)"; fi
+  elif why=$(grep -m1 -o -E '(TRACE|SCORE|VIEW|LABEL|PASSES|RULE) FAIL.*|valid after .*|trace word count.*|cycle count depends.*|result not held.*|timeout.*' run.log); then
+    echo "$2: detected, $why"
+  else echo "$2: RUN ERROR (unexpected failure)"; fi > "$out/$1"
   cd "$here"; rm -rf "$tmp"
 }
 bit() { echo "python3 -c \"
 t=open('$1').read().split(); w=len(t[$2]); t[$2]=f'{int(t[$2],16)^$3:0{w}x}'; open('$1','w').write('\n'.join(t)+'\n')\""; }
 C=w1a2r3_core.v; P=w1a2r3_pe.v; i=0; p=()
 m() { i=$((i+1)); [ -n "${ONLY:-}" ] && [ "$i" != "$ONLY" ] && return; run $(printf %02d $i) "$@" & p+=($!); [ ${#p[@]} -ge ${JOBS:-2} ] && { wait ${p[0]}; p=("${p[@]:1}"); }; }
-. tb/w1a2_r3/vec/limits.sh
+. tb/w1a2_r3/vec/limits.sh || exit 1
 L="-GCHECK_INFO=0 -GM1=$LIM1 -GM2=$LIM2"; L1="-GCHECK_INFO=0 -GM1=$((LIM1 + 1)) -GM2=$((LIM2 + 1))"
 m "weight bit, first conv"       0 2 1 "" "$(bit w00.mem 3 1)"
 m "stem plane bit, group A"      0 2 1 "" "$(bit w23.mem 210 1)"
