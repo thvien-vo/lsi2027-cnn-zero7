@@ -56,6 +56,7 @@ tb/           cocotb testbenches
 scripts/      Vivado Tcl, simulation and helper scripts
 results/      Published results, one folder per module (results/M01, ...)
 spec/         System specification (data format, number format, SPI protocol)
+docs/         Notes on the networks W1A2-R3 and Z7
 reports/      Generated reports and logs (not tracked)
 ```
 
@@ -191,6 +192,13 @@ The bitstream of `rtl/top_zero7.v` runs on the ZERO7 board at 100 MHz, with the 
 | Round trip seen by the Pi, median / p99 | 2.311 ms / 2.314 ms (image transfer 1.080 ms, wait for done 1.200 ms, result read 0.031 ms) | `results/M05/M05_bench.csv` |
 | SPI speeds without a label mismatch or protocol error (requested) | image frames up to 25 MHz, result frames up to 12.5 MHz; higher speeds not tested | `results/M05/M05_spi_sweep.csv` |
 | `top_zero7`, routed at 100 MHz with the board pins | 6,748 LUT (46.22 %) / 7,761 FF / 12 BRAM36 / 29 DSP48E1, WNS +1.122 ns | `results/M05/M05_board.md` |
+
+## More networks
+
+Both are additions to the int8 network above, which stays the network verified on the board.
+
+- **W1A2-R3**, a ResNet with 1-bit weights and adaptive test-time views: 93.67 % test accuracy (3,747/4,000, integer golden model), 0 DSP48E1, 8,345 LUT and 37 BRAM36 at 120 MHz. It is verified in simulation and routed, but has not run on the board yet, and it misses the targets for latency (about 2.0 ms estimated, target 1.5 ms) and block RAM (35). See [`docs/r3.md`](docs/r3.md).
+- **Z7**, training code for a larger int8 network with 4-bit middle layers. No results yet. See [`docs/z7_train.md`](docs/z7_train.md).
 
 ## Roadmap
 
