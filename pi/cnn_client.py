@@ -28,8 +28,11 @@ from pathlib import Path
 IMAGE_BYTES = 3072
 RESULT_BYTES = 6
 HEADER = 0x5A
-CLK_SYS_HZ = 100e6
-COMPUTE_CYCLES = 123711            # clk_sys cycles from the last image byte to the label
+CLK_SYS_HZ = 100e6                 # default clock, see --clk-mhz
+COMPUTE_CYCLES = 123711            # clk_sys cycles from the last image byte to the label (f0)
+# r3 answers after 1, 2 or 4 views. The value is one view at 120 MHz and 25 MHz SCLK, simulated;
+# 2 and 4 views take 242,034 and 548,008 cycles. It was not measured on the board.
+DESIGN_CYCLES = {"f0": COMPUTE_CYCLES, "r3": 89047}
 MAX_IMAGE_HZ = 25_000_000          # clk_sys / 4
 MAX_RESULT_HZ = 12_500_000         # clk_sys / 8
 DEFAULT_HZ = 1_000_000
@@ -43,6 +46,23 @@ BUFSIZ_PATH = "/sys/module/spidev/parameters/bufsiz"
 
 CLASSES = ("cat", "dog", "deer", "horse")
 LEDS = ("red", "green", "blue", "red+green+blue")
+
+
+def add_design_options(ap):
+    """Options that describe the bitstream; the defaults are the int8 network F0 at 100 MHz."""
+    ap.add_argument("--design", choices=sorted(DESIGN_CYCLES), default="f0",
+                    help="network in the FPGA: f0 (default) or r3")
+    ap.add_argument("--clk-mhz", type=float, default=CLK_SYS_HZ / 1e6, metavar="MHZ",
+                    help="clk_sys of the bitstream (default %(default)g; the r3 bitstream uses 120)")
+
+
+def check_clock(clk_hz, image_hz, result_hz):
+    """Raise SetupError if a slow clk_sys needs lower speeds than MAX_IMAGE_HZ and MAX_RESULT_HZ."""
+    if not 1e6 <= clk_hz <= 200e6:
+        raise SetupError("--clk-mhz must be in 1..200")
+    if min(image_hz, MAX_IMAGE_HZ) > clk_hz / 4 or min(result_hz, MAX_RESULT_HZ) > clk_hz / 8:
+        raise SetupError("at clk_sys %g MHz the image speed is at most %.0f Hz and the result "
+                         "speed %.0f Hz" % (clk_hz / 1e6, clk_hz / 4, clk_hz / 8))
 
 
 class CnnError(Exception):
@@ -272,7 +292,7 @@ def load_vectors(folder, start, count):
         raise SetupError("vectors: %s" % exc) from exc
 
 
-def run_vectors(fpga, vectors, pause_s, stats):
+def run_vectors(fpga, vectors, pause_s, stats, clk_hz=CLK_SYS_HZ):
     """Classify every vector; update stats and return the list of measured cycles."""
     cycles_seen = []
     for index, source, golden, true, image in vectors:
@@ -294,7 +314,7 @@ def run_vectors(fpga, vectors, pause_s, stats):
             # the LEDs show the label that the FPGA returned
             print("%s fpga %-9s %-8s cycles %d (%.3f ms) round trip %.3f ms LEDs %s"
                   % (head, label_name(label), "MATCH" if match else "MISMATCH", cycles,
-                     cycles / CLK_SYS_HZ * 1e3, elapsed * 1e3, LEDS[label]), flush=True)
+                     cycles / clk_hz * 1e3, elapsed * 1e3, LEDS[label]), flush=True)
         if pause_s > 0:
             time.sleep(pause_s)
     return cycles_seen
@@ -312,19 +332,23 @@ def main(argv=None):
                     help="SPI speed of result frames, at most %d" % MAX_RESULT_HZ)
     ap.add_argument("--pause", type=float, default=0.0, metavar="S",
                     help="seconds to wait after each image, to observe the LEDs")
+    add_design_options(ap)
     args = ap.parse_args(argv)
+    clk_hz, compute_cycles = args.clk_mhz * 1e6, DESIGN_CYCLES[args.design]
 
     stats = {"images": 0, "match": 0, "mismatch": 0, "errors": 0}
     try:
+        check_clock(clk_hz, args.speed, args.read_speed)
         vectors = load_vectors(args.vectors, args.start, args.count)
         with CnnFpga(args.speed, args.read_speed) as fpga:
             if fpga.stale_result is not None:
                 print("done was 1 at start: discarded an old result (%s)"
                       % hex_bytes(fpga.stale_result))
-            minimum = (IMAGE_BYTES - 1) * 8 * CLK_SYS_HZ / args.speed + COMPUTE_CYCLES
-            print("Theoretical minimum at %d Hz: %.0f cycles (%.3f ms at 100 MHz), including the "
-                  "SPI transfer of the image" % (args.speed, minimum, minimum / CLK_SYS_HZ * 1e3))
-            cycles = run_vectors(fpga, vectors, args.pause, stats)
+            minimum = (IMAGE_BYTES - 1) * 8 * clk_hz / args.speed + compute_cycles
+            print("Theoretical minimum at %d Hz: %.0f cycles (%.3f ms at %g MHz), including the "
+                  "SPI transfer of the image" % (args.speed, minimum, minimum / clk_hz * 1e3,
+                                                 args.clk_mhz))
+            cycles = run_vectors(fpga, vectors, args.pause, stats, clk_hz)
             if cycles:
                 median = statistics.median(cycles)
                 print("Measured median: %.0f cycles, %.4f x the theoretical minimum "

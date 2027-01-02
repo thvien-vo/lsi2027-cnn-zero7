@@ -2,7 +2,8 @@
 """Run the exported test set on the ZERO7 CNN classifier and report accuracy and timing.
 
 Runs on the Raspberry Pi 5 next to cnn_client.py, whose safety checks are all kept. The data
-folder comes from python/export_pi_testset.py (images.bin, true.bin, golden.bin, meta.json).
+folder comes from python/export_pi_testset.py, or from python/r3/export_r3_testset.py for the
+network R3 (images.bin, true.bin, golden.bin, meta.json). For R3 add --design r3 --clk-mhz 120.
 Needs only the standard library, spidev and gpiozero.
 
 Ctrl+C finishes the current image, then prints and saves the results so far. With tee, use
@@ -22,10 +23,10 @@ import sys
 import time
 from pathlib import Path
 
-from cnn_client import (CLK_SYS_HZ, COMPUTE_CYCLES, DEFAULT_HZ, IMAGE_BYTES, MAX_IMAGE_HZ,
-                        MAX_RESULT_HZ, CnnError, CnnFpga, DoneNotClearedError, DoneTimeoutError,
-                        HeaderError, LabelError, NotReadyError, SetupError, hex_bytes,
-                        run_and_exit)
+from cnn_client import (CLK_SYS_HZ, COMPUTE_CYCLES, DEFAULT_HZ, DESIGN_CYCLES, IMAGE_BYTES,
+                        MAX_IMAGE_HZ, MAX_RESULT_HZ, CnnError, CnnFpga, DoneNotClearedError,
+                        DoneTimeoutError, HeaderError, LabelError, NotReadyError, SetupError,
+                        add_design_options, check_clock, hex_bytes, run_and_exit)
 
 MAX_ERRORS = 20
 PROGRESS = 500
@@ -60,12 +61,15 @@ def now_text():
     return time.strftime("%Y-%m-%dT%H:%M:%S")
 
 
-def load_data(folder, count):
-    """Return (images, golden, true) as bytes after the SHA-256 checks."""
+def load_data(folder, count, design="f0"):
+    """Return (images, golden, true) as bytes after the design and SHA-256 checks."""
     folder = Path(folder).expanduser()
     try:
         meta = json.loads((folder / "meta.json").read_text())
         total = meta["count"]
+        made_for = meta.get("design", "f0")
+        if made_for != design:
+            raise ValueError("the golden labels are for the design %s, not %s" % (made_for, design))
         data = []
         for name, size in (("images.bin", IMAGE_BYTES), ("golden.bin", 1), ("true.bin", 1)):
             blob = (folder / name).read_bytes()
@@ -84,8 +88,10 @@ def load_data(folder, count):
 class SpeedResult:
     """Counters and measurements of one image speed."""
 
-    def __init__(self, speed, read_speed, requested):
+    def __init__(self, speed, read_speed, requested, clk_hz=CLK_SYS_HZ,
+                 compute_cycles=COMPUTE_CYCLES):
         self.speed, self.read_speed, self.requested = speed, read_speed, requested
+        self.clk_hz, self.compute_cycles = clk_hz, compute_cycles
         self.images = self.match = self.mismatch = self.correct = 0
         self.errors = dict.fromkeys(ERROR_TYPES, 0)
         self.cycles, self.round_trip, self.splits = [], [], []
@@ -112,9 +118,9 @@ class SpeedResult:
             median = statistics.median(self.cycles)
             row.update(cycles_min=min(self.cycles), cycles_median="%.0f" % median,
                        cycles_max=max(self.cycles))
-            if median > COMPUTE_CYCLES:
-                row["sclk_est_hz"] = "%.0f" % ((IMAGE_BYTES - 1) * 8 * CLK_SYS_HZ
-                                               / (median - COMPUTE_CYCLES))
+            if median > self.compute_cycles:
+                row["sclk_est_hz"] = "%.0f" % ((IMAGE_BYTES - 1) * 8 * self.clk_hz
+                                               / (median - self.compute_cycles))
             ordered = sorted(self.round_trip)
             p99 = ordered[math.ceil(0.99 * len(ordered)) - 1]
             row["round_trip_median_ms"] = "%.3f" % (statistics.median(ordered) * 1e3)
@@ -216,7 +222,9 @@ def main(argv=None):
                     help="image speeds to run one after another, replaces --speed")
     ap.add_argument("--csv", metavar="FILE", help="append one summary row per speed")
     ap.add_argument("--log", metavar="FILE", help="append one line per mismatch or error")
+    add_design_options(ap)
     args = ap.parse_args(argv)
+    clk_hz = args.clk_mhz * 1e6
 
     speeds = args.sweep or [args.speed]
     results = []
@@ -224,8 +232,10 @@ def main(argv=None):
     signal.signal(signal.SIGINT, on_sigint)
     try:
         # constructing the links checks every speed before the first image is sent
+        for speed in speeds:
+            check_clock(clk_hz, speed, args.read_speed)
         links = [CnnFpga(speed, args.read_speed) for speed in speeds]
-        data = load_data(args.data, args.count)
+        data = load_data(args.data, args.count, args.design)
         say("data OK: SHA-256 of images.bin, golden.bin and true.bin match meta.json")
         try:
             csv_file, log = open_append(args.csv), open_append(args.log)
@@ -237,7 +247,8 @@ def main(argv=None):
                 break
             say("--- image speed %d Hz, result speed %d Hz, %d images"
                 % (speed, args.read_speed, args.count))
-            res = SpeedResult(speed, args.read_speed, args.count)
+            res = SpeedResult(speed, args.read_speed, args.count, clk_hz,
+                              DESIGN_CYCLES[args.design])
             with link as fpga:
                 if fpga.stale_result is not None:
                     say("done was 1 at start: discarded an old result (%s)"
