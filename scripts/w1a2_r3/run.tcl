@@ -21,7 +21,6 @@ report_methodology -file methodology.rpt
 report_cdc -details -file cdc.rpt
 report_power -file power_vectorless.rpt
 write_checkpoint -force routed.dcp
-write_bitstream -force top_zero7_w1a2r3.bit
 set wns [get_property SLACK [get_timing_paths -setup]]
 set whs [get_property SLACK [get_timing_paths -hold]]
 set f [open summary.txt w]
@@ -29,6 +28,15 @@ puts $f "WNS $wns ns, WHS $whs ns"
 foreach {n pat} {LUT {Slice LUTs}  FF {Slice Registers} BRAM {Block RAM Tile} DSP {DSPs}} {
   foreach l [split [report_utilization -return_string] "\n"] { if {[string match "| $pat*" $l]} { puts $f "$n $l"; break } }
 }
-puts $f [expr {$wns >= 0 && $whs >= 0 ? "TIMING_MET" : "TIMING_FAILED"}]
+# Fail the batch command before bit generation on missing, invalid or negative slack.
+proc passes_slack {value} {
+  return [expr {[string is double -strict $value] && $value >= 0.0 && $value < Inf}]
+}
+set passed [expr {[passes_slack $wns] && [passes_slack $whs]}]
+puts $f [expr {$passed ? "TIMING_MET" : "TIMING_FAILED"}]
 close $f
-puts [read [open summary.txt]]
+set f [open summary.txt r]
+puts [read $f]
+close $f
+if {!$passed} { exit 1 }
+write_bitstream -force top_zero7_w1a2r3.bit
