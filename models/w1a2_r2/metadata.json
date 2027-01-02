@@ -1,0 +1,60 @@
+{
+  "sealed_test_4000_status": "LOCKED / NEVER EVALUATED",
+  "models": {
+    "j131_locked": {
+      "file": "j131_locked/canonical_q4_best_combined.npz",
+      "sha256": "9ab7074f7aff081489259d36e78ff98c8f309438c1aaf66b30254b0b88de8b7d",
+      "rtl_status": "ROUTED_IN_W1A2_R2_BITSTREAMS (100 MHz & 120 MHz)",
+      "bram36": 37,
+      "dsp": 0,
+      "val_6000_adap_1_50v": {
+        "cifar": 93.3,
+        "ood": 79.28,
+        "comb": 86.29,
+        "m1": 220,
+        "m2": 440
+      }
+    },
+    "dropin_3a_ema_polish": {
+      "file": "dropin_3a_ema_polish/canonical_q4_ema_polish.npz",
+      "sha256": "3ac3ae0e84dedc5fa2a19cb87b7f4b68a961fcb900b0a2db43ee8cd2577678d8",
+      "rtl_status": "100%_DROP_IN_COMPATIBLE_WITH_W1A2_R2 (0 Verilog changes; regenerate .mem + rebuild Vivado)",
+      "bram36": 37,
+      "dsp": 0,
+      "val_6000_adap_1_84v": {
+        "cifar": 92.95,
+        "ood": 80.92,
+        "dog_ood": 72.0,
+        "comb": 86.94,
+        "m1": 400,
+        "m2": 800
+      },
+      "val_6000_4v": {
+        "cifar": 92.95,
+        "ood": 81.03,
+        "comb": 86.99
+      }
+    },
+    "next_rtl_m1_champion": {
+      "file": "next_rtl_m1_champion/canonical_m1_q4_ema_polish.npz",
+      "sha256": "9078228b31c939428d26c7a646c5dc19cf44b5b6e5c570d3145c50b29222a8ed",
+      "rtl_status": "SOFTWARE_EXACT_0DSP_Q4_VERIFIED (pending W1A2-R3 RTL update for 4-plane XNOR stem + INT8 head)",
+      "bram36_est": 37,
+      "dsp": 0,
+      "val_6000_adap_1_52v": {
+        "cifar": 94.25,
+        "ood": 83.08,
+        "dog_ood": 75.5,
+        "comb": 88.66,
+        "m1": 9753,
+        "m2": 19506
+      },
+      "val_6000_4v": {
+        "cifar": 94.45,
+        "ood": 83.38,
+        "dog_ood": 76.0,
+        "comb": 88.91
+      }
+    }
+  }
+}

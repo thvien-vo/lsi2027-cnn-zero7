@@ -1,0 +1,454 @@
+{
+  "arch": "W1A2_3A_DropIn_CanonicalTheta12b",
+  "widths": [
+    48,
+    80,
+    96,
+    128
+  ],
+  "blocks": [
+    1,
+    2,
+    2,
+    1
+  ],
+  "seed": 2028,
+  "sdogs_ratio_of_dog_slots": 0.12,
+  "s1_epochs": 15,
+  "s2_epochs": 120,
+  "polish_epochs": 20,
+  "total_1b_weight_bits": 850448,
+  "total_macs_m": 123.03,
+  "total_run_min": 224.9,
+  "stage1_best": {
+    "epoch": 13,
+    "val_cif": 87.2,
+    "val_ood": 73.37,
+    "min": 25.0
+  },
+  "verified": {
+    "best_combined": {
+      "epoch": 118,
+      "val_cif_pt_qat": 92.0,
+      "val_ood_pt_qat": 78.65,
+      "train2k_cif_hw": 94.8,
+      "train2k_ood_hw": 80.2,
+      "exact_0dsp_hw": {
+        "canonical_theta_q0": {
+          "1v_cif": 91.45,
+          "1v_ood": 78.68,
+          "1v_comb": 85.06,
+          "1v_cif_pc": {
+            "cat": 89.53,
+            "dog": 87.48,
+            "deer": 94.17,
+            "horse": 94.78
+          },
+          "1v_ood_pc": {
+            "cat": 82.0,
+            "dog": 66.4,
+            "deer": 82.5,
+            "horse": 83.8
+          },
+          "1v_match_cif": 96.8,
+          "1v_match_ood": 92.15,
+          "2v_hflip_cif": 92.7,
+          "2v_hflip_ood": 79.85,
+          "2v_hflip_comb": 86.27,
+          "2v_cif_pc": {
+            "cat": 91.38,
+            "dog": 89.6,
+            "deer": 93.98,
+            "horse": 96.03
+          },
+          "2v_ood_pc": {
+            "cat": 84.1,
+            "dog": 67.9,
+            "deer": 82.7,
+            "horse": 84.7
+          },
+          "4v_shift_cif": 92.9,
+          "4v_shift_ood": 79.8,
+          "4v_shift_comb": 86.35,
+          "4v_cif_pc": {
+            "cat": 92.4,
+            "dog": 89.21,
+            "deer": 94.17,
+            "horse": 96.03
+          },
+          "4v_ood_pc": {
+            "cat": 84.3,
+            "dog": 67.6,
+            "deer": 82.4,
+            "horse": 84.9
+          },
+          "adap124_cif": 92.7,
+          "adap124_ood": 79.45,
+          "adap124_comb": 86.07,
+          "adap124_avg_passes": 1.448,
+          "adap124_cif_pc": {
+            "cat": 92.61,
+            "dog": 88.82,
+            "deer": 94.17,
+            "horse": 95.41
+          },
+          "adap124_ood_pc": {
+            "cat": 83.4,
+            "dog": 67.2,
+            "deer": 82.7,
+            "horse": 84.5
+          },
+          "canon_vs_mux_max_score_diff": 0
+        },
+        "canonical_theta_q4": {
+          "1v_cif": 91.7,
+          "1v_ood": 78.7,
+          "1v_comb": 85.2,
+          "1v_cif_pc": {
+            "cat": 90.55,
+            "dog": 87.67,
+            "deer": 94.37,
+            "horse": 94.36
+          },
+          "1v_ood_pc": {
+            "cat": 82.4,
+            "dog": 65.3,
+            "deer": 82.1,
+            "horse": 85.0
+          },
+          "1v_match_cif": 96.4,
+          "1v_match_ood": 93.48,
+          "2v_hflip_cif": 92.75,
+          "2v_hflip_ood": 80.1,
+          "2v_hflip_comb": 86.43,
+          "2v_cif_pc": {
+            "cat": 91.38,
+            "dog": 88.25,
+            "deer": 95.53,
+            "horse": 96.03
+          },
+          "2v_ood_pc": {
+            "cat": 83.9,
+            "dog": 68.6,
+            "deer": 82.4,
+            "horse": 85.5
+          },
+          "4v_shift_cif": 93.2,
+          "4v_shift_ood": 80.25,
+          "4v_shift_comb": 86.72,
+          "4v_cif_pc": {
+            "cat": 93.02,
+            "dog": 89.21,
+            "deer": 94.56,
+            "horse": 96.24
+          },
+          "4v_ood_pc": {
+            "cat": 84.0,
+            "dog": 67.4,
+            "deer": 83.4,
+            "horse": 86.2
+          },
+          "adap124_cif": 92.75,
+          "adap124_ood": 79.68,
+          "adap124_comb": 86.21,
+          "adap124_avg_passes": 1.451,
+          "adap124_cif_pc": {
+            "cat": 91.99,
+            "dog": 89.02,
+            "deer": 94.56,
+            "horse": 95.62
+          },
+          "adap124_ood_pc": {
+            "cat": 83.2,
+            "dog": 66.5,
+            "deer": 83.0,
+            "horse": 86.0
+          },
+          "canon_vs_mux_max_score_diff": 0
+        }
+      }
+    },
+    "best_cifar": {
+      "epoch": 115,
+      "val_cif_pt_qat": 92.15,
+      "val_ood_pt_qat": 78.97,
+      "train2k_cif_hw": 95.15,
+      "train2k_ood_hw": 79.35,
+      "exact_0dsp_hw": {
+        "canonical_theta_q0": {
+          "1v_cif": 92.55,
+          "1v_ood": 78.3,
+          "1v_comb": 85.42,
+          "1v_cif_pc": {
+            "cat": 91.99,
+            "dog": 88.05,
+            "deer": 93.79,
+            "horse": 96.66
+          },
+          "1v_ood_pc": {
+            "cat": 83.8,
+            "dog": 64.4,
+            "deer": 80.7,
+            "horse": 84.3
+          },
+          "1v_match_cif": 96.55,
+          "1v_match_ood": 92.22,
+          "2v_hflip_cif": 93.0,
+          "2v_hflip_ood": 79.52,
+          "2v_hflip_comb": 86.26,
+          "2v_cif_pc": {
+            "cat": 91.99,
+            "dog": 87.67,
+            "deer": 95.92,
+            "horse": 96.66
+          },
+          "2v_ood_pc": {
+            "cat": 85.4,
+            "dog": 65.1,
+            "deer": 81.8,
+            "horse": 85.8
+          },
+          "4v_shift_cif": 92.95,
+          "4v_shift_ood": 80.3,
+          "4v_shift_comb": 86.62,
+          "4v_cif_pc": {
+            "cat": 93.22,
+            "dog": 87.48,
+            "deer": 94.95,
+            "horse": 96.45
+          },
+          "4v_ood_pc": {
+            "cat": 86.1,
+            "dog": 65.8,
+            "deer": 83.2,
+            "horse": 86.1
+          },
+          "adap124_cif": 93.1,
+          "adap124_ood": 79.87,
+          "adap124_comb": 86.49,
+          "adap124_avg_passes": 1.435,
+          "adap124_cif_pc": {
+            "cat": 93.43,
+            "dog": 87.67,
+            "deer": 94.95,
+            "horse": 96.66
+          },
+          "adap124_ood_pc": {
+            "cat": 85.6,
+            "dog": 65.9,
+            "deer": 82.4,
+            "horse": 85.6
+          },
+          "canon_vs_mux_max_score_diff": 0
+        },
+        "canonical_theta_q4": {
+          "1v_cif": 92.1,
+          "1v_ood": 78.68,
+          "1v_comb": 85.39,
+          "1v_cif_pc": {
+            "cat": 91.58,
+            "dog": 86.32,
+            "deer": 94.37,
+            "horse": 96.45
+          },
+          "1v_ood_pc": {
+            "cat": 83.3,
+            "dog": 65.5,
+            "deer": 80.5,
+            "horse": 85.4
+          },
+          "1v_match_cif": 97.05,
+          "1v_match_ood": 93.27,
+          "2v_hflip_cif": 92.8,
+          "2v_hflip_ood": 79.87,
+          "2v_hflip_comb": 86.34,
+          "2v_cif_pc": {
+            "cat": 92.61,
+            "dog": 87.28,
+            "deer": 95.53,
+            "horse": 96.03
+          },
+          "2v_ood_pc": {
+            "cat": 85.3,
+            "dog": 65.5,
+            "deer": 82.8,
+            "horse": 85.9
+          },
+          "4v_shift_cif": 92.9,
+          "4v_shift_ood": 80.27,
+          "4v_shift_comb": 86.59,
+          "4v_cif_pc": {
+            "cat": 92.81,
+            "dog": 87.28,
+            "deer": 95.34,
+            "horse": 96.45
+          },
+          "4v_ood_pc": {
+            "cat": 85.2,
+            "dog": 66.0,
+            "deer": 83.2,
+            "horse": 86.7
+          },
+          "adap124_cif": 92.85,
+          "adap124_ood": 79.9,
+          "adap124_comb": 86.38,
+          "adap124_avg_passes": 1.431,
+          "adap124_cif_pc": {
+            "cat": 92.81,
+            "dog": 87.86,
+            "deer": 94.56,
+            "horse": 96.45
+          },
+          "adap124_ood_pc": {
+            "cat": 85.4,
+            "dog": 65.7,
+            "deer": 82.3,
+            "horse": 86.2
+          },
+          "canon_vs_mux_max_score_diff": 0
+        }
+      }
+    },
+    "ema_polish": {
+      "epoch": 120,
+      "val_cif_pt_qat": 91.75,
+      "val_ood_pt_qat": 79.2,
+      "train2k_cif_hw": 96.1,
+      "train2k_ood_hw": 80.6,
+      "exact_0dsp_hw": {
+        "canonical_theta_q0": {
+          "1v_cif": 92.3,
+          "1v_ood": 79.4,
+          "1v_comb": 85.85,
+          "1v_cif_pc": {
+            "cat": 89.53,
+            "dog": 89.6,
+            "deer": 94.37,
+            "horse": 95.82
+          },
+          "1v_ood_pc": {
+            "cat": 82.7,
+            "dog": 69.4,
+            "deer": 79.8,
+            "horse": 85.7
+          },
+          "1v_match_cif": 96.0,
+          "1v_match_ood": 92.25,
+          "2v_hflip_cif": 93.25,
+          "2v_hflip_ood": 80.15,
+          "2v_hflip_comb": 86.7,
+          "2v_cif_pc": {
+            "cat": 90.76,
+            "dog": 89.79,
+            "deer": 95.73,
+            "horse": 96.87
+          },
+          "2v_ood_pc": {
+            "cat": 83.5,
+            "dog": 69.7,
+            "deer": 81.1,
+            "horse": 86.3
+          },
+          "4v_shift_cif": 93.3,
+          "4v_shift_ood": 80.77,
+          "4v_shift_comb": 87.04,
+          "4v_cif_pc": {
+            "cat": 90.97,
+            "dog": 90.37,
+            "deer": 95.34,
+            "horse": 96.66
+          },
+          "4v_ood_pc": {
+            "cat": 84.5,
+            "dog": 70.6,
+            "deer": 81.6,
+            "horse": 86.4
+          },
+          "adap124_cif": 93.0,
+          "adap124_ood": 80.37,
+          "adap124_comb": 86.69,
+          "adap124_avg_passes": 1.44,
+          "adap124_cif_pc": {
+            "cat": 89.94,
+            "dog": 90.17,
+            "deer": 95.53,
+            "horse": 96.45
+          },
+          "adap124_ood_pc": {
+            "cat": 84.2,
+            "dog": 70.2,
+            "deer": 80.8,
+            "horse": 86.3
+          },
+          "canon_vs_mux_max_score_diff": 0
+        },
+        "canonical_theta_q4": {
+          "1v_cif": 91.3,
+          "1v_ood": 78.9,
+          "1v_comb": 85.1,
+          "1v_cif_pc": {
+            "cat": 88.91,
+            "dog": 88.25,
+            "deer": 93.01,
+            "horse": 95.2
+          },
+          "1v_ood_pc": {
+            "cat": 83.2,
+            "dog": 68.6,
+            "deer": 79.0,
+            "horse": 84.8
+          },
+          "1v_match_cif": 96.9,
+          "1v_match_ood": 93.35,
+          "2v_hflip_cif": 92.45,
+          "2v_hflip_ood": 80.48,
+          "2v_hflip_comb": 86.46,
+          "2v_cif_pc": {
+            "cat": 89.53,
+            "dog": 90.37,
+            "deer": 93.98,
+            "horse": 96.03
+          },
+          "2v_ood_pc": {
+            "cat": 84.2,
+            "dog": 71.1,
+            "deer": 79.8,
+            "horse": 86.8
+          },
+          "4v_shift_cif": 92.95,
+          "4v_shift_ood": 81.02,
+          "4v_shift_comb": 86.99,
+          "4v_cif_pc": {
+            "cat": 90.97,
+            "dog": 90.94,
+            "deer": 93.98,
+            "horse": 96.03
+          },
+          "4v_ood_pc": {
+            "cat": 84.2,
+            "dog": 72.0,
+            "deer": 81.7,
+            "horse": 86.2
+          },
+          "adap124_cif": 92.65,
+          "adap124_ood": 80.52,
+          "adap124_comb": 86.59,
+          "adap124_avg_passes": 1.424,
+          "adap124_cif_pc": {
+            "cat": 90.55,
+            "dog": 90.56,
+            "deer": 93.79,
+            "horse": 95.82
+          },
+          "adap124_ood_pc": {
+            "cat": 83.8,
+            "dog": 71.2,
+            "deer": 81.0,
+            "horse": 86.1
+          },
+          "canon_vs_mux_max_score_diff": 0
+        }
+      }
+    }
+  }
+}
