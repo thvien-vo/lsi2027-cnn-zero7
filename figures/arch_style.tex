@@ -123,3 +123,49 @@
       \node[lt, right=0.1cm of lgs\i] (lgt\i) {\t};
     }
   \end{tikzpicture}}
+% one-row legend in the small text size, for figures with many colours; #1: bus mark (1) or not (0)
+\newcommand{\archlegendcompact}[2]{%
+  \begin{tikzpicture}[sw/.style={draw=black, line width=1pt, minimum width=0.45cm,
+                                 minimum height=0.36cm, inner sep=0pt},
+                      lt/.style={font=\scriptsize, inner sep=1pt}]
+    \foreach \c/\t [count=\i] in {#2} {
+      \ifnum\i=1
+        \node[sw, fill=\c] (lgs\i) at (0,0) {};
+      \else
+        \pgfmathtruncatemacro{\p}{\i-1}
+        \node[sw, fill=\c, right=0.24cm of lgt\p] (lgs\i) {};
+      \fi
+      \node[lt, right=0.08cm of lgs\i] (lgt\i) {\strut\t};
+      \xdef\lglast{lgt\i}
+    }
+    \ifnum#1=1
+      \coordinate (lgb) at ($(\lglast.east)+(0.24,0)$);
+      \draw[line] (lgb) -- ++(0.7,0);
+      \draw[line width=1pt] ($(lgb)+(0.26,-0.15)$) -- ($(lgb)+(0.44,0.15)$);
+      \node[lt, anchor=west] at ($(lgb)+(0.78,0)$) {\strut/n = bus width in bits};
+    \fi
+  \end{tikzpicture}}
+% feature volume as a cuboid: \cuboid{name}{x of the left edge}{y of the centre}{height = width}{channels}{colour}
+% 32 pixels = 2.2 cm, 100 channels = 1.25 cm along the depth direction. Defines name-l and name-r
+% (ends of a horizontal wire at the centre height), name-b (below the volume).
+\newcommand{\cuboid}[6]{%
+  \pgfmathsetmacro{\cs}{#4*2.2/32}\pgfmathsetmacro{\cdx}{#5*0.0125*0.82}\pgfmathsetmacro{\cdy}{#5*0.0125*0.5}
+  \pgfmathsetmacro{\cyo}{#3-(\cs+\cdy)/2}
+  \pgfmathsetmacro{\cl}{\cdy>\cs ? \cdx*(\cdy-\cs)/(2*\cdy) : 0}
+  \pgfmathsetmacro{\cw}{\cs+\cdx}
+  \draw[draw=none, fill=black, opacity=0.3, shift={(0.07,-0.07)}] (#2,\cyo) -- ++(\cs,0) -- ++(\cdx,\cdy)
+       -- ++(0,\cs) -- ++(-\cs,0) -- ++(-\cdx,-\cdy) -- cycle;
+  \begin{scope}[line width=1.1pt, line join=round]
+    \draw[fill=#6!80!black] (#2,\cyo+\cs) -- ++(\cdx,\cdy) -- ++(\cs,0) -- ++(-\cdx,-\cdy) -- cycle;
+    \draw[fill=#6!55!black] (#2+\cs,\cyo) -- ++(\cdx,\cdy) -- ++(0,\cs) -- ++(-\cdx,-\cdy) -- cycle;
+    \draw[fill=#6] (#2,\cyo) rectangle ++(\cs,\cs);
+  \end{scope}
+  \coordinate (#1-l) at (#2+\cl,#3);
+  \coordinate (#1-r) at (#2+\cw-\cl,#3);
+  \coordinate (#1-b) at (#2+\cw/2,\cyo);}
+% main data path (twice the wire width) and step number
+\tikzset{
+  main/.style={wire, line width=2.6pt, -{Stealth[length=4mm,width=3.6mm]}},
+  stepno/.style={circle, draw=black, fill=black, text=white, font=\small\bfseries, inner sep=0pt,
+               minimum size=0.52cm},
+}
