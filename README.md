@@ -2,7 +2,7 @@
 
 A small convolutional neural network that classifies 32x32 RGB images into four classes (**cat, dog, deer, horse**), implemented on an **AMD Spartan-7 XC7S25** FPGA (`xc7s25csga225-1`) on the **ZERO7** board, which plugs onto a **Raspberry Pi 5** as a HAT. The Raspberry Pi sends images over SPI and reads back the predicted label and the cycle count.
 
-This repository is an entry for the **30th LSI Design Contest**. Work is in progress; the float baseline (M01) is done, quantization and RTL come next.
+This repository is an entry for the **30th LSI Design Contest**. Work is in progress: the int8 network runs on the ZERO7 board and its labels equal the integer golden model on all 4,000 test images (M05); the live camera demo is not done yet.
 
 ## Target
 
@@ -178,6 +178,18 @@ IMAGES=$(python scripts/make_readme_figure.py --select) python scripts/run_top.p
 python scripts/make_readme_figure.py    # -> results/figures/predictions_grid.png
 ```
 
+## Results: M05 on the ZERO7 board
+
+The bitstream of `rtl/top_zero7.v` runs on the ZERO7 board at 100 MHz, with the Raspberry Pi 5 sending the test images over SPI (`pi/bench.py`). Over the whole test set there are 0 label mismatches against the integer golden model and 0 protocol errors, at 1 MHz and at the fastest setting tested. The live camera demo is not done yet. Source: [`results/M05/M05_board.md`](results/M05/M05_board.md).
+
+| Quantity | Value | Source |
+|---|---|---|
+| Labels equal to the golden model (image 25 MHz, result 12.5 MHz) | 4,000/4,000 | `results/M05/M05_bench.csv` |
+| Test accuracy on the board (int8, width_mult = 2) | 3,266/4,000 = 81.65 % | `results/M05/M05_bench.csv` |
+| Round trip seen by the Pi, median / p99 | 2.311 ms / 2.314 ms (image transfer 1.080 ms, wait for done 1.200 ms, result read 0.031 ms) | `results/M05/M05_bench.csv` |
+| SPI speeds without a label mismatch or protocol error (requested) | image frames up to 25 MHz, result frames up to 12.5 MHz; higher speeds not tested | `results/M05/M05_spi_sweep.csv` |
+| `top_zero7`, routed at 100 MHz with the board pins | 6,748 LUT (46.22 %) / 7,761 FF / 12 BRAM36 / 29 DSP48E1, WNS +1.122 ns | `results/M05/M05_board.md` |
+
 ## Roadmap
 
 - M00 – Environment and board bring-up
@@ -185,7 +197,7 @@ python scripts/make_readme_figure.py    # -> results/figures/predictions_grid.pn
 - M02 – Quantization and integer golden model
 - M03 – Convolution RTL (done: bit-exact in simulation, 100 MHz in Vivado OOC)
 - M04 – Pooling, fully connected layer, SPI and top level (done: bit-exact in simulation, 100 MHz after place and route)
-- M05 – Running on the board
+- M05 – Running on the board (in progress: 4,000/4,000 test images match the golden model; live camera demo not done)
 - M06 – Place-and-route sweep
 - M07 – Resource predictor
 - M08 – Architecture co-search
