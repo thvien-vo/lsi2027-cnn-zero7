@@ -5,6 +5,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 1
 python3 scripts/r3/check_inputs.py --count 50 || exit 1          # R4 uses the vectors and weights of R3
+python3 scripts/r4/check_thresholds.py || exit 1
 . tb/r3/vec/limits.sh || exit 1
 unset N EXTRA TAG
 e=0; JOBS=${JOBS:-2}; part=$(( JOBS > 4 ? JOBS / 4 : 1 )); p=()
